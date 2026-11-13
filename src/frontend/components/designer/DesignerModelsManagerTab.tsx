@@ -165,6 +165,8 @@ export const DesignerModelsManagerTab: React.FC<DesignerModelsManagerTabProps> =
       status: toStoredProductStatus(editStatus) as Product['status'],
       tags: editTags.length > 0 ? editTags : editingProduct.tags,
       images: editImages,
+      // DB/storefront ưu tiên `thumbnailUrl` ⇒ phải đồng bộ với ảnh chính (ảnh đầu) hoặc ''.
+      thumbnailUrl: editImages[0] || '',
     };
 
     if (onUpdateProduct) {
@@ -247,14 +249,24 @@ export const DesignerModelsManagerTab: React.FC<DesignerModelsManagerTabProps> =
   const handleRemoveEditImage = (url: string) => {
     setEditImages((prev) => prev.filter((item) => item !== url));
     const path = editImagePaths[url];
-    if (path) void removeProductImage(path);
+    if (!path) return;
+    void removeProductImage(path);
+    // Bỏ luôn key: nếu còn, `closeEditModal` sẽ xoá object lần thứ hai.
+    setEditImagePaths((prev) => {
+      const next = { ...prev };
+      delete next[url];
+      return next;
+    });
   };
   const handleMakePrimaryEditImage = (url: string) =>
     setEditImages((prev) => [url, ...prev.filter((item) => item !== url)]);
 
   /** Huỷ modal: dọn ảnh vừa upload trong phiên (ảnh cũ trong DB giữ nguyên). */
   const closeEditModal = () => {
+    // shortcut: đóng modal khi ảnh còn đang upload sẽ để lại object mồ côi (upload xong sau khi
+    // đã xoá state) — chấp nhận vì chưa có job dọn rác; nâng cấp khi có cleanup/cron.
     void Promise.all(Object.values(editImagePaths).map((path) => removeProductImage(path)));
+    setEditImagePaths({});
     setEditingProduct(null);
   };
 
@@ -593,20 +605,16 @@ export const DesignerModelsManagerTab: React.FC<DesignerModelsManagerTabProps> =
                         </div>
                       )}
                     </Field>
-                    <p className="mt-1 text-xs text-fg-muted">
-                      Tác giả nhận: <strong>{EMPTY_VALUE}</strong> — tỉ lệ bản quyền tệp số không
-                      nằm trong cấu hình giá, VCUBE công bố khi quyết toán.
-                    </p>
                     {designerRoyaltyPercent !== null ? (
                       <p className="mt-1 text-xs text-fg-muted">
-                        Bản quyền tác giả cho TỆP SỐ theo cấu hình giá:{' '}
-                        <strong>{designerRoyaltyPercent}%</strong> — số tiền quyết toán theo công
-                        thức giá của VCUBE.
+                        Tác giả nhận: <strong>{EMPTY_VALUE}</strong> — tỉ lệ bản quyền tệp số theo
+                        cấu hình giá: <strong>{designerRoyaltyPercent}%</strong>; số tiền quyết
+                        toán tính theo công thức giá của VCUBE.
                       </p>
                     ) : (
                       <p className="mt-1 text-xs text-fg-muted">
-                        Hoa hồng tác giả tệp số: <strong>{EMPTY_VALUE}</strong> (chưa cấu hình tỉ lệ
-                        bản quyền trong giá)
+                        Tác giả nhận: <strong>{EMPTY_VALUE}</strong> — tỉ lệ bản quyền tệp số chưa
+                        được cấu hình trong giá, VCUBE công bố khi quyết toán.
                       </p>
                     )}
                   </div>
@@ -630,8 +638,8 @@ export const DesignerModelsManagerTab: React.FC<DesignerModelsManagerTabProps> =
                       )}
                     </Field>
                     <p className="mt-1 text-xs text-fg-muted">
-                      Kênh in: tỉ lệ/cách trả tác giả chưa được PO chốt — % này không áp dụng cho
-                      bản in.
+                      Kênh in: tỉ lệ/cách trả tác giả cho bản in chưa được PO chốt — tỉ lệ trên chỉ
+                      áp dụng cho tệp số.
                     </p>
                   </div>
                 </div>
@@ -694,7 +702,11 @@ export const DesignerModelsManagerTab: React.FC<DesignerModelsManagerTabProps> =
                 <ul className={editImages.length === 0 ? 'hidden' : 'grid grid-cols-2 gap-2 sm:grid-cols-3'}>
                   {editImages.map((url, index) => (
                     <li key={url} className="min-w-0 overflow-hidden rounded-md border border-line bg-surface">
-                      <img src={safeImageUrl(url) || url} alt={index === 0 ? 'Ảnh chính' : `Ảnh ${index + 1}`} className="aspect-square w-full object-cover" />
+                      {safeImageUrl(url) ? (
+                        <img src={safeImageUrl(url)} alt={index === 0 ? 'Ảnh chính' : `Ảnh ${index + 1}`} className="aspect-square w-full object-cover" />
+                      ) : (
+                        <span className="grid aspect-square w-full place-items-center bg-surface-muted text-fg-muted"><Icon name="photo_library" size={20} /></span>
+                      )}
                       <div className="flex items-center justify-between gap-1 p-1">
                         {index === 0
                           ? <span className="px-1 text-xs font-semibold text-primary">CHÍNH</span>

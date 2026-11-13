@@ -220,8 +220,15 @@ export const DesignerUploadWizardTab: React.FC<DesignerUploadWizardTabProps> = (
   };
 
   const handleCancelWizard = () => {
-    // Huỷ form: dọn ảnh đã upload trong phiên này để không để object mồ côi.
-    void Promise.all(Object.values(imagePaths).map((path) => removeProductImage(path)));
+    // Huỷ form: panel keep-alive nên PHẢI xoá state ảnh, nếu không preview chết và cổng
+    // "≥1 ảnh" vẫn qua với URL vừa bị xoá khỏi kho.
+    // shortcut: huỷ khi ảnh còn đang upload sẽ để lại 1 object mồ côi (upload xong sau reset,
+    // không còn path để xoá) — chấp nhận vì chưa có job dọn rác; nâng cấp khi có cleanup/cron.
+    const abandoned = Object.values(imagePaths);
+    setImages([]);
+    setImagePaths({});
+    setImageError('');
+    void Promise.all(abandoned.map((path) => removeProductImage(path)));
     onCancel?.();
   };
 
@@ -548,7 +555,11 @@ export const DesignerUploadWizardTab: React.FC<DesignerUploadWizardTabProps> = (
                 <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                   {images.map((url, index) => (
                     <li key={url} className="min-w-0 overflow-hidden rounded-md border border-line bg-surface-muted">
-                      <img src={safeImageUrl(url) || url} alt={index === 0 ? `Ảnh chính: ${modelName || 'sản phẩm'}` : `Ảnh ${index + 1}`} className="aspect-square w-full object-cover" />
+                      {safeImageUrl(url) ? (
+                        <img src={safeImageUrl(url)} alt={index === 0 ? `Ảnh chính: ${modelName || 'sản phẩm'}` : `Ảnh ${index + 1}`} className="aspect-square w-full object-cover" />
+                      ) : (
+                        <span className="grid aspect-square w-full place-items-center bg-surface-muted text-fg-muted"><Icon name="photo_library" size={20} /></span>
+                      )}
                       <div className="flex items-center justify-between gap-1 p-1.5">
                         {index === 0 ? (
                           <span className="inline-flex items-center gap-1 rounded-sm bg-primary-tint px-1.5 py-0.5 text-xs font-semibold text-primary"><Icon name="star" size={12} /> ẢNH CHÍNH</span>
@@ -729,20 +740,16 @@ export const DesignerUploadWizardTab: React.FC<DesignerUploadWizardTabProps> = (
                       </div>
                     )}
                   </Field>
-                  <p className="mt-1 text-xs text-fg-muted">
-                    Tác giả thực nhận: <strong>{EMPTY_VALUE}</strong> — tỉ lệ bản quyền tệp số
-                    không nằm trong cấu hình giá, VCUBE công bố khi quyết toán.
-                  </p>
                   {designerRoyaltyPercent !== null ? (
                     <p className="mt-1 text-xs text-fg-muted">
-                      Bản quyền tác giả cho TỆP SỐ theo cấu hình giá:{' '}
-                      <strong>{designerRoyaltyPercent}%</strong> — số tiền quyết toán theo công
-                      thức giá của VCUBE.
+                      Tác giả thực nhận: <strong>{EMPTY_VALUE}</strong> — tỉ lệ bản quyền tệp số
+                      theo cấu hình giá: <strong>{designerRoyaltyPercent}%</strong>; số tiền quyết
+                      toán tính theo công thức giá của VCUBE.
                     </p>
                   ) : (
                     <p className="mt-1 text-xs text-fg-muted">
-                      Hoa hồng tác giả tệp số: <strong>{EMPTY_VALUE}</strong> (chưa cấu hình tỉ lệ
-                      bản quyền trong giá)
+                      Tác giả thực nhận: <strong>{EMPTY_VALUE}</strong> — tỉ lệ bản quyền tệp số
+                      chưa được cấu hình trong giá, VCUBE công bố khi quyết toán.
                     </p>
                   )}
                 </div>
@@ -766,8 +773,8 @@ export const DesignerUploadWizardTab: React.FC<DesignerUploadWizardTabProps> = (
                     )}
                   </Field>
                   <p className="mt-1 text-xs text-fg-muted">
-                    Kênh in: tỉ lệ/cách trả tác giả chưa được PO chốt — % này không áp dụng cho bản
-                    in.
+                    Kênh in: tỉ lệ/cách trả tác giả cho bản in chưa được PO chốt — tỉ lệ trên chỉ
+                    áp dụng cho tệp số.
                   </p>
                 </div>
               </div>
