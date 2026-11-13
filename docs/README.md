@@ -45,7 +45,7 @@ VCUBE is architected as a high-performance Single Page Application (Vite SPA) em
                                       v
 +-----------------------------------------------------------------------------+
 |                               BACKEND (SUPABASE)                            |
-|  PostgreSQL 15  *  32 Tables + 2 Views  *  92 RLS + 7 Storage Policies      |
+|  PostgreSQL 15  *  33 Tables + 2 Views  *  97 RLS + 11 Storage Policies     |
 +-----------------------------------------------------------------------------+
 ```
 
@@ -56,7 +56,7 @@ VCUBE is architected as a high-performance Single Page Application (Vite SPA) em
 - **Routing**: `react-router-dom` v7 with lazy loading (`React.lazy`) and route-level error boundaries (`RouteErrorBoundary`).
 - **3D Graphics**: Three.js 0.185, WebGLRenderer, OrbitControls, BufferGeometry memory management.
 - **WebAssembly CAD Kernel**: `occt-import-js` (OpenCASCADE) running inside `src/workers/cadParser.worker.ts` for native STEP/IGES B-Rep parsing.
-- **Backend & Database**: Supabase PostgreSQL with **32 tables + 2 views** (`pricing_config` — compatibility view, `security_invoker=true`; `open_design_requests` — designer/admin market view, `security_invoker=false`), strict Row Level Security (RLS: **92 table policies + 7 storage policies**, +1 `realtime.messages`), and database-level role verification (`user_profiles.role`).
+- **Backend & Database**: Supabase PostgreSQL with **33 tables + 2 views** (`pricing_config` — compatibility view, `security_invoker=true`; `open_design_requests` — designer/admin market view, `security_invoker=false`), strict Row Level Security (RLS: **97 table policies + 11 storage policies**, +1 `realtime.messages`), and database-level role verification (`user_profiles.role`).
 - **Routing & code-splitting**: route table ở `src/frontend/routes/AppRoutes.tsx` (Phase 4d; `App.tsx` còn 343 dòng shell); 9 route không critical + 5 console route `React.lazy` trong **một** `React.Suspense`; `three-vendor` (531 kB) chỉ tải khi 3D viewer mount.
 
 ---
@@ -80,7 +80,7 @@ Comprehensive specifications covering component props, state machines, user flow
   * `OrderSuccessView.tsx` (`/order-success/:orderId`): Post-purchase confirmation, guest access tokens, e-invoice modal trigger.
   * `OrderTrackingView.tsx` (`/tracking`): Security Definer RPC lookup, 8-step MES production pipeline (`OrderProgress.tsx`), layer print telemetry.
   * `MyOrdersView.tsx` (`/orders`): Order management, reorder workflow (`/quote` + `reorderItems`), tolerance warranty claim modal (`warrantyModal`, not yet persisted).
-  * `AssetLibraryView.tsx` (`/assets`): Personal CAD vault with illustrative preview; secure signed download URLs (`cad-files` private bucket, 60s TTL) require `order_files` rows, written by `OrderService.confirmManualPayment` when a confirmed order has digital lines and `digital_assets` has assets.
+  * `AssetLibraryView.tsx` (`/assets`): Personal CAD vault with illustrative preview; secure signed download URLs (`cad-files` private bucket, 60s TTL) require `order_files` rows, written by `OrderService.confirmManualPayment` only when a digital line has a real `storage_path` in `digital_assets`.
   * `InvoiceModal.tsx`: In-app VAT (GTGT) invoice document with print stylesheet; not tax-authority signed/e-invoiced.
 - [**Admin console map** (`docs/pages/admin-portal.md`)](./pages/admin-portal.md): **6 nhóm / 16 route + 1 disabled**.
   * `AdminDashboardView.tsx` (`/admin/:section`): 16 canonical route + 7 alias (`queue→orders`, `workshops→partners`, `customers→users`, `pricing-*→pricing`, `group0-overview→overview`).
@@ -99,7 +99,7 @@ Comprehensive specifications covering component props, state machines, user flow
 - [**Multidimensional Pricing Engine** (`docs/architecture/pricing-engine.md`)](./architecture/pricing-engine.md): Complete mathematical formulation of material density, machine depreciation, operator time, failure risk margins, VAT, and dynamic shipping.
 
 ### 3.3 Database, Security & Operations
-- [**Database Schema Documentation** (`docs/database/schema.md`)](./database/schema.md): Complete documentation of the **34 Supabase tables + 2 views**, foreign key constraints, indexes, RLS helpers, and custom enums.
+- [**Database Schema Documentation** (`docs/database/schema.md`)](./database/schema.md): Complete documentation of the **33 Supabase tables + 2 views**, foreign key constraints, indexes, RLS helpers, and custom enums.
 - [**Seeds & Migrations Guide** (`docs/database/seeds-and-migrations.md`)](./database/seeds-and-migrations.md): Migration sequence (**16 files**: `20260900` … `20261114`), admin bootstrapping, and seed data execution.
 - [**Security & RLS Policies** (`docs/security/rls-policies.md`)](./security/rls-policies.md): Role-based access control, **97 effective table policies** (2 `pricing_config` view policies skipped by design), **11 storage policies** (+1 `realtime.messages`), and privilege escalation guards.
 - [**RLS Operations Runbook** (`docs/security/rls-runbook.md`)](./security/rls-runbook.md): Production verification steps, database testing with anon keys, and security troubleshooting.

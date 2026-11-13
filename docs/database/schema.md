@@ -3,7 +3,7 @@
 > **Platform**: VCUBE 3.0 Digital Manufacturing & CAD Marketplace  
 > **Database**: Supabase PostgreSQL 15+  
 > **Schema Revision**: `20260900` helpers + `20260901` baseline + `20261010` hardening + 9 migration sau (`20261011…`–`20261013…`)  
-> **Total Entities**: **32 tables + 2 views** (`pricing_config`, `open_design_requests`) + 49 Indexes (48 + 1 partial unique; 2 GIN) + **19 functions thường trực** (9 helper/RPC + 10 trigger functions) + **9 định nghĩa trigger** (≈29 instance runtime) + 2 Storage Buckets + **96 policy bảng hiệu lực** (thêm 4 policy `products` designer ở `20261024090000_designer_publish.sql`, 2026-10-23) + **8 policy storage** (+1 `realtime.messages`)  
+> **Total Entities**: **33 tables + 2 views** (`pricing_config`, `open_design_requests`) + 49 Indexes (48 + 1 partial unique; 2 GIN) + **32 functions thường trực** + **10 định nghĩa trigger** (≈30 instance runtime) + 2 Storage Buckets + **97 policy bảng hiệu lực** (thêm 4 policy `products` designer ở `20261024090000_designer_publish.sql`, 2026-10-23; 1 policy `order_refunds` ở `20261112_runtime_reconciliation.sql`) + **11 policy storage** (+1 `realtime.messages`)  
 > **Cách đếm:** xem `AGENTS.md` §"Số liệu DB thực tế" (policy sinh động trong `DO` block nên `grep -c 'create policy'` **không** dùng được).
 
 ---
@@ -1011,7 +1011,7 @@ Custom industrial design commissioning inbox between customers and designers.
 
 ## 5. Database Functions
 
-Tổng **19 hàm thường trực** = **9 helper/RPC** (mục 1–9) + **10 hàm trigger** (mục 10–11 ở đây, phần còn lại là các `fn_*` mô tả ở §6). Hai helper tạm `_vcube_make_policy` / `_vcube_has_columns` bị `drop` ở cuối `20261010_harden_rls.sql` nên **không tính**. Danh sách giữ các hàm cũ và bổ sung hàm mới của `20261011…`–`20261013…`:
+Tổng **32 hàm thường trực** (đo 2026-11-12) = 25 hàm cũ (theo `AGENTS.md`) + 7 hàm mới của #14–#16: `refund_order`, `fn_orders_refund_payment_flag`, `fn_orders_digital_price`, `fn_order_items_digital_price`, `allowed_order_transitions`, `fn_asset_sold`, `fn_orders_insert_guard`. Hai helper tạm `_vcube_make_policy` / `_vcube_has_columns` bị `drop` ở cuối `20261010_harden_rls.sql` nên **không tính**. Mục 1–11 dưới đây chỉ mô tả các hàm chính, không đủ 32:
 
 ### 1. `public.current_app_role() RETURNS text`
 - **Characteristics**: `LANGUAGE plpgsql`, `STABLE`, `SECURITY DEFINER`, `SET search_path = public`
@@ -1066,7 +1066,7 @@ Tổng **19 hàm thường trực** = **9 helper/RPC** (mục 1–9) + **10 hàm
 
 ## 6. Database Triggers & Security Invariants
 
-**9 định nghĩa trigger** (12 câu `create trigger` tĩnh; một số được tái tạo ở migration sau). Số **instance runtime ≈ 29** = `trg_touch_updated_at` × 21 bảng + 8 trigger gắn 1 bảng.
+**10 định nghĩa trigger** (13 câu `create trigger` tĩnh; một số được tái tạo ở migration sau, thêm `trg_orders_stage_gate` ở #14). Số **instance runtime = 30** = `trg_touch_updated_at` × 21 bảng + 9 trigger gắn 1 bảng.
 
 ### 6.1 Privilege Lockdown Triggers
 
@@ -1151,7 +1151,7 @@ storage.buckets
 
 > `orders/<order_id>/…` **không khả thi** (file được upload TRƯỚC khi đơn tồn tại) — gắn file vào đơn làm sau qua `order_files` (T40). Guest chưa có luồng upload riêng (cần service-role/signed upload, ngoài scope).
 
-### Storage Security Policies (7 policy trên `storage.objects`)
+### Storage Security Policies (11 policy trên `storage.objects`)
 
 | # | Policy | Cmd | Roles | Phạm vi |
 |---:|---|---|---|---|
@@ -1160,8 +1160,13 @@ storage.buckets
 | 3 | `vcube_cad_files_admin_all` | ALL | authenticated | `cad-files` + `is_admin()` |
 | 4 | `vcube_cad_files_order_files_read` | SELECT | authenticated | file gắn qua `order_files` của chính người mua |
 | 5 | `vcube_cad_files_buyer_read` | SELECT | authenticated | người mua theo `orders.items`/`digital_assets` |
-| 6 | `vcube_cad_files_digital_owner_rw` | ALL | authenticated | chủ sở hữu file số `digital/<uid>/…` |
-| 7 | `vcube_cad_files_cad_owner_rw` | ALL | authenticated | `cad/<auth.uid()>/<uuid>/<file>` (đủ ≥3 cấp, chặn `..`) — tái tạo ở `20261013110000` |
+| 6 | `vcube_cad_files_digital_owner_select` | SELECT | authenticated | chủ sở hữu file số `digital/<uid>/…` (tách từ `digital_owner_rw` ở #16) |
+| 7 | `vcube_cad_files_digital_owner_insert` | INSERT | authenticated | như trên |
+| 8 | `vcube_cad_files_digital_owner_update` | UPDATE | authenticated | như trên |
+| 9 | `vcube_cad_files_digital_owner_delete` | DELETE | authenticated | như trên |
+| 10 | `vcube_cad_files_cad_owner_rw` | ALL | authenticated | `cad/<auth.uid()>/<uuid>/<file>` (đủ ≥3 cấp, chặn `..`) — tái tạo ở `20261013110000` |
+
+Tổng **11** = 8 trước #16 + 4 policy `digital_owner_*` mới − 1 policy `digital_owner_rw` cũ (#16 `20261114_w21_containment.sql`).
 
 1. **`product-images` (Public)**:
    - Anyone (`anon`, `authenticated`) can read images directly via public CDN URLs.

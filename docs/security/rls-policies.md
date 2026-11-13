@@ -2,7 +2,7 @@
 
 > **Security Baseline**: Supabase PostgreSQL 15+  
 > **Enforcement Tier**: Database Kernel Layer (PostgreSQL Row Level Security)  
-> **Policy Count (toàn chuỗi 12 migration 2026-10-21; cập nhật 2026-10-23 sau migration #13)**: **92 policy bảng hiệu lực** trên **32 bảng** + **7 policy storage** trên `storage.objects` + **1 policy** `realtime.messages` (`orders_admin_realtime`, chỉ admin; có thể SKIP nếu Realtime Authorization chưa bật). `20261010_harden_rls.sql` một mình tạo **88** policy hiệu lực từ allowlist `v_keep` **90 tên** — 2 policy `pricing_config` bị bỏ qua vì `pricing_config` là **VIEW**; 4 policy `designer_payout_info` được thêm ở `20261013090000_sec01_payout_table.sql` ⇒ 92.  
+> **Policy Count (toàn chuỗi 16 migration; cập nhật 2026-11-13 sau #14–#16)**: **97 policy bảng hiệu lực** trên **33 bảng** + **11 policy storage** trên `storage.objects` + **1 policy** `realtime.messages` (`orders_admin_realtime`, chỉ admin; có thể SKIP nếu Realtime Authorization chưa bật). `20261010_harden_rls.sql` một mình tạo **88** policy hiệu lực từ allowlist `v_keep` **90 tên** — 2 policy `pricing_config` bị bỏ qua vì `pricing_config` là **VIEW**; 4 policy `designer_payout_info` được thêm ở `20261013090000_sec01_payout_table.sql` ⇒ **92** (đến #10); #13 thêm 4 policy `products` designer ⇒ 96; #14 thêm `order_refunds` ⇒ **97**.  
 > **Compliance Target**: Zero Trust, Least Privilege, Vietnam Personal Data Protection Decree 13/2023/NĐ-CP
 
 ---
@@ -206,7 +206,7 @@ VCUBE enforces multi-tenant security across its two storage buckets:
   4. `vcube_cad_files_buyer_read`: Backwards-compatible heuristic verifying if the file name is referenced in `orders.items` JSON.
   5. `vcube_cad_files_cad_owner_rw`: `ALL` cho `authenticated` trong `cad/<auth.uid()>/<uuid>/<file>` (guard `position('..' in name) = 0` + `array_length(storage.foldername(name),1) >= 3` ở **cả** `USING` và `WITH CHECK`) — tái tạo ở `20261013110000_storage_scheme.sql`.
 
-> Tổng: **7 policy storage** (allowlist `v_ok`), không phải 6 — `vcube_cad_files_cad_owner_rw` thêm bởi T25.
+> Tổng: **7 policy storage** trước #16 (allowlist `v_ok`), không phải 6 — `vcube_cad_files_cad_owner_rw` thêm bởi T25 ⇒ 8 policy trước #16. Migration #16 (`20261114_w21_containment.sql`) thay `digital_owner_rw` bằng 4 policy `digital_owner_select/insert/update/delete` ⇒ **11** (8 + 4 − 1).
 
 ---
 
@@ -214,10 +214,11 @@ VCUBE enforces multi-tenant security across its two storage buckets:
 
 Dưới đây là catalog **90 tên** trong allowlist `v_keep` của `supabase/migrations/20261010_harden_rls.sql`, đối chiếu parity với policy migration thực tạo bằng `scripts/lint-rls-migration.mjs`. Trên DB dựng mới từ `20260901_baseline_schema.sql`, `pricing_config` là **VIEW** nên 2 policy (6.9) bị bỏ qua ⇒ **88 policy hiệu lực** ở file hardening.
 
-**Bổ sung sau hardening (toàn chuỗi 12 file = 92 policy hiệu lực):**
+**Bổ sung sau hardening (đến #10 = 92 policy hiệu lực; #13 +4 ⇒ 96; #14 +1 ⇒ 97):**
 - `20261012090000_sec02_open_requests.sql` **định nghĩa lại** 2 policy `vcube_custom_design_requests_designer_select` / `_designer_update` — bỏ nhánh `designer_id is null` (nhận việc qua RPC `claim_design_request` nguyên tử). Tên policy không đổi ⇒ không tăng số đếm.
 - `20261013090000_sec01_payout_table.sql` thêm **4 policy** cho bảng mới `designer_payout_info` → xem §6.11.
-- `20261012130000_orders_broadcast.sql` thêm **1 policy** trên `realtime.messages` (`orders_admin_realtime`) — không thuộc bảng `public` nên không tính vào 92.
+- `20261012130000_orders_broadcast.sql` thêm **1 policy** trên `realtime.messages` (`orders_admin_realtime`) — không thuộc bảng `public` nên không tính vào 97.
+- `20261112_runtime_reconciliation.sql` tạo bảng `public.order_refunds` (bảng thứ 33) và policy `vcube_order_refunds_admin_read` — **policy thứ 97** của bảng public. Migration `20261113`/`20261114` không thêm policy bảng; #16 chỉ đổi storage (xem trên).
 
 ### 6.1 Products (2 Policies)
 | Policy Name | Cmd | Target Roles | Security Rule (`USING` / `WITH CHECK`) |
@@ -424,5 +425,5 @@ node scripts/verify-rls.mjs --writes
 ## Cập nhật 2026-10-23 — migration #13 (products designer publish)
 
 - **+4 policy bảng** trên `products`: `vcube_products_designer_read_own` (select), `..._insert_pending`, `..._update_pending`, `..._delete_pending` — **mọi thao tác chỉ với sản phẩm CỦA MÌNH và `lower(status) in ('under review','pending','draft')`**. Designer KHÔNG tự publish; admin-all + public-read giữ nguyên.
-- Tổng hiện tại: **96 policy bảng hiệu lực** + **8 policy storage** (+1 `realtime.messages`). Cột mới `products.designer_id` (nullable, FK auth.users, on delete set null).
+- Tổng tại thời điểm này: **96 policy bảng hiệu lực** + **8 policy storage** (+1 `realtime.messages`); số hiện tại xem header (97 + 11). Cột mới `products.designer_id` (nullable, FK auth.users, on delete set null).
 - Đã áp production 2026-10-23 (chủ dự án chạy `docs/tasks/world-class/sql/APPLY-TODAY.sql`; verify bằng probe: designer insert pending ✅, designer tự publish bị chặn ✅, pending không lộ public ✅, admin publish ✅, anon thấy bản published ✅).

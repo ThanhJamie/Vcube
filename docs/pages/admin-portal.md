@@ -1,4 +1,4 @@
-<!-- doc-meta: status=active; verified=2026-11-12; owner=lead; scope=admin-console -->
+<!-- doc-meta: status=active; verified=2026-11-13; owner=lead; scope=admin-console -->
 # Admin console (`/admin`) — bản đồ đầy đủ
 
 > **Phạm vi:** mọi thứ đội VCUBE nhìn thấy và làm được trong `/admin`. Thay thế bản spec cũ
@@ -8,8 +8,8 @@
 > `NOT RUN` = chưa có phiên admin thật nên chưa bấm thử end-to-end.
 >
 > **Nguồn:** `AdminDashboardView.tsx` (router nội bộ), `AdminSidebar.tsx` (`ADMIN_NAV_LAYOUT`,
-> `ADMIN_SECTION_ALIASES`), 15 panel trong `src/frontend/components/admin/**`,
-> `src/App.tsx` (data), DB hiện tại (34 bảng / 2 view / **32 function** — đo 2026-11-13 sau #16; tài liệu cũ ghi 26/27).
+> `ADMIN_SECTION_ALIASES`), các panel trong `src/frontend/components/admin/**`,
+> `src/App.tsx` (data), DB hiện tại (33 bảng / 2 view / **32 function** — đo 2026-11-13 sau #16; tài liệu cũ ghi 26/27).
 
 ---
 
@@ -40,7 +40,7 @@
 | 5 | `/admin/products` | `AdminProductsPanel` + `AdminProductEditorForm` | `products` |
 | 6 | `/admin/partners` (`workshops` alias) | `Group1WorkshopsPanel` | `workshop_profiles`, `workshop_partners`, `printer_fleet` |
 | 7 | `/admin/machines` | `Group1WorkshopsPanel` tab fleet | `printer_fleet`, `pricing_global_settings` |
-| 8 | `/admin/inventory` | `WarehouseInventoryPanel` | `materials`, `accessories`, `material_inventory_logs` |
+| 8 | `/admin/inventory` | `WarehouseInventoryPanel` | `materials`, `accessories` |
 | 9 | `/admin/materials` | `PricingConfigPanel` tab `materials` | `materials`, `pricing_configs` |
 | 10 | `/admin/hardware` | `PricingConfigPanel` tab `accessories` → `AccessoriesManager` | `accessories` |
 | 11 | `/admin/pricing` (`pricing-engine`/`pricing-setup`/`cost-rules` alias) | `PricingConfigPanel` tab `formula` | `pricing_configs`, `pricing_global_settings`, `cost_rules`, `printer_fleet` |
@@ -174,7 +174,7 @@ Hạn chế: cột `royalty_percent`, `total_sales`, `badge_tier` được in nh
 ## 8. Xưởng & sản xuất
 
 ### 8.1 `/admin/partners`
-4 tab (Danh Sách Xưởng · Đội Máy · Vật Liệu · Đối Tác) + 6 KPI (Tổng xưởng · Chờ duyệt · Tổng máy · Máy rảnh · Đang in · Cảnh báo nhựa).
+4 tab (Danh Sách Xưởng · Đội Máy · Vật Liệu · Đối Tác) + 6 KPI (Tổng xưởng · Chờ duyệt · Tổng máy · Máy rảnh · Đang in · Cảnh báo nhựa). Tab **Vật Liệu chỉ trong phiên**: store `useWorkshopAdminStore` khởi tạo `materials: []` và không lưu lại (xem §12).
 Card xưởng: chip miền, badge `Đã duyệt/Chờ duyệt/Đình chỉ`, địa chỉ, 3 ô máy, đơn giá điện, nhân công, hotline; footer **Phê duyệt / Xem đội máy / Đình chỉ / Khôi phục**. Có "Thêm Xưởng In".
 Filter trạng thái đã dịch VI (`Đã duyệt/Chờ duyệt/Đình chỉ`); value vẫn là enum gốc.
 
@@ -231,7 +231,7 @@ Bảng: Thời gian · Nguồn · Khoá · Người đổi · Giá trị cũ →
 
 - Vai trò: `public.user_profiles.role = 'admin'`; không dùng `user_metadata`, không hardcode email.
 - RLS bật toàn bộ; admin có policy all trên hầu hết bảng (xem `docs/security/rls-policies.md`).
-- Ghi đơn: `orders.assigned_workshop_id`, `status_stage_index` (trigger `fn_orders_stage_gate` chặn nhảy nấc), xác nhận tiền qua RPC, hoàn tiền qua RPC.
+- Ghi đơn: `orders.assigned_workshop_id`, `status_stage_index` (trigger `fn_orders_stage_gate` chặn nhảy nấc), xác nhận tiền qua `OrderService.confirmManualPayment` (ghi bảng + compensation), hoàn tiền qua RPC `refund_order`.
 - Không hiển thị `storage_path`, `secure_access_token` trong chi tiết đơn.
 
 ---
@@ -248,6 +248,7 @@ Bảng: Thời gian · Nguồn · Khoá · Người đổi · Giá trị cũ →
 | 6 | Gán huy hiệu designer | cột `badge_tier` không tồn tại ⇒ vô hiệu |
 | 7 | Card cơ cấu chi phí (overview) | luôn empty |
 | 8 | "Đề xuất điều phối" | heuristic client-side trên dữ liệu đã khai, không phải tối ưu server |
+| 9 | Tab "Vật Liệu" của `/admin/partners` | chỉ trong phiên: store `materials: []`, không đọc/ghi DB |
 
 ---
 
