@@ -10,6 +10,7 @@ import { OrderDetailError } from '../../types/orderRecords';
 import { supabase } from '../supabase/client';
 import { dbService } from '../supabase/database';
 import { classifyOrderDetailError } from './orderDetailError';
+import { mapRefundRpcRow, type RefundOrderResult } from './orderRefundResult';
 import { computeOrderMoney, buildOrderItemRows, isOrderAlreadyConfirmed } from './orderMoney';
 import type { OrderMoneyConfig } from './orderMoney';
 import { buildManualPaymentRow } from '../integrations/paymentProvider';
@@ -41,19 +42,7 @@ export interface GetOrderDetailOptions {
   token?: string;
 }
 
-/**
- * Kết quả `OrderService.refundOrder` — map 1-1 từ RPC `refund_order`.
- *
- * `success=false` nghĩa là DB TỪ CHỐI (hoặc không trả bản ghi) ⇒ UI KHÔNG được hiện
- * "đã hoàn tiền". `revokedFiles` = số `order_files` vừa bị thu hồi quyền tải.
- */
-export interface RefundOrderResult {
-  success: boolean;
-  refundId?: string;
-  amount?: number;
-  revokedFiles?: number;
-  error?: string;
-}
+export type { RefundOrderResult } from './orderRefundResult';
 
 const describeError = (err: unknown): string =>
   err instanceof Error ? err.message : typeof err === 'string' ? err : JSON.stringify(err);
@@ -638,6 +627,9 @@ export class OrderService {
    * Client KHÔNG tự cập nhật từng bảng — chỉ gọi RPC rồi đọc lại đơn từ DB.
    *
    * KHÔNG báo thành công khi RPC lỗi/không trả bản ghi: `success=false` kèm `error`.
+   *
+   * `reason` THỰC TẾ BẮT BUỘC (RPC `refund_order` từ chối lý do rỗng) — tham số vẫn để optional
+   * chỉ vì tương thích chữ ký cũ; gọi thiếu lý do luôn trả `success=false`.
    */
   static async refundOrder(orderId: string, amount?: number, reason?: string): Promise<RefundOrderResult> {
     const cleanOrderId = (orderId ?? '').trim();
@@ -668,22 +660,7 @@ export class OrderService {
         return { success: false, error: message };
       }
 
-      const row = (Array.isArray(data) ? data[0] : data) as Record<string, unknown> | null | undefined;
-      if (!row || row.refund_id === null || row.refund_id === undefined) {
-        return {
-          success: false,
-          error: 'Máy chủ không trả về bản ghi hoàn tiền — chưa thể xác nhận đã hoàn.',
-        };
-      }
-
-      const refundedAmount = Number(row.amount);
-      const revokedFiles = Number(row.revoked_files);
-      return {
-        success: true,
-        refundId: String(row.refund_id),
-        amount: Number.isFinite(refundedAmount) ? refundedAmount : undefined,
-        revokedFiles: Number.isFinite(revokedFiles) ? revokedFiles : 0,
-      };
+      return mapRefundRpcRow(data);
     } catch (err) {
       return { success: false, error: describeError(err) };
     }

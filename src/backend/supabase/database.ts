@@ -29,6 +29,7 @@ import { ok, fail, type WriteResult } from '../lib/result';
 import { publishGuardFailure, publishGuardForSave } from '../lib/publishGuard';
 import { resolveStoredProductStatus } from '../../lib/productPublish';
 import { updateOrderStatus as updateOrderStatusRecord } from './orderStatus';
+import { collectDesignerRoyaltyRates } from '../services/designerRoyalty';
 
 /**
  * Quy tắc bán hàng mặc định (một nguồn duy nhất cho phí ship / ngưỡng freeship).
@@ -1160,17 +1161,7 @@ export const dbService = {
     if (unique.length === 0) return {};
     const { data, error } = await supabase.from('designer_profiles').select('user_id, royalty_percent').in('user_id', unique);
     if (error) throw new Error(`Không đọc được royalty designer theo id: ${error.message}`);
-    const rates: Record<string, Set<number>> = {};
-    for (const row of data ?? []) {
-      const id = String(row.user_id ?? '').trim();
-      const pct = Number(row.royalty_percent);
-      if (!id || row.royalty_percent === null || !Number.isFinite(pct)) continue;
-      if (!rates[id]) rates[id] = new Set<number>();
-      rates[id].add(pct);
-    }
-    const out: Record<string, number> = {};
-    for (const id of Object.keys(rates)) if (rates[id].size === 1) out[id] = Array.from(rates[id])[0];
-    return out;
+    return collectDesignerRoyaltyRates(data ?? []);
   },
 
   /** File số thật của sản phẩm (`digital_assets`) — nguồn path cho `order_files`, không bịa. */
