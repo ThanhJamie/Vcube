@@ -17,9 +17,7 @@
  *   chuẩn cho tooltip văn bản, và không nhốt focus như `Modal`/`Sheet`.
  * - Popover tự kẹp trong viewport (không đẩy trang tràn ngang ở 390px).
  *
- * Kích thước: icon 16px; vùng bấm 24×24 (sàn AA 2.5.8) và 32×32 dưới `md`. Cố ý KHÔNG dùng
- * 44×44 vì InfoTip nằm ngay trong dòng chữ — 44px sẽ phá nhịp dòng (khác với nút trong
- * toolbar, nơi 44×44 là bắt buộc).
+ * Kích thước: icon 16px; vùng bấm 24×24 trên desktop và 44×44 dưới `md` (WCAG 2.5.8).
  */
 
 import { Info } from 'lucide-react';
@@ -122,7 +120,7 @@ export function InfoTip({
         onClick={() => (open ? hide() : show())}
         onFocus={show}
         className={cn(
-          'inline-flex size-6 shrink-0 items-center justify-center rounded-sm max-md:size-8',
+          'inline-flex size-6 shrink-0 items-center justify-center rounded-sm max-md:size-11',
           'text-fg-subtle transition-colors duration-200 ease-out motion-reduce:transition-none',
           'hover:bg-surface-muted hover:text-fg',
           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',

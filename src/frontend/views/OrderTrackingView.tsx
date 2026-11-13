@@ -158,9 +158,9 @@ export const OrderTrackingView: React.FC<OrderTrackingViewProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-line-subtle">
               <div className="flex items-center gap-2 text-fg">
                 <Icon name="travel_explore" size={20} className="text-fg-muted" />
-                <h3 className="text-sm font-semibold uppercase font-mono tracking-wider text-fg">
+                <h2 className="text-sm font-semibold uppercase font-mono tracking-wider text-fg">
                   Cổng Tra Cứu Đơn Hàng Khách Vãng Lai
-                </h3>
+                </h2>
               </div>
               <span className="text-xs font-mono text-fg-subtle">Không cần mật khẩu đăng nhập</span>
             </div>
@@ -254,6 +254,7 @@ export const OrderTrackingView: React.FC<OrderTrackingViewProps> = ({
   // OPS-34: đơn đã hủy KHÔNG còn "CHỜ THANH TOÁN" — trạng thái đơn là nguồn ưu tiên.
   const isCancelledOrder =
     currentOrder.status === 'cancelled' || currentOrder.payment?.status === 'cancelled';
+  const isRefundedOrder = currentOrder.payment?.status === 'refunded';
 
   return (
     <div className="min-h-dvh bg-canvas text-fg py-6 sm:py-10 px-4 sm:px-6 md:px-12 font-sans">
@@ -333,9 +334,9 @@ export const OrderTrackingView: React.FC<OrderTrackingViewProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-line-subtle">
               <div className="flex items-center gap-2 text-fg">
                 <Icon name="travel_explore" size={20} className="text-fg-muted" />
-                <h3 className="text-sm font-semibold uppercase font-mono tracking-wider text-fg">
+                <h2 className="text-sm font-semibold uppercase font-mono tracking-wider text-fg">
                   Tra Cứu Đơn Khác
-                </h3>
+                </h2>
               </div>
               <span className="text-xs font-mono text-fg-subtle">Bắt buộc mã truy cập</span>
             </div>
@@ -531,11 +532,19 @@ export const OrderTrackingView: React.FC<OrderTrackingViewProps> = ({
                   Thanh Toán & Vận Chuyển
                 </h3>
                 <Badge
-                  variant={isCancelledOrder ? 'danger' : currentOrder.payment.isPaid ? 'success' : 'warning'}
+                  variant={
+                    isCancelledOrder || isRefundedOrder
+                      ? 'danger'
+                      : currentOrder.payment.isPaid
+                      ? 'success'
+                      : 'warning'
+                  }
                   dot
                   className="font-mono"
                 >
-                  {isCancelledOrder
+                  {isRefundedOrder
+                    ? 'ĐÃ HOÀN TIỀN'
+                    : isCancelledOrder
                     ? 'ĐÃ HỦY'
                     : currentOrder.payment.isPaid
                     ? 'ĐÃ THANH TOÁN'

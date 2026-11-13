@@ -19,6 +19,9 @@ import { getTransferInfoReadiness, resolveSelectablePaymentMethod, TRANSFER_FIEL
 import { TransferInstructionsCard } from '../components/orders/TransferInstructionsCard';
 
 /** Nhãn vai trò hiển thị VI (giá trị `role` trong DB là enum tiếng Anh — không render thô). */
+/** D4: COD tắt trong MVP — copy dùng nguyên văn ở card phương thức. */
+const COD_DISABLED_REASON = 'COD chưa bật — chuyển khoản VietQR';
+
 const ROLE_LABEL: Record<string, string> = {
   admin: 'Quản trị viên',
   designer: 'Tác giả 3D',
@@ -161,14 +164,13 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
       createdAt.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
 
     // P0 (PC-03 / data-honesty §5): đơn mới KHÔNG bao giờ tự nhận đã thanh toán.
-    // VietQR/VNPAY chỉ được chuyển sang `paid` bởi webhook cổng thanh toán đã
-    // kiểm chứng hoặc bởi người vận hành. COD là `cod` — thu tiền khi giao.
-    // UX-05: VNPAY/COD không khả dụng thì quy về VietQR (đơn vẫn CHỜ THANH TOÁN), không bịa cổng.
-    const payableMethod = resolveSelectablePaymentMethod(paymentMethod, {
-      hasPhysicalItems: physicalItems.length > 0,
-    });
-    const paymentStatus: OrderPaymentStatus =
-      payableMethod === 'cod' ? 'cod' : 'awaiting_payment';
+    // VietQR chỉ được chuyển sang `paid` bởi người vận hành đã đối soát.
+    // D4: COD tắt trong MVP — chọn COD (state cũ) quy về VietQR, đơn vẫn CHỜ THANH TOÁN.
+    const payableMethod = resolveSelectablePaymentMethod(
+      paymentMethod === 'cod' ? 'vietqr' : paymentMethod,
+      { hasPhysicalItems: physicalItems.length > 0 }
+    );
+    const paymentStatus: OrderPaymentStatus = 'awaiting_payment';
 
     const newOrder: Order = {
       id: `ord-${Date.now()}`,
@@ -191,6 +193,8 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
         productId: item.productId,
         name: item.name,
         designer: item.designer,
+        // P0-9: snapshot chủ sở hữu THẬT để admin chốt `order_items.designer_id`; thiếu ⇒ null.
+        designerId: item.designerId ?? null,
         type: item.type,
         image: item.image,
         price: item.price,
@@ -225,7 +229,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
         trackingCode: ''
       },
       payment: {
-        method: payableMethod === 'vietqr' ? 'VietQR Chuyển Khoản' : payableMethod === 'vnpay' ? 'VNPAY QR' : 'Thanh toán khi nhận hàng (COD)',
+        method: payableMethod === 'vnpay' ? 'VNPAY QR' : 'VietQR Chuyển Khoản',
         // '' = chưa nhận được tiền, chưa có thời điểm thanh toán.
         paidDate: '',
         subtotalPhysical,
@@ -245,7 +249,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
     // OPS-01 — CHỐT hướng dẫn chuyển khoản NGAY TẠI ĐÂY, trước khi gọi gateway: snapshot này
     // được ghi cùng `orders.payment` (jsonb) nên mở lại đơn ở `/tracking`, `/order-success`
     // hay sau khi admin đổi `app_settings` vẫn hiện ĐÚNG thông tin khách đã nhận.
-    // COD KHÔNG có hướng dẫn chuyển khoản ⇒ không gán snapshot (tránh hiện số TK cho đơn COD).
+    // COD không có hướng dẫn chuyển khoản ⇒ không gán snapshot (tránh hiện số TK sai đơn).
     if (payableMethod === 'vietqr') {
       newOrder.payment.transferInstructions = manualPaymentProvider.buildInstructions(newOrder, {
         bankName: transferSettings?.bankName ?? null,
@@ -425,10 +429,8 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
 
   return (
     <div className="min-h-dvh bg-canvas text-fg py-6 sm:py-10 px-4 sm:px-6 md:px-12 pb-24 lg:pb-12">
-      {/* A11Y-01: h1 cấp trang DUY NHẤT. Đặt NGOÀI container `space-y-*` và dùng `sr-only`
-          (absolute) để không đổi layout/density; 3 tiêu đề mục bên dưới vẫn là `h2`. */}
-      <h1 className="sr-only">Thanh Toán</h1>
       <div className="max-w-7xl mx-auto space-y-6 sm:space-y-8">
+        <h1 className="text-2xl font-bold tracking-tight text-fg sm:text-3xl">Thanh Toán</h1>
         {/* Step Progress Tracker */}
         <Card variant="soft" padding="md" className="sm:p-5">
           <div className="mx-auto flex max-w-2xl items-center justify-between text-xs">
@@ -678,17 +680,12 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                   </div>
                 </label>
 
-                {/* Method 3: COD */}
+                {/* Method 3: COD — D4: TẮT trong MVP, giữ code nhưng không chọn được. */}
                 <label
                   htmlFor="checkout-payment-cod"
-                  onClick={() => physicalItems.length > 0 && setPaymentMethod('cod')}
-                  className={`flex flex-col justify-between gap-2 rounded-md border p-3 transition-colors duration-200 ${
-                    physicalItems.length === 0
-                      ? 'cursor-not-allowed border-line bg-surface-muted opacity-40'
-                      : paymentMethod === 'cod'
-                      ? 'cursor-pointer border-primary bg-surface ring-2 ring-ring/20'
-                      : 'cursor-pointer border-line bg-surface-muted hover:border-fg-subtle'
-                  }`}
+                  aria-disabled="true"
+                  title={COD_DISABLED_REASON}
+                  className="flex cursor-not-allowed flex-col justify-between gap-2 rounded-md border border-line bg-surface-muted p-3 opacity-60"
                 >
                   <div className="flex items-center justify-between">
                     <Icon name="handshake" size={20} className="text-fg-muted" />
@@ -696,17 +693,13 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                       id="checkout-payment-cod"
                       type="radio"
                       name="payment"
-                      disabled={physicalItems.length === 0}
-                      checked={paymentMethod === 'cod'}
-                      onChange={() => setPaymentMethod('cod')}
+                      disabled
                       className="accent-primary"
                     />
                   </div>
                   <div>
-                    <strong className="block text-sm font-semibold text-fg">Thanh toán khi nhận hàng</strong>
-                    <span className="text-xs text-fg-muted">
-                      {physicalItems.length === 0 ? 'Chỉ áp dụng hàng in 3D' : 'Nhận hàng & kiểm tra QC'}
-                    </span>
+                    <strong className="block text-sm font-semibold text-fg-muted">Thanh toán khi nhận hàng (COD)</strong>
+                    <span className="text-xs text-fg-muted">{COD_DISABLED_REASON}</span>
                   </div>
                 </label>
               </div>

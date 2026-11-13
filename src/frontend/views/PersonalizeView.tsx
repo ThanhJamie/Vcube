@@ -80,7 +80,7 @@ const PersonalizeUnavailable: React.FC<{ onNavigate: (screen: string, payload?: 
     <div className="mx-auto max-w-3xl">
       {/* A11Y-W1.2: fallback latent (`!props.product`) vẫn là một trang ⇒ cần h1 cấp trang.
           Dùng đúng nhãn đã có ở các trạng thái loading/lỗi của `PersonalizeRoute`. */}
-      <h1 className="sr-only">Tuỳ biến mẫu 3D</h1>
+      <h1 className="text-2xl font-bold tracking-tight text-fg sm:text-3xl">Tuỳ biến mẫu 3D</h1>
       <Card variant="soft" padding="lg">
         <EmptyState
           icon={<Icon name="view_in_ar" size={20} />}
@@ -260,6 +260,8 @@ const PersonalizeConfigurator: React.FC<PersonalizeViewProps & { product: Produc
     type: 'physical',
     name: `${currentProduct.name} [Khắc: ${engravingText.trim() || 'Không'}] (${selectedPackageTier === 'express' ? 'HỎA TỐC' : selectedPackageTier === 'economy' ? 'TIẾT KIỆM' : 'TIÊU CHUẨN'})`,
     designer: currentProduct.designer,
+    // P0-9: attribution lấy từ product, thiếu thì null — không suy từ tên.
+    designerId: currentProduct.designerId ?? null,
     image: currentProduct.images?.[0] || '',
     price,
     quantity: quantity,

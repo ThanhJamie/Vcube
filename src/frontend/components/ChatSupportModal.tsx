@@ -73,9 +73,9 @@ export const ChatSupportModal: React.FC<ChatSupportModalProps> = ({ isOpen, onCl
               <Icon name="smart_toy" size={20} aria-hidden="true" />
             </div>
             <div className="min-w-0">
-              <h3 className="truncate text-sm font-semibold text-fg">
+              <p className="truncate text-sm font-semibold text-fg">
                 {t('supportAssistant', 'Trợ lý tự động')}
-              </h3>
+              </p>
               <p className="truncate font-sans text-xs text-fg-muted">Phản hồi tự động • Không tạo ticket</p>
             </div>
           </div>

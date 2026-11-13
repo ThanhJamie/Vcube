@@ -369,7 +369,7 @@
   /* Media query: Desktops (>= 1024px) */
   @media (min-width: 1024px) {
     :root {
-      --font-hero-size: 4.75rem;
+      --font-hero-size: 4rem;
       /* P0-1: 1024–1279px. */
       --font-hero-lh: 1.05;
       --font-h1-size: 3.25rem;
@@ -382,7 +382,7 @@
   /* Media query: Large Desktops (>= 1280px) */
   @media (min-width: 1280px) {
     :root {
-      --font-hero-size: 5.25rem;
+      --font-hero-size: 4.75rem;
       /* P0-1: ≥1280px — giữ 1.05 để dấu Ế không sát badge. */
       --font-hero-lh: 1.05;
       --font-h1-size: 3.5rem;

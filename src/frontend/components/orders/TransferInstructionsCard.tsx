@@ -49,7 +49,8 @@ export const TransferInstructionsCard: React.FC<TransferInstructionsCardProps> =
   const payment = order.payment;
   const snapshot = payment?.transferInstructions;
   const isCancelled = order.status === 'cancelled' || payment?.status === 'cancelled';
-  const isPaid = payment?.isPaid === true || payment?.status === 'paid';
+  const isRefunded = payment?.status === 'refunded';
+  const isPaid = !isRefunded && (payment?.isPaid === true || payment?.status === 'paid');
   const isCod = payment?.status === 'cod' || /cod/i.test(payment?.method || '');
   const paidAt = paidDateText(payment?.paidDate);
   // Số tiền: ưu tiên snapshot đã chốt cùng đơn; đơn COD không có snapshot dùng `payment.total`.
@@ -69,6 +70,8 @@ export const TransferInstructionsCard: React.FC<TransferInstructionsCardProps> =
 
   const badge = isCancelled
     ? { variant: 'danger' as const, label: 'ĐÃ HỦY' }
+    : isRefunded
+    ? { variant: 'danger' as const, label: 'ĐÃ HOÀN TIỀN' }
     : isPaid
     ? { variant: 'success' as const, label: 'ĐÃ THANH TOÁN' }
     : isCod
@@ -102,6 +105,21 @@ export const TransferInstructionsCard: React.FC<TransferInstructionsCardProps> =
             Đơn {order.orderNumber} đã bị hủy nên không phát sinh khoản phải trả. Nếu bạn đã
             chuyển tiền, liên hệ VCUBE để được hỗ trợ đối soát.
           </p>
+        </div>
+      ) : isRefunded ? (
+        <div className="rounded-md border border-danger/20 bg-danger-tint p-3 text-sm">
+          <p className="flex items-center gap-1.5 font-semibold text-danger">
+            <Icon name="cancel" size={16} aria-hidden="true" />
+            <span>Đã hoàn tiền</span>
+          </p>
+          <p className="mt-1 text-xs leading-relaxed text-fg-muted">
+            Đơn {order.orderNumber} đã được hoàn tiền. Quyền tải tệp số của đơn đã bị thu hồi; nếu
+            cần hỗ trợ thêm, liên hệ VCUBE.
+          </p>
+          <div className="mt-2 flex flex-wrap items-baseline justify-between gap-2 text-sm">
+            <span className="text-fg-muted">Số tiền hoàn</span>
+            <Money value={amount} size="base" className="font-semibold text-fg" />
+          </div>
         </div>
       ) : isPaid ? (
         <div className="rounded-md border border-positive/20 bg-positive-tint p-3 text-sm">

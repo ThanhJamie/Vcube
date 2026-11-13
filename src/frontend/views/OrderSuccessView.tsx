@@ -43,8 +43,8 @@ export const OrderSuccessView: React.FC<OrderSuccessViewProps> = ({
   // Trạng thái thanh toán ĐỌC TỪ ĐƠN ĐÃ LƯU, không suy diễn.
   const isCod = order.payment?.status === 'cod' || /cod/i.test(order.payment?.method || '');
   const isPaid = order.payment?.isPaid === true || order.payment?.status === 'paid';
-  // Xưởng chỉ bắt đầu sau khi tiền được xác nhận (hoặc với COD, sau khi chốt đơn).
-  const canStartProduction = isPaid || isCod;
+  // D4: COD không còn được coi là đã thanh toán — chỉ đơn ĐÃ thu tiền mới vào sản xuất.
+  const canStartProduction = isPaid;
 
   return (
     <div className="min-h-dvh bg-canvas text-fg py-8 sm:py-12 px-4 sm:px-6 md:px-12">
@@ -125,7 +125,7 @@ export const OrderSuccessView: React.FC<OrderSuccessViewProps> = ({
                 {isPaid
                   ? ('Đã xác nhận')
                   : isCod
-                  ? ('Thu khi giao hàng (COD)')
+                  ? ('COD chưa bật — chờ xác nhận thanh toán.')
                   : ('Đang chờ thanh toán')}
               </p>
             </div>
@@ -183,9 +183,11 @@ export const OrderSuccessView: React.FC<OrderSuccessViewProps> = ({
                 </div>
               </div>
               {order.secureAccessToken ? (
-                // Đơn khách (guest): `/assets` nằm sau đăng nhập ⇒ KHÔNG dẫn vào ngõ cụt.
-                <p className="text-xs font-mono text-fg-muted max-w-[16rem] text-right">
-                  Đăng nhập bằng email đặt hàng để mở Kho Tệp CAD.
+                // Đơn khách (guest): `order_files`/Storage chỉ khớp `user_id` — KHÔNG có đường
+                // "đăng nhập bằng email đặt hàng" để mở tệp. Đường đúng: gắn đơn khách vào tài khoản.
+                <p className="text-xs font-mono text-fg-muted max-w-[18rem] text-left sm:text-right">
+                  Nếu bạn đặt hàng với tư cách khách, hãy đăng nhập/đăng ký tài khoản rồi vào Tài khoản → “Liên kết
+                  đơn khách”, nhập mã đơn + mã truy cập để mở quyền tải.
                 </p>
               ) : (
                 <Button

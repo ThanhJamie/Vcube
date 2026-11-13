@@ -104,7 +104,7 @@ export const CartView: React.FC<CartViewProps> = ({
         {/* A11Y-09: nhánh giỏ trống là màn duy nhất của `/cart` không có heading cấp 1.
             Căn đầu trang + cùng khổ với `/checkout` rỗng (audit 2026-11-10). */}
         <div className="mx-auto w-full max-w-md space-y-4">
-          <h1 className="sr-only">Giỏ Hàng</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-fg sm:text-3xl">Giỏ Hàng</h1>
           <EmptyState
             bordered
             className="w-full bg-surface"

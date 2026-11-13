@@ -315,6 +315,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
       type: 'digital',
       name: product.name,
       designer: product.designer,
+      // P0-9: attribution lấy từ product, thiếu thì null — không suy từ tên.
+      designerId: product.designerId ?? null,
       image: product.images?.[0],
       price: product.priceDigital,
       quantity: 1,
@@ -483,7 +485,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 </div>
 
                 {/* Model Selector — segmented pill (chip), nền sáng */}
-                <div className="flex items-center gap-1 overflow-x-auto border-b border-line bg-surface px-3 py-2 no-scrollbar">
+                <div className="grid grid-cols-2 gap-1 border-b border-line bg-surface px-3 py-2 sm:flex sm:items-center sm:overflow-x-auto sm:no-scrollbar">
                   {HERO_CHASSIS_MODELS.map((item) => {
                     const isSelected = heroModel === item.id;
                     return (
@@ -492,7 +494,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                         type="button"
                         aria-pressed={isSelected}
                         onClick={() => setHeroModel(item.id)}
-                        className={`flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 font-mono text-xs font-bold transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
+                        className={`flex min-h-11 w-full shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full px-3 py-1.5 font-mono text-xs font-bold sm:w-auto sm:justify-start transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
                           isSelected
                             ? 'bg-primary text-primary-fg shadow-e1'
                             : 'text-fg-muted hover:bg-surface-muted hover:text-fg'

@@ -13,7 +13,7 @@ export const CheckoutEmptyState: React.FC<{
 }> = ({ onNavigate }) => (
   <div className="bg-canvas px-4 py-10 text-fg sm:px-6 sm:py-14">
     <div className="mx-auto w-full max-w-md space-y-4">
-      <h1 className="sr-only">Thanh Toán</h1>
+      <h1 className="text-2xl font-bold tracking-tight text-fg sm:text-3xl">Thanh Toán</h1>
       <EmptyState
         bordered
         className="w-full bg-surface"

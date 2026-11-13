@@ -157,7 +157,7 @@ export const LoginView: React.FC = () => {
                       'Tính năng đặt lại mật khẩu qua email chưa được bật. Vui lòng liên hệ bộ phận hỗ trợ VCUBE để được cấp lại quyền truy cập.'
                     )
                   }
-                  className="cursor-pointer rounded-sm text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="inline-flex min-h-11 items-center rounded-sm text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   Quên mật khẩu?
                 </button>
@@ -173,7 +173,7 @@ export const LoginView: React.FC = () => {
                       'Đặt lại mật khẩu qua email chưa được bật vì hệ thống chưa cấu hình dịch vụ gửi mail. Vui lòng dùng trợ lý hỗ trợ ở góc phải màn hình hoặc thông tin liên hệ ở chân trang để được cấp lại quyền truy cập.'
                     )
                   }
-                  className="cursor-pointer rounded-sm text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="inline-flex min-h-11 items-center rounded-sm text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   Quên mật khẩu?
                 </button>

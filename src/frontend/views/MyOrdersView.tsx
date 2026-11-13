@@ -376,8 +376,9 @@ export const MyOrdersView: React.FC<MyOrdersViewProps> = ({
               // Nấc đến từ DB; nếu DB không có thì suy từ trạng thái đã lưu (không bịa tiến độ).
               const stageIdx = ord.statusStageIndex ?? (ord.status === 'completed' ? 7 : ord.status === 'shipping' ? 7 : ord.status === 'post_processing' ? 5 : ord.status === 'printing' ? 4 : 0);
               // OPS-34/OPS-07 — nhãn thanh toán & CTA phải phản ánh đúng dữ liệu của ĐƠN.
+              const isRefunded = ord.payment.status === 'refunded';
               const isCancelled = ord.status === 'cancelled' || ord.payment.status === 'cancelled';
-              const isCod = !isCancelled && ord.payment.status === 'cod';
+              const isCod = !isCancelled && !isRefunded && ord.payment.status === 'cod';
               const isPendingPayment = ord.status === 'pending_payment';
               const isShipping = ord.status === 'shipping';
               const isCompleted = ord.status === 'completed';
@@ -386,7 +387,9 @@ export const MyOrdersView: React.FC<MyOrdersViewProps> = ({
               const needsTransferGuide = isPendingPayment && !ord.payment.isPaid && !isCod;
               const transferSnapshot = needsTransferGuide ? readTransferSnapshot(ord) : null;
               const hasTransferGuide = transferSnapshot?.configured === true;
-              const paymentStatusLabel = isCancelled
+              const paymentStatusLabel = isRefunded
+                ? 'Đã hoàn tiền'
+                : isCancelled
                 ? 'Đơn đã hủy — không cần thanh toán'
                 : ord.payment.isPaid
                 ? 'Đã thanh toán'

@@ -262,6 +262,8 @@ const CadQuickViewBody: React.FC<CadQuickViewBodyProps> = ({
       type: orderType,
       name: product.name,
       designer: product.designer,
+      // P0-9: attribution lấy từ product, thiếu thì null — không suy từ tên.
+      designerId: product.designerId ?? null,
       image: product.images[0],
       // Guard phía trên đã chặn MỌI kênh không bán ⇒ `unitPrice` là số thật, không cần ép kiểu.
       price: unitPrice,

@@ -311,6 +311,8 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
       type: 'digital',
       name: product.name,
       designer: product.designer,
+      // P0-9: attribution lấy từ product, thiếu thì null — không suy từ tên.
+      designerId: product.designerId ?? null,
       image: realProductImageUrl(product.images, product.thumbnailUrl),
       price: product.priceDigital,
       quantity: 1,
@@ -481,16 +483,12 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
   const goToQuote = () => onNavigate('quote');
 
   /**
-   * Deep link `?category=…`/`?search=…`/`?tag=…` khi kho rỗng: điều khiển lọc đã ẩn nên giữ
-   * bộ lọc trong state/URL sẽ tạo trạng thái "lọc vô hình". Dọn về mặc định một lần khi kho
-   * chuyển sang rỗng thật (effect URL ở trên sẽ gỡ query tương ứng).
+   * KHÔNG tự dọn bộ lọc khi `isEmptyCatalog` đổi giá trị: catalog có thể "rỗng" TẠM THỜI
+   * (lượt đọc đầu chưa settle, refetch/realtime xoá rồi nạp lại). Tự reset ở đây sẽ ghi đè
+   * ngay bộ lọc vừa đọc từ deep link (`/explore?tag=mechanical` → `/explore`) và làm trang
+   * nhảy chiều cao. Bộ lọc chỉ được xoá khi người dùng bấm CTA "Xoá bộ lọc" bên dưới
+   * (`resetFilters`) — URL/filter vẫn đồng bộ như cũ.
    */
-  useEffect(() => {
-    if (!isEmptyCatalog) return;
-    setSelectedCategory((prev) => (prev === 'all' ? prev : 'all'));
-    setSearchQuery((prev) => (prev === '' ? prev : ''));
-    setSelectedTag((prev) => (prev === 'all' ? prev : 'all'));
-  }, [isEmptyCatalog]);
 
   /**
    * Bộ lọc dùng CHUNG cho cột trái (desktop) và bottom-sheet (mobile). Dựng bằng hàm để hai
@@ -1045,7 +1043,28 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
               </div>
             ) : filteredProducts.length === 0 ? (
               isEmptyCatalog ? (
-                <ExploreEmptyCatalog onNavigate={onNavigate} />
+                <div className="space-y-4">
+                  {/* Deep link khi kho rỗng: KHÔNG tự xoá filter/URL (race lúc catalog chưa
+                      settle). Nếu người dùng thật sự đang mang bộ lọc từ URL/trước đó, chỉ
+                      mời họ tự xoá bằng CTA — cùng `resetFilters` với empty-filter state. */}
+                  {hasActiveFilters && (
+                    <Card variant="soft" padding="sm" className="flex flex-wrap items-center justify-between gap-3">
+                      <span className="min-w-0 text-xs text-fg-muted">
+                        Bộ lọc đang bật nhưng kho hiện chưa có bản vẽ nào để lọc.
+                      </span>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        className="shrink-0"
+                        leadingIcon={<Icon name="restart_alt" size={16} />}
+                        onClick={resetFilters}
+                      >
+                        Xoá bộ lọc
+                      </Button>
+                    </Card>
+                  )}
+                  <ExploreEmptyCatalog onNavigate={onNavigate} />
+                </div>
               ) : (
                 <ExploreEmptyFilter
                   resultCount={filteredProducts.length}

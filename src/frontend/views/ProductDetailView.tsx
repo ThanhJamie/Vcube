@@ -32,10 +32,7 @@ interface ProductDetailViewProps {
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 
 /**
- * Tiền VND: thiếu giá trị ⇒ `—` (không bịa `0 đ`).
- * `0` KHÔNG phải một mức giá: `price_digital` / `price_physical` = 0 nghĩa là người bán KHÔNG
- * bán kênh đó. Cùng luật với `ExploreView.tsx` (`Number.isFinite(value) && value > 0 ? … : EMPTY_VALUE`).
- * Ký hiệu tiền: `₫` (D-B của Lead, thống nhất với `formatCurrency`/`Money`).
+ * Tiền VND: thiếu ⇒ `—` (không bịa `0 đ`); `0` = người bán KHÔNG bán kênh đó.
  */
 const vnd = (v: unknown, locale: string): string =>
   isNum(v) && v > 0 ? `${formatNumber(v, { locale, maximumFractionDigits: 0 })} ₫` : EMPTY_VALUE;
@@ -303,6 +300,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
       type: 'physical',
       name: product.name,
       designer: product.designer,
+      designerId: product.designerId ?? null, // P0-9: attribution từ product, thiếu ⇒ null.
       image: imageList[0],
       price: dynamicPricePhysical as number,
       quantity: quantity,
@@ -335,6 +333,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
       type: 'digital',
       name: product.name,
       designer: product.designer,
+      designerId: product.designerId ?? null, // P0-9: attribution từ product, thiếu ⇒ null.
       image: imageList[0],
       price: digitalPrice,
       quantity: 1,
