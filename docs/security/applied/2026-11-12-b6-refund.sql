@@ -2,6 +2,14 @@
 -- VCUBE — APPLIED 2026-11-12: B-6 refund/revoke
 -- RPC refund_order + order_files.revoked_at + order_refunds + policy filters
 -- Rollback: ~/vcube-db-backups/20261112/b6-refund.old.sql
+--
+-- PHẠM VI: snapshot các object đã chạy trực tiếp ngày 2026-11-12, KHÔNG phải toàn bộ
+-- banner B-6. Hai object sau do supabase/migrations/20261112_runtime_reconciliation.sql
+-- (#14) tạo, KHÔNG có trong file này:
+--   · fn_orders_refund_payment_flag()
+--   · trigger trg_orders_refund_payment on public.orders
+-- Production parity của #14: NOT RUN — chuỗi mới chỉ verify trên DB trắng
+-- (docs/security/applied/2026-11-13-migration-chain.md). File này KHÔNG khẳng định đã áp #14.
 -- =============================================================================
 begin;
 alter table public.orders drop constraint if exists orders_payment_status_chk;

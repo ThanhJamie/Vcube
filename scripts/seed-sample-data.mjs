@@ -564,7 +564,9 @@ function buildOrders(ctx) {
     const workshopPayout = subtotal - pct(subtotal, GLOBAL_SAMPLE.marketplace_fee_percent) + spec.ship;
     const designerPayout = pct(subDigital + subPhysical, ctx.royaltyPercent);
     const total = subtotal + vat + spec.ship;
-    const paid = spec.stage >= 5;
+    // fn_orders_stage_gate (#15): nấc ≥3 bắt buộc đã thanh toán và KHÔNG được là COD.
+    const paid = spec.stage >= 3;
+    const method = spec.id === 'DEMO-O01' || paid ? 'bank_transfer' : 'cod';
     const payoutClosed = spec.status === 'completed';
 
     for (const l of lines) {
@@ -577,7 +579,7 @@ function buildOrders(ctx) {
     }
 
     const seedPayment = {
-      method: spec.id === 'DEMO-O01' ? 'bank_transfer' : 'cod', paidDate: paid ? daysAgo(spec.days - 1) : '',
+      method, paidDate: paid ? daysAgo(spec.days - 1) : '',
       subtotalPhysical: subPhysical, subtotalDigital: subDigital, shippingFee: spec.ship, discount: 0,
       tax: vat, vatRate: GLOBAL_SAMPLE.vat_percent / 100, total: money(total), isPaid: paid,
       status: paid ? 'paid' : 'unpaid',
@@ -592,7 +594,7 @@ function buildOrders(ctx) {
       layer_progress: spec.progress === null ? 0 : spec.progress,
       customer_email: ctx.customerEmail, customer_name: `${MARK}Khách Demo`, customer_phone: '0000000000',
       customer_type: 'registered', total_amount: money(total), shipping_fee: spec.ship,
-      payment_method: spec.id === 'DEMO-O01' ? 'bank_transfer' : 'cod',
+      payment_method: method,
       payment_status: 'unpaid',
       secure_access_token: `DEMO-TOKEN-${spec.id}`,
       items: lines.map((l) => ({
@@ -606,7 +608,7 @@ function buildOrders(ctx) {
       },
       carrier: { name: '', trackingCode: '' },
       payment: {
-        method: spec.id === 'DEMO-O01' ? 'bank_transfer' : 'cod', paidDate: '',
+        method, paidDate: '',
         subtotalPhysical: subPhysical, subtotalDigital: subDigital, shippingFee: spec.ship, discount: 0,
         tax: vat, vatRate: GLOBAL_SAMPLE.vat_percent / 100, total: money(total), isPaid: false,
         status: 'unpaid',
@@ -767,6 +769,8 @@ function selfCheck(plan) {
 
   chk(every('orders', (r) => LEGAL['orders.status'].includes(r.status)), 'orders.status ngoài danh sách hợp lệ');
   chk(every('orders', (r) => r.status_stage_index >= 0 && r.status_stage_index <= 7), 'orders.status_stage_index ngoài 0..7');
+  // fn_orders_stage_gate (#15): nấc ≥3 phải paid + không COD, nếu không admin sẽ bị 42501 khi chuyển nấc.
+  chk(SEED_ORDER_TARGETS.every((t) => t.stage < 3 || (t.paid && t.payment.isPaid && t.payment.method !== 'cod')), 'đơn nấc ≥3 phải paid + không COD (fn_orders_stage_gate)');
   chk(every('orders', (r) => LEGAL['orders.workshop_payout_status'].includes(r.workshop_payout_status)), 'workshop_payout_status sai');
   chk(every('orders', (r) => LEGAL['orders.designer_payout_status'].includes(r.designer_payout_status)), 'designer_payout_status sai');
   chk(every('order_items', (r) => LEGAL['order_items.seller_type'].includes(r.seller_type)), 'order_items.seller_type sai');
@@ -955,6 +959,12 @@ const tableStats = [];
 
 async function applyOrderTargets() {
   for (const t of SEED_ORDER_TARGETS) {
+    // fn_orders_stage_gate: nấc ≥3 phải 'paid' và không COD — chặn TRƯỚC khi ghi để seed
+    // không tự bắn 42501 giữa chuỗi UPDATE.
+    const finalPaid = t.stage >= 3;
+    if (finalPaid && (t.payment.method === 'cod' || !t.payment.isPaid)) {
+      throw new Error(`seed ${t.id}: nấc ${t.stage} phải 'paid' và không COD (fn_orders_stage_gate)`);
+    }
     for (let stage = 1; stage <= t.stage; stage++) {
       const patch = { status_stage_index: stage };
       if (stage >= 3) Object.assign(patch, { payment_status: 'paid', payment: t.payment });
@@ -962,7 +972,7 @@ async function applyOrderTargets() {
       if (error) throw new Error(`promote ${t.id} → nấc ${stage}: ${error.message}`);
     }
     const { error } = await sb.from('orders').update({
-      status: t.status, carrier: t.carrier, payment_status: t.paid ? 'paid' : 'unpaid',
+      status: t.status, carrier: t.carrier, payment_status: finalPaid ? 'paid' : 'unpaid',
       payment: t.payment, layer_progress: t.layer_progress,
     }).eq('id', t.id);
     if (error) throw new Error(`finalize ${t.id}: ${error.message}`);

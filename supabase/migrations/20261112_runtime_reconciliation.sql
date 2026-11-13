@@ -7,7 +7,9 @@
 --
 -- Điều kiện: chạy sau 13 migration trước (baseline đã sửa thứ tự warranty/order_files/
 -- designer_profiles để apply sạch DB trắng).
--- Rollback: docs/security/migration-reconciliation/ROLLBACK.md (theo object).
+-- Rollback: không có script rollback riêng cho #14 — mọi object idempotent
+--   (create or replace / if not exists / drop policy if exists), lùi bằng khối ROLLBACK
+--   ở cuối #15/#16 hoặc bản backup chụp trước khi áp.
 -- =============================================================================
 
 -- ===== from scripts/sql/2026-11-09-order-atomic.sql =====
@@ -698,7 +700,7 @@ comment on function public.claim_guest_order(text, text) is
 --   3) scripts/sql/2026-11-09-digital-delivery.sql (finalize/get_my_order_files gốc)
 -- Sau đó chạy file này để áp containment P0-6/P0-2/P0-1/P0-3.
 -- KHÔNG áp production khi chưa có DB owner review + staging.
--- Rollback: docs/security/migration-reconciliation/ROLLBACK.md
+-- Rollback: xem banner #14 ở đầu file (không có script riêng; mọi object idempotent).
 -- =============================================================================
 
 -- from docs/security/applied/2026-11-12-w1-containment.sql

@@ -90,9 +90,9 @@ select count(*) from pg_policies where schemaname='public' and tablename='orders
 | Policy `storage` | 11 | 11 | ✅ |
 | Policy `realtime` | 1 | 1 | ✅ |
 | Hàm `public` (`prokind='f'`) | 32 | 32 | ✅ |
-| Trigger do repo tạo: `public` (không internal) | 33 | 34 (gồm 1 trigger `auth.users`) | ✅ |
-| Trigger do repo tạo, kể cả `trg_create_profile_for_new_user` | 34 | 34 | ✅ |
-| Tên trigger distinct | 14 | 14 | ✅ |
+| Trigger repo tạo, chỉ trong `public` (không internal) | 33 | — (số phụ) | ➖ |
+| Trigger repo tạo, + `trg_create_profile_for_new_user` trên `auth.users` | 34 | 34 | ✅ |
+| Tên trigger distinct (33+1) | 14 | 14 | ✅ |
 | Bảng `public` **không** bật RLS | 0 | 0 | ✅ |
 
 Ghi chú đo đếm: `trg_create_profile_for_new_user` nằm trên `auth.users`, nên đếm riêng
@@ -126,9 +126,12 @@ Kiểm **tĩnh** (không chạy seed, không đụng production):
   ⇒ qua `fn_orders_insert_guard` (chỉ chặn `paid` / `stage>0`).
 - Sau đó `applyOrderTargets()` nâng **từng nấc +1** (`1..stage`) và chỉ set `payment_status='paid'`
   khi `stage>=3` — khớp `fn_orders_stage_gate` (#15): cấm nhảy cóc, nấc ≥3 cần `paid`, chặn `cod`.
-- `DEMO-O03/O04` giữ `payment_method='cod'` nhưng vẫn qua được vì script chạy bằng **secret key**
-  (service_role bypass). Đã xác nhận bằng thực nghiệm A–H ở §4; nếu chạy bằng khoá không phải
-  service_role thì script đã dừng ngay từ đầu (bắt buộc `SUPABASE_SECRET_KEY`).
+- `payment_method` do nấc quyết định: nấc ≥3 dùng `bank_transfer` (COD bị `fn_orders_stage_gate`
+  chặn ở nấc ≥3), COD chỉ còn ở `DEMO-O02` nấc 2 để giữ nhánh UI COD. `payment_status` cuối cùng
+  cũng suy từ nấc (`stage >= 3 ⇒ 'paid'`), có throw chặn trước khi ghi nếu lệch.
+- Trước đây `DEMO-O03/O04` (nấc 5/6) giữ `cod` và chỉ qua được nhờ service_role bypass; điều đó làm
+  `allowed_order_transitions` trả `false` và admin chuyển nấc 5→6 sẽ ăn `42501 COD chưa bật`.
+  Đã sửa trong commit `fix(db): make demo seed satisfy stage-3 payment gate` (2026-11-13).
 - Ghi chú (không phải lỗi): `orders.items` jsonb của seed **không** có khoá `productId`, nên
   `fn_orders_digital_price` (#16) phân loại các đơn mẫu là `pricing_source='legacy'`
   ⇒ `finalize_digital_delivery` sẽ **không** cấp file cho đơn mẫu. Đúng ý đồ (seed chỉ để xem UI,
