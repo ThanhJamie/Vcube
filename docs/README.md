@@ -80,31 +80,28 @@ Comprehensive specifications covering component props, state machines, user flow
   * `OrderSuccessView.tsx` (`/order-success/:orderId`): Post-purchase confirmation, guest access tokens, e-invoice modal trigger.
   * `OrderTrackingView.tsx` (`/tracking`): Security Definer RPC lookup, 8-step MES production pipeline (`OrderProgress.tsx`), layer print telemetry.
   * `MyOrdersView.tsx` (`/orders`): Order management, reorder workflow (`/quote` + `reorderItems`), tolerance warranty claim modal (`warrantyModal`, not yet persisted).
-  * `AssetLibraryView.tsx` (`/assets`): Personal CAD vault with illustrative preview; secure signed download URLs (`cad-files` private bucket, 60s TTL) require `order_files` rows, which are not yet written.
+  * `AssetLibraryView.tsx` (`/assets`): Personal CAD vault with illustrative preview; secure signed download URLs (`cad-files` private bucket, 60s TTL) require `order_files` rows, written by `OrderService.confirmManualPayment` when a confirmed order has digital lines and `digital_assets` has assets.
   * `InvoiceModal.tsx`: In-app VAT (GTGT) invoice document with print stylesheet; not tax-authority signed/e-invoiced.
-- [**ForgeControl Admin Console Spec** (`docs/pages/admin-portal.md`)](./pages/admin-portal.md):
-  * `AdminDashboardView.tsx` (`/admin/*`): Dynamic URL section routing, collapsible shell, code-split sub-panels.
-  * `Group0OverviewPanel.tsx`: Gross revenue, platform load, machine fleet telemetry.
-  * `Group1WorkshopsPanel.tsx`: Regional workshop directory, workshop status/KYC state, platform printer fleet.
-  * `Group2DesignersPanel.tsx`: Creator directory, model submissions, per-designer `royaltyPercent` (default 10), badge tiers.
-  * `Group3CustomersPanel.tsx`: Customer directory, KYC tab, corporate accounts, `customer_profiles.nda_signed` status.
-  * `Group4PricingEnginePanel.tsx` & `PricingConfigPanel.tsx`: Formula parameters, base material rates, machine hourly operational rates, `unit_price_multiplier` derivation factor.
-  * `Group5ProductionPanel.tsx`: Real-time MES Kanban board, regional dispatcher (Bắc/Trung/Nam), workshop assignment.
-  * CMS & SEO: `AdminProductsPanel.tsx`, `AdminStorefrontPanel.tsx`, `AdminSeoPanel.tsx`, `WarehouseInventoryPanel.tsx` (`/admin/inventory`), and `AccessoriesManager.tsx` (rendered inside `Group4PricingEnginePanel` under the `accessories` sub-tab).
+- [**Admin console map** (`docs/pages/admin-portal.md`)](./pages/admin-portal.md): **6 nhóm / 16 route + 1 disabled**.
+  * `AdminDashboardView.tsx` (`/admin/:section`): 16 canonical route + 7 alias (`queue→orders`, `workshops→partners`, `customers→users`, `pricing-*→pricing`, `group0-overview→overview`).
+  * `Group0OverviewPanel.tsx`: **4 hàng đợi việc** (chờ thanh toán, chưa xác minh tệp in, chưa gán xưởng, quá hạn giao) — không còn KPI doanh thu.
+  * `Group5ProductionPanel.tsx`: Kanban 8 nấc, điều phối theo miền/trạm, modal chi tiết đơn (chuyển nấc, xác nhận thanh toán, **hoàn tiền + thu hồi file**, khối "Điều kiện sản xuất").
+  * Còn lại: khách/KYC/NDA, designer royalty, sản phẩm, xưởng/máy/kho, công thức giá + BOM, CMS/SEO/cài đặt/audit. Mục "Đối soát" và RFQ hiện **disabled/không có nguồn dữ liệu**.
 - [**Designer & Workshop Portals Spec** (`docs/pages/designer-workshop-portals.md`)](./pages/designer-workshop-portals.md):
   * `DesignerDashboardView.tsx` (`/designer/:tab`): Modular 5-tab creator studio (`DesignerOverviewTab`, `DesignerModelsManagerTab`, `DesignerUploadWizardTab`, `DesignerRequestsTab`, `DesignerPayoutsTab`).
   * `WorkshopSettingsView.tsx` (`/lab/:tab`): Subject-scoped MES operations (`queue`, `machines`, `materials`, `accessories`, `audit_trail`, `preferences`).
   * `WorkshopOnboardingWizard.tsx`: 4-step onboarding wizard for newly registered manufacturing partners.
 
 ### 3.2 System Architecture & Engineering Engines (`docs/architecture/`)
+- [**Kiến trúc hiện tại — sơ đồ** (`docs/architecture/current-architecture.md`)](./architecture/current-architecture.md): 7 sơ đồ Mermaid (context, frontend layers, checkout sequence, 8-stage lifecycle, data domains, security layers, deploy) đo tại 13/11/2026.
 - [**System Overview & Architecture** (`docs/architecture/system-overview.md`)](./architecture/system-overview.md): Runtime bootstrapping (`index.html` $\rightarrow$ `main.tsx` $\rightarrow$ `App.tsx` shell 343 dòng $\rightarrow$ `src/frontend/routes/AppRoutes.tsx`), routing topology, data hooks, and Zustand store architecture.
 - [**3D CAD Processing Engine & WebGL Pipeline** (`docs/architecture/3d-cad-pipeline.md`)](./architecture/3d-cad-pipeline.md): Three.js 0.185, WebGL context lifecycle, Web Worker geometry parsing, OpenCASCADE WASM integration, and GPU memory disposal.
 - [**Multidimensional Pricing Engine** (`docs/architecture/pricing-engine.md`)](./architecture/pricing-engine.md): Complete mathematical formulation of material density, machine depreciation, operator time, failure risk margins, VAT, and dynamic shipping.
 
 ### 3.3 Database, Security & Operations
-- [**Database Schema Documentation** (`docs/database/schema.md`)](./database/schema.md): Complete documentation of the **32 Supabase tables + 2 views**, foreign key constraints, indexes, RLS helpers, and custom enums.
-- [**Seeds & Migrations Guide** (`docs/database/seeds-and-migrations.md`)](./database/seeds-and-migrations.md): Migration sequence (**12 files**: `20260900` … `20261013`), admin bootstrapping, and seed data execution.
-- [**Security & RLS Policies** (`docs/security/rls-policies.md`)](./security/rls-policies.md): Role-based access control, **92 effective table policies** (2 `pricing_config` view policies skipped by design), **7 storage policies** (+1 `realtime.messages`), and privilege escalation guards.
+- [**Database Schema Documentation** (`docs/database/schema.md`)](./database/schema.md): Complete documentation of the **34 Supabase tables + 2 views**, foreign key constraints, indexes, RLS helpers, and custom enums.
+- [**Seeds & Migrations Guide** (`docs/database/seeds-and-migrations.md`)](./database/seeds-and-migrations.md): Migration sequence (**16 files**: `20260900` … `20261114`), admin bootstrapping, and seed data execution.
+- [**Security & RLS Policies** (`docs/security/rls-policies.md`)](./security/rls-policies.md): Role-based access control, **97 effective table policies** (2 `pricing_config` view policies skipped by design), **11 storage policies** (+1 `realtime.messages`), and privilege escalation guards.
 - [**RLS Operations Runbook** (`docs/security/rls-runbook.md`)](./security/rls-runbook.md): Production verification steps, database testing with anon keys, and security troubleshooting.
 - [**Developer Setup & Deployment Runbook** (`docs/SETUP_RUNBOOK.md`)](./SETUP_RUNBOOK.md): Step-by-step developer onboarding, WSL2 configuration, automated quality gates, build commands, and production deployment instructions.
 

@@ -34,7 +34,7 @@ UI: **light-only** (v3 "Soft Studio", `docs/tasks/ui-redesign-v3/DESIGN-LANGUAGE
 - `src/frontend/stores` — 6 store Zustand: `useCartStore`, `useUIStore`, `useCustomerAdminStore`, `useDesignerAdminStore`, `useProductionStore`, `useWorkshopAdminStore`.
 - `src/backend/supabase` — client, database service, mappers, seed service.
 - `src/backend/services` — pricingService, orderService, catalogService, customDesignService, settingsService; `workshopService.ts` là **façade 128 dòng** (Phase 4) trên 14 module `workshop/{profiles,machines,materials,accessories,inventory,queue,customers,designers,catalogs,seed,shared,storage,constants,types}.ts`.
-- `src/data` (seed/default content), `src/types`, `src/utils`, `supabase/migrations` (**13 file**), `scripts`, `tests/unit`.
+- `src/data` (seed/default content), `src/types`, `src/utils`, `supabase/migrations` (**16 file**), `scripts`, `tests/unit`.
 
 ## Conventions
 
@@ -74,7 +74,7 @@ UI: **light-only** (v3 "Soft Studio", `docs/tasks/ui-redesign-v3/DESIGN-LANGUAGE
 | `SUPABASE_SECRET_KEY` (`sb_secret_…`) | **SERVER ONLY** — bỏ qua toàn bộ RLS. Không bao giờ đưa vào `define` của Vite |
 | `NEXT_PUBLIC_SUPABASE_*`, `NEXT_PUBLIC_SITE_URL` | **tên cũ (legacy)** — `vite.config.ts`/`client.ts` vẫn đọc làm fallback; khai báo `VITE_*` là đủ |
 
-### Migrations — 13 file, chạy theo thứ tự tên file
+### Migrations — 16 file, chạy theo thứ tự tên file
 
 | # | File | Vai trò |
 |---:|---|---|
@@ -91,20 +91,23 @@ UI: **light-only** (v3 "Soft Studio", `docs/tasks/ui-redesign-v3/DESIGN-LANGUAGE
 | 11 | `20261013100000_drop_designer_bank_columns.sql` | SEC-01 phase 2 — **cổng H, CHƯA ÁP**: drop 3 cột bank/tax khỏi `designer_profiles` |
 | 12 | `20261013110000_storage_scheme.sql` | scheme `cad/<uid>/<uuid>/<file>` — tái tạo policy `vcube_cad_files_cad_owner_rw` (chống path `..`, đủ ≥3 cấp). **ĐÃ ÁP production 2026-10-23** (trước đó là DRAFT) |
 | 13 | `20261024090000_designer_publish.sql` | **ĐÃ ÁP 2026-10-23**: `products.designer_id` + index + **4 policy** cho designer tự đăng/sửa/xoá sản phẩm CỦA MÌNH ở trạng thái chưa xuất bản (`under review`/`pending`/`draft`); designer KHÔNG tự publish — admin publish; bản pending không lộ public |
+| 14 | `20261112_runtime_reconciliation.sql` | **2026-11-12**: gộp 6 function drift (`create_order_atomic`, `confirm_payment_atomic`, `claim_guest_order`, `finalize_digital_delivery`, `get_my_order_files`, `fn_orders_stage_gate`) + containment P0-6/P0-2/P0-1/P0-3 vào chuỗi migration; idempotent; đã apply sạch trên DB trắng local |
+| 15 | `20261113_admin_containment.sql` | **2026-11-12**: `refund_order` full-only + retry idempotent; `fn_orders_stage_gate` bỏ bypass admin, chỉ +1 nấc, nấc ≥3 cần `paid` và chặn COD; RPC `allowed_order_transitions()`; đã apply project hiện tại + probe |
+| 16 | `20261114_w21_containment.sql` | **2026-11-13**: mixed order kiểm giá từng dòng digital (`pricing_source=c(server|mixed|legacy)`); `finalize_digital_delivery` chỉ cấp file khi `server/mixed`; storage `digital_owner_rw` tách 4 policy + `fn_asset_sold` (asset đã bán bất biến); revoke `anon` SELECT/UPDATE/DELETE `orders`; trigger INSERT chặn `paid`/`stage>0`; refund conflict `23505` khi amount khác |
 
-`supabase/legacy/` chứa 6 migration cũ — **không chạy** (xem README ở đó). Không tạo file migration mới chồng lấn: sửa trực tiếp chuỗi 13 file trên.
+`supabase/legacy/` chứa 6 migration cũ — **không chạy** (xem README ở đó). Không tạo file migration mới chồng lấn: sửa trực tiếp chuỗi 16 file trên.
 
 ### Số liệu DB thực tế (đếm từ migration — 2026-10-21)
 
 | Hạng mục | Số thực | Cách đếm / nguồn |
 |---|---:|---|
-| Migration | **13** | `ls supabase/migrations/*.sql \| wc -l` |
-| Bảng | **32** | `20260901_baseline_schema.sql` 31 + `designer_payout_info` (#10) — lệnh đếm ở dưới bảng |
+| Migration | **16** | `ls supabase/migrations/*.sql \| wc -l` |
+| Bảng | **34** | `20260901_baseline_schema.sql` 31 + `designer_payout_info` (#10) — lệnh đếm ở dưới bảng |
 | View | **2** | `pricing_config` (`security_invoker=true` — compatibility view trên `pricing_configs`) + `open_design_requests` (`security_invoker=false`; chỉ designer/admin, cột brief không nhạy cảm) |
-| Hàm thường trực | **19** | 21 `create function` − 2 helper tạm bị `drop` cuối `20261010_harden_rls.sql` (`_vcube_make_policy`, `_vcube_has_columns`). 9 helper/RPC (`current_app_role`, `is_admin`, `is_admin_or_lab`, `current_workshop_partner_id`, `get_order_by_guest_token`, `claim_design_request`, `admin_get_designer_payout`, `get_my_payout_info`, `upsert_my_payout_info`) + 10 hàm trigger (`fn_*` + `orders_broadcast_status`) |
-| Định nghĩa trigger | **9** | 12 câu `create trigger` tĩnh (3 lần tái tạo `trg_create_profile_for_new_user`, 2 lần `trg_protect_profile_…`); **29 instance** runtime = `trg_touch_updated_at` × 21 bảng (vòng lặp baseline) + 8 trigger gắn 1 bảng |
-| Policy bảng hiệu lực | **96** | 62 call `_vcube_make_policy` trên bảng + 22 từ vòng lặp `v_catalog_read` (11 bảng × 2) + 2 từ vòng lặp `workshop_machines/workshop_materials` + 2 policy `orders` tạo trực tiếp (#3) + 4 policy `designer_payout_info` (#10) + 4 policy `products` designer (#13). 2 tên policy `pricing_config` trong `v_keep` **không bao giờ được tạo** vì `pricing_config` là view (`_vcube_make_policy` kiểm `relkind`) |
-| Policy storage | **8** | `v_ok` trong `20261010_harden_rls.sql` + `vcube_cad_files_cad_owner_rw` (#12, **đã áp 2026-10-23**) ⇒ 7+1 |
+| Hàm thường trực | **32** | đo trên DB 2026-11-12: 25 (bảng cũ) + `refund_order`, `fn_orders_refund_payment_flag`, `fn_orders_digital_price`, `fn_order_items_digital_price`, `allowed_order_transitions` |
+| Định nghĩa trigger | **10** | 13 câu `create trigger` tĩnh; **30 instance** runtime = `trg_touch_updated_at` × 21 bảng + 9 trigger gắn 1 bảng (thêm `trg_orders_stage_gate` #14) |
+| Policy bảng hiệu lực | **97** | 62 call `_vcube_make_policy` trên bảng + 22 từ vòng lặp `v_catalog_read` (11 bảng × 2) + 2 từ vòng lặp `workshop_machines/workshop_materials` + 2 policy `orders` tạo trực tiếp (#3) + 4 policy `designer_payout_info` (#10) + 4 policy `products` designer (#13). 2 tên policy `pricing_config` trong `v_keep` **không bao giờ được tạo** vì `pricing_config` là view (`_vcube_make_policy` kiểm `relkind`) |
+| Policy storage | **11** | `v_ok` trong `20261010_harden_rls.sql` + `vcube_cad_files_cad_owner_rw` (#12, **đã áp 2026-10-23**) = 8 trước #16; #16 tách `digital_owner_rw` thành 4 policy, thay 1 policy cũ ⇒ 8+4−1 = **11** |
 | Policy realtime | **1** | `orders_admin_realtime` trên `realtime.messages` (#9) — chỉ admin đọc topic `orders:admin`; có thể SKIP nếu Realtime Authorization chưa bật |
 
 Lệnh đếm bảng (chạy từ gốc repo):
