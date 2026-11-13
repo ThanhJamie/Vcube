@@ -2,7 +2,7 @@
 
 > Trạng thái: **DRAFT — thiết kế, CHƯA chạy migration, CHƯA sửa code** (2026-11-09).
 > Phạm vi: làm cho luồng “mua file CAD → tải được” chạy đúng, an toàn, không bịa dữ liệu.
-> Migration đề xuất: **#14 `20261025090000_digital_delivery.sql`** (số thứ tự nối tiếp chuỗi 13 file hiện có).
+> Migration: các function digital-delivery đã được gộp vào **#14 `20261112_runtime_reconciliation.sql`** (cùng containment P0-6).
 
 ---
 

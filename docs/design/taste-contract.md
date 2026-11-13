@@ -18,6 +18,7 @@
 | `design-taste-frontend` | `taste-skill` (v2) | Anti-slop cho **storefront** (Home/Explore/PDP/Personalize) |
 | `full-output-enforcement` | `output-skill` | Chống output nửa vời |
 | `imagegen-frontend-web` | `imagegen-frontend-web` | Tạo **ảnh tham chiếu nội bộ**; KHÔNG ship vào `src/` |
+| `hallmark` | `~/.agents/skills/hallmark` | Đại tu UI/UX (`/hallmark redesign|audit`); **bắt buộc** theo §4 override + `docs/design/HALLMARK-UI-BRIEF.md` |
 
 Cập nhật: `DISABLE_TELEMETRY=1 npx skills update -g -a opencode -y`.
 
@@ -79,7 +80,7 @@ mặc định **không dùng** cho VCUBE:
 1. **Luôn bắt đầu bằng `redesign-existing-projects`**: Scan → Diagnose → Fix, theo thứ tự
    `fix priority` của skill (font/màu → hover/active → layout/spacing → component generic →
    loading/empty/error → typography polish). Nhưng "font/màu" đã bị override ở §4.
-2. **Storefront**: thêm `design-taste-frontend` với dials §3; dùng `Card variant="soft"`,
+2. **Storefront**: thêm `design-taste-frontend` với dials §3 (hoặc `hallmark` theo `docs/design/HALLMARK-UI-BRIEF.md`); dùng `Card variant="soft"`,
    tile pastel, header 80px + nav/search pill (W1 đã áp chrome); tuân các hard-rule áp dụng
    được (hero fit viewport, `min-h-[100dvh]` thay `h-screen`, không CTA trùng intent,
    eyebrow restraint, mỗi section một layout family, mobile collapse tường minh).

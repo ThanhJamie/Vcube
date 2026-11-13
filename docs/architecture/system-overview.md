@@ -1,5 +1,8 @@
 # VCUBE 3.0 System Architecture & Platform Overview
 
+> **Sơ đồ kiến trúc hiện tại (13/11/2026):** `docs/architecture/current-architecture.md` — 7 sơ đồ Mermaid đã render kiểm.
+> Tài liệu dưới đây là bản mô tả lịch sử; số liệu có thể lệch (bảng/migration/policy).
+
 > **Target Version**: VCUBE Platform Release 3.0  
 > **Classification**: Production Core Architecture Specification  
 > **Author**: Worker M1 — Architecture & CAD Engine Specialist  
