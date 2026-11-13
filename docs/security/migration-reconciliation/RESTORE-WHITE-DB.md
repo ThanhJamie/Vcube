@@ -1,0 +1,57 @@
+<!-- doc-meta: status=draft; verified=2026-11-12; owner=security -->
+# RESTORE WHITE DB — VCUBE (draft runbook)
+
+> **Đã chạy thành công 12/11 trên Supabase local disposable** (Docker, không production).
+> Repo baseline đã được sửa 3 lỗi thứ tự DDL để apply sạch DB trắng (xem §0).
+> Không chứa secret; dùng project ref riêng.
+
+## 0. Sửa thứ tự DDL trong baseline (đã áp vào repo)
+
+- `warranty_claims` và `order_files` (FK `orders`) được dời xuống sau block `create table orders`.
+- `designer_profiles` được dời lên trước DO kiểm `designer_profiles_royalty_percent_chk`.
+- Không đổi schema/cột; chỉ thứ tự tạo bảng. DB đã tồn tại vẫn no-op.
+
+## 1. Thứ tự áp
+
+| Bước | Nguồn | Kiểm tra |
+|---:|---|---|
+| 0 | Tạo project test trắng, bật extension cần thiết (uuid, pgcrypto), tạo bucket `cad-files`, `product-images` theo baseline | `supabase projects` / dashboard |
+| 1 | `supabase/migrations/20260900_rls_helpers.sql` … `20261112_runtime_reconciliation.sql` (**14 file**, đúng thứ tự tên) | `select count(*) from supabase_migrations.schema_migrations` nếu dùng CLI |
+| 2 | (không cần) scripts/sql — **#14 đã gộp** 6 function drift + containment | `create_order_atomic`, `finalize_digital_delivery`, `fn_orders_stage_gate` tồn tại |
+| 5 | Seed tối thiểu: 1 admin (bootstrap_admin), 1 lab profile, 1 designer, 1 buyer; 1 product digital + `digital_assets` + 1 order fixture | enum/role đúng |
+
+> Lưu ý: **#14** đã gộp 6 function drift + containment; DB trắng chỉ cần 14 migration. Kết quả test 12/11: `supabase db reset` PASS.
+
+## 2. Post-check (SELECT-only)
+
+```sql
+-- 1) guest insert có 7 điều kiện containment
+select with_check from pg_policies
+ where schemaname='public' and tablename='orders' and policyname='vcube_orders_guest_insert';
+
+-- 2) finalize paid-only, không is_admin_or_lab
+select pg_get_functiondef('public.finalize_digital_delivery(text,text)'::regprocedure);
+
+-- 3) trigger stage gate tồn tại
+select tgname from pg_trigger
+ where tgrelid='public.orders'::regclass and tgname='trg_orders_stage_gate';
+
+-- 4) lab không còn đọc order_files
+select qual from pg_policies
+ where schemaname='public' and tablename='order_files' and policyname='vcube_order_files_buyer_read';
+```
+
+## 3. Negative/positive tối thiểu (chạy trên DB test)
+
+- anon INSERT `orders` paid/stage 3/assignment → 42501.
+- guest INSERT hợp lệ → PASS.
+- lab JWT đọc `order_files`/RPC → 0; admin → ≥1.
+- lab PATCH 2→3 → 42501; admin → ALLOW.
+- finalize unpaid → 0 file; paid → 1 file.
+- warranty: lab đọc/sửa chỉ đơn assigned; customer insert non-owned → 42501.
+
+## 4. Điều kiện chưa đóng
+
+- Chưa có script tự động; chưa chạy `supabase db reset` trên project test.
+- Chưa có `print-files` bucket/verifier (B-3), server-priced (B-2), refund/revoke (B-6).
+- Sau khi DB trắng PASS mới được ghi `VERIFIED_RUNTIME`; hiện **0**.

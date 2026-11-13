@@ -178,6 +178,7 @@ VCUBE enforces multi-tenant security across its two storage buckets:
 - **Policies**:
   1. `vcube_product_images_public_read`: `SELECT` allowed for `anon` and `authenticated`.
   2. `vcube_product_images_admin_write`: `ALL` allowed only for `authenticated` where `public.is_admin()`.
+  3. `vcube_product_images_designer_rw`: `ALL` for `authenticated` within `product-images/<auth.uid()>/…` (`(storage.foldername(name))[1] = auth.uid()`) — designer tự quản ảnh của mình ở **mọi** trạng thái sản phẩm; thêm ở #14 (`20261112_runtime_reconciliation.sql`).
 
 ### 5.2 Private CAD Bucket (`cad-files`)
 - **Public Flag**: `false` (Direct HTTP CDN access returns 403)
@@ -195,6 +196,7 @@ VCUBE enforces multi-tenant security across its two storage buckets:
      AND (storage.foldername(name))[1] = 'digital'
      AND (storage.foldername(name))[2] = (select auth.uid())::text
      ```
+     `_update`/`_delete` còn guard `not public.fn_asset_sold(name)` (#16): object đã có dòng trong `order_files` là tệp đã bán ⇒ chủ file không sửa/xoá được nữa; `select`/`insert` không có guard này.
   3. `vcube_cad_files_order_files_read`: Authenticated buyers can download files associated with their orders:
      ```sql
      EXISTS (
