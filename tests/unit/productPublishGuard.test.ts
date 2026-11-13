@@ -9,6 +9,7 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
+  digitalChannelRequiresAsset,
   evaluatePublishTransition,
   formatPublishIssues,
   productSellableChannels,
@@ -129,6 +130,43 @@ describe('productSellableChannels + formatPublishIssues', () => {
     assert.ok(text.includes('Cần ít nhất 1 ảnh sản phẩm thật'));
     assert.ok(text.includes('Chưa khai giấy phép sử dụng'));
     assert.equal(text.split(' · ').length, readiness.issues.length);
+  });
+});
+
+describe('A-3 — kênh tệp số cần tệp THẬT trong digital_assets', () => {
+  test('giá tệp số > 0 ⇒ kênh số cần asset (bất kể giá in)', () => {
+    assert.equal(digitalChannelRequiresAsset({ priceDigital: 1 }), true);
+    assert.equal(digitalChannelRequiresAsset({ priceDigital: 120000 }), true);
+    assert.equal(
+      digitalChannelRequiresAsset(validProduct({ pricePhysical: 0, priceDigital: 99000 })),
+      true
+    );
+  });
+
+  test('chỉ bán bản in (giá tệp số = 0) ⇒ KHÔNG cần asset', () => {
+    assert.equal(digitalChannelRequiresAsset({ priceDigital: 0 }), false);
+    assert.equal(
+      digitalChannelRequiresAsset(validProduct({ pricePhysical: 250000, priceDigital: 0 })),
+      false
+    );
+  });
+
+  test('giá tệp số âm / không phải số ⇒ KHÔNG mở kênh số ⇒ không cần asset', () => {
+    assert.equal(digitalChannelRequiresAsset({ priceDigital: -1 }), false);
+    assert.equal(digitalChannelRequiresAsset({ priceDigital: Number.NaN }), false);
+    assert.equal(
+      digitalChannelRequiresAsset({ priceDigital: '50000' as unknown as number }),
+      false
+    );
+  });
+
+  test('cùng luật với productSellableChannels — không có nhánh hiểu giá khác nhau', () => {
+    for (const priceDigital of [-5, 0, 1, 150000, Number.NaN]) {
+      assert.equal(
+        digitalChannelRequiresAsset({ priceDigital }),
+        productSellableChannels({ pricePhysical: 0, priceDigital }).digital
+      );
+    }
   });
 });
 

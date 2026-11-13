@@ -5,13 +5,21 @@ import {
   ProductionJob,
   ProductionRegion,
   ProductionStageKey,
+  STATUS_BY_STAGE,
   paymentBadgeOf, regionFromAddress, stageMoveOf,
 } from '@frontend/stores/useProductionStore';
 import { Order, WorkshopProfile } from '@/types';
 import { dbService } from '../../../../backend/supabase/database';
 import { WorkshopService } from '../../../../backend/services/workshopService';
 import { AdminOrderDetailPanel } from '../orders/AdminOrderDetailPanel';
+import { ProductionFleetTab } from '../orders/ProductionFleetTab';
 import { EMPTY_VALUE, formatNumber } from '../../../lib/format';
+import {
+  adminQueueOrderIds,
+  getAdminQueueDefinition,
+  type AdminQueueId,
+} from '@frontend/lib/adminQueues';
+import { printFileGateFields } from '@/lib/printFileReadiness';
 import { Badge, Button, EmptyState, Field, Icon, InfoTip, Input, Modal, Select, Skeleton } from '@frontend/ui';
 
 /** Mục menu đang mở panel này (`/admin/queue` hoặc `/admin/orders`) — quyết định tab mặc định. */
@@ -19,6 +27,12 @@ export type ProductionPanelSection = 'queue' | 'orders';
 
 interface Group5ProductionPanelProps {
   section?: ProductionPanelSection;
+  /**
+   * Hàng đợi việc đang lọc (`/admin/orders?queue=<id>`, RV-04). `null`/thiếu ⇒ danh sách đầy đủ.
+   * Luật lọc nằm ở `@frontend/lib/adminQueues` — panel KHÔNG tự định nghĩa lại 4 tiêu chí.
+   */
+  queueFilter?: AdminQueueId | null;
+  onClearQueueFilter?: () => void;
   onUpdateOrderStatus?: (orderId: string, newStageIndex: number, newStatus: Order['status'], progress?: number) => void;
   onNavigateTracking?: (order: Order) => void;
   onShowToast?: (message: string) => void;
@@ -30,18 +44,6 @@ type ProductionTab = 'kanban' | 'dispatcher' | 'fleet';
 /** `null`/`undefined`/NaN ⇒ `—` (docs/design/data-honesty.md). KHÔNG bịa `0`. */
 const numOrDash = (v: number | null | undefined, suffix = ''): string =>
   typeof v === 'number' && Number.isFinite(v) ? `${formatNumber(v)}${suffix}` : EMPTY_VALUE;
-
-/** Nấc Kanban → `orders.status` (enum THẬT của cột — xem `20260901_baseline_schema.sql`). */
-const STATUS_BY_STAGE: Record<ProductionStageKey, Order['status']> = {
-  pending_payment: 'pending_payment',
-  cad_prep: 'processing',
-  slicing: 'processing',
-  printing: 'printing',
-  post_processing: 'post_processing',
-  qc_inspection: 'packaging',
-  packaging: 'packaging',
-  delivering: 'shipping',
-};
 
 /** `orders.status` → nấc Kanban; CHỈ dùng khi `orders.status_stage_index` chưa được ghi. */
 const STAGE_KEY_BY_STATUS: Record<Order['status'], ProductionStageKey> = {
@@ -128,12 +130,15 @@ const orderToProductionJob = (order: Order): ProductionJob => {
     layerProgress: typeof order.layerProgress === 'number' ? order.layerProgress : null,
     priority: 'normal',
     operatorNotes: '',
+    ...printFileGateFields(items),
     createdAt: order.date || ''
   };
 };
 
 export const Group5ProductionPanel: React.FC<Group5ProductionPanelProps> = ({
   section,
+  queueFilter,
+  onClearQueueFilter,
   onUpdateOrderStatus,
   onNavigateTracking,
   onShowToast,
@@ -260,8 +265,20 @@ export const Group5ProductionPanel: React.FC<Group5ProductionPanelProps> = ({
 
   const selectedJob = jobs.find((j) => j.id === selectedJobId) || null;
 
+  /**
+   * Hàng đợi đang lọc (RV-04): tập id khớp tính MỘT LẦN bằng `adminQueues` — đúng predicate mà
+   * 4 card dashboard dùng để đếm. `null` = không lọc; `Set` rỗng = đang lọc nhưng 0 đơn khớp.
+   */
+  const queueDefinition = getAdminQueueDefinition(queueFilter);
+  const queueOrderIds = useMemo(
+    () => adminQueueOrderIds(orders, queueFilter),
+    [orders, queueFilter],
+  );
+  const queueMatchCount = queueOrderIds ? queueOrderIds.size : 0;
+
   // Filter jobs
   const filteredJobs = jobs.filter((job) => {
+    if (queueOrderIds && !queueOrderIds.has(job.id)) return false;
     if (activeStageFilter !== 'all' && job.stageKey !== activeStageFilter) return false;
     if (activeRegionFilter !== 'all' && job.region !== activeRegionFilter) return false;
     if (activeWorkshopFilter !== 'all' && job.assignedWorkshopId !== activeWorkshopFilter) return false;
@@ -601,6 +618,34 @@ export const Group5ProductionPanel: React.FC<Group5ProductionPanelProps> = ({
         </div>
       </div>
 
+      {/* 1b. CHIP HÀNG ĐỢI ĐANG LỌC (RV-04): nêu đúng tiêu chí + số đơn khớp + lối thoát. */}
+      {queueDefinition && (
+        <div
+          data-testid="admin-queue-filter"
+          className="flex flex-col gap-2 rounded-lg border border-primary/20 bg-primary-tint px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div className="flex min-w-0 items-start gap-2">
+            <Icon name="filter_alt" size={16} className="mt-0.5 shrink-0 text-primary" />
+            <div className="min-w-0 text-xs text-fg">
+              <p>
+                Đang lọc: <strong className="font-semibold">{queueDefinition.label}</strong>{' '}
+                <span className="font-mono tabular-nums">({queueMatchCount})</span>
+              </p>
+              <p className="mt-0.5 text-fg-muted">{queueDefinition.description}</p>
+            </div>
+          </div>
+          <Button
+            variant="secondary"
+            size="sm"
+            leadingIcon={<Icon name="close" size={14} />}
+            onClick={() => onClearQueueFilter?.()}
+            className="shrink-0 self-start sm:self-auto"
+          >
+            Bỏ lọc
+          </Button>
+        </div>
+      )}
+
       {/* 2. TAB CONTENT: KANBAN BOARD */}
       {activeTab === 'kanban' &&
         (renderOrdersGate(
@@ -811,6 +856,12 @@ export const Group5ProductionPanel: React.FC<Group5ProductionPanelProps> = ({
                                   )}
                                 </div>
                               </div>
+                              {/* Lý do khoá hiển thị TRỰC TIẾP (touch không có hover/title). */}
+                              {stage.index < KANBAN_STAGES.length - 1 && !next.ok && job.orderStatus !== 'shipping' && job.orderStatus !== 'completed' && job.orderStatus !== 'cancelled' ? (
+                                <p className="rounded-md border border-warning/20 bg-warning-tint px-2 py-1 text-xs text-warning">
+                                  {next.reason}
+                                </p>
+                              ) : null}
                             </div>
                             );
                           })
@@ -871,17 +922,35 @@ export const Group5ProductionPanel: React.FC<Group5ProductionPanelProps> = ({
             {filteredJobs.length === 0 ? (
               <EmptyState
                 size="sm"
-                title="Không có đơn nào khớp bộ lọc"
-                description="Không đơn nào khớp bộ lọc vùng/xưởng hiện tại nên danh sách trống."
+                title={
+                  queueDefinition
+                    ? queueMatchCount === 0
+                      ? `Không còn đơn nào trong hàng đợi “${queueDefinition.label}”`
+                      : `Bộ lọc khác đang ẩn hết đơn của hàng đợi “${queueDefinition.label}”`
+                    : 'Không có đơn nào khớp bộ lọc'
+                }
+                description={
+                  queueDefinition
+                    ? queueMatchCount === 0
+                      ? `Tiêu chí hàng đợi: ${queueDefinition.description} Đơn có thể vừa được xử lý xong — tải lại để kiểm tra.`
+                      : 'Hàng đợi này còn đơn, nhưng bộ lọc vùng miền/trạm MES (hoặc ô tìm kiếm) đang ẩn hết. Xoá bộ lọc phụ để xem lại.'
+                    : 'Không đơn nào khớp bộ lọc vùng/xưởng hiện tại nên danh sách trống.'
+                }
                 icon={<Icon name="share_location" size={20} className="text-primary" />}
                 action={
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => setActiveTab('kanban')}
-                  >
-                    Xem Kanban 8 Nấc
-                  </Button>
+                  queueDefinition ? (
+                    <Button variant="secondary" size="sm" onClick={() => onClearQueueFilter?.()}>
+                      Bỏ lọc hàng đợi
+                    </Button>
+                  ) : (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => setActiveTab('kanban')}
+                    >
+                      Xem Kanban 8 Nấc
+                    </Button>
+                  )
                 }
               />
             ) : (
@@ -947,6 +1016,11 @@ export const Group5ProductionPanel: React.FC<Group5ProductionPanelProps> = ({
                           <span>•</span>
                           <span>Lớp in: <strong className="text-fg-muted">{numOrDash(job.layerHeightMm, 'mm')}</strong></span>
                         </div>
+                        {/* W-01: admin thấy điều kiện tệp in TRƯỚC khi giao xưởng. */}
+                        <div className={`flex items-start gap-1.5 pt-0.5 ${job.printFilesReady ? 'text-positive' : 'text-warning'}`}>
+                          <Icon name={job.printFilesReady ? 'check_circle' : 'lock'} size={14} className="mt-0.5 shrink-0" />
+                          <span>{job.printFilesReady ? 'Hồ sơ tệp in: đã xác minh đủ.' : `Hồ sơ tệp in: ${job.printFileBlockReason ?? 'chưa xác minh'}`}</span>
+                        </div>
                       </div>
 
                       {/* Allocation status — đề xuất chỉ có khi đã khai trạm in */}
@@ -960,12 +1034,13 @@ export const Group5ProductionPanel: React.FC<Group5ProductionPanelProps> = ({
                           <div className="flex items-center justify-between">
                             <span className="flex items-center gap-1.5 text-xs font-semibold text-positive">
                               <Icon name="auto_awesome" size={18} className="text-positive" />
-                              Đề Xuất Điều Phối (công thức trên dữ liệu đã khai)
+                              Gợi ý điều phối (tham khảo)
                             </span>
                             <span className="text-xs font-semibold px-2 py-0.5 bg-positive-tint text-positive border border-positive/20 rounded-md tabular-nums">
-                              {rec.matchScore}% khớp
+                              {rec.matchScore}% khớp dữ liệu đã khai
                             </span>
                           </div>
+                          <p className="text-xs text-fg-muted">Không tự gán — chọn trạm và bấm Phân bổ.</p>
 
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                             <div className="bg-surface p-3 rounded-md border border-line">
@@ -1072,99 +1147,9 @@ export const Group5ProductionPanel: React.FC<Group5ProductionPanelProps> = ({
           </div>
         ))}
 
-      {/* 4. TAB CONTENT: FLEET & WORKSHOP OVERVIEW */}
+      {/* 4. TAB CONTENT: FLEET & WORKSHOP OVERVIEW — vùng render thuần, tách file (guard-max-lines). */}
       {activeTab === 'fleet' && (
-        <div className="space-y-4">
-          {workshops.length === 0 ? (
-            <EmptyState
-              size="sm"
-              title="Chưa có dữ liệu đội máy theo xưởng"
-              description="Chưa có xưởng nào được khai báo nên chưa tổng hợp được đội máy và tồn kho."
-              icon={<Icon name="factory" size={20} className="text-primary" />}
-              action={
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => onNavigateSection?.('partners')}
-                >
-                  Mở Mạng Lưới Xưởng In
-                </Button>
-              }
-            />
-          ) : (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {workshops.map((ws) => (
-              <div key={ws.id} className="bg-surface rounded-lg border border-line p-6 hover:shadow-e1 transition-all duration-300 space-y-4">
-                <div className="flex items-start justify-between pb-3 border-b border-line-subtle">
-                  <div>
-                    <span className="text-xs font-mono font-medium px-2 py-0.5 bg-primary-tint text-primary border border-primary/20 rounded-sm">
-                      KHU VỰC MIỀN {ws.region.toUpperCase()}
-                    </span>
-                    <h3 className="font-bold text-fg text-sm mt-1">{ws.name}</h3>
-                    <p className="text-xs text-fg-subtle mt-0.5">{ws.address}</p>
-                  </div>
-                  <div className="w-8 h-8 rounded-sm bg-surface-muted flex items-center justify-center text-fg-muted">
-                    <Icon name="factory" size={20} />
-                  </div>
-                </div>
-
-                {/* Machine Fleet Telemetry */}
-                <div>
-                  <div className="flex items-center justify-between text-xs text-fg-muted mb-2">
-                    <span className="font-semibold">Đội máy in</span>
-                    <span className="font-mono text-positive font-bold">
-                      {ws.freeMachines} máy rảnh / {ws.totalMachines} máy
-                    </span>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    {ws.fleet.map((m) => (
-                      <div
-                        key={m.id}
-                        className="flex items-center justify-between p-2.5 bg-surface-muted rounded-md text-xs border border-line-subtle"
-                      >
-                        <div className="min-w-0 pr-2">
-                          <div className="font-bold text-fg truncate">{m.name}</div>
-                          <div className="text-xs text-fg-subtle">{m.type} • {m.currentMaterial || 'Sẵn sàng'}</div>
-                        </div>
-
-                        <div className="shrink-0 text-right">
-                          <Badge
-                            variant={m.status === 'Free' ? 'success' : m.status === 'Busy' ? 'info' : 'danger'}
-                            dot
-                          >
-                            {m.status === 'Free'
-                              ? 'Trống (Free)'
-                              : m.status === 'Busy'
-                              ? `Đang in (${numOrDash(m.progressPercent, '%')})`
-                              : 'Bảo trì'}
-                          </Badge>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Stock Materials Summary */}
-                <div className="pt-2 border-t border-line-subtle">
-                  <div className="text-xs font-semibold text-fg-muted mb-1.5">Tồn kho vật liệu chính</div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {ws.materialsStock.map((mat, mIdx) => (
-                      <span
-                        key={mIdx}
-                        className="text-xs font-mono px-2 py-1 bg-surface-muted border border-line-subtle text-fg-muted rounded-md flex items-center gap-1 tabular-nums"
-                      >
-                        <span className="w-2 h-2 rounded-full" style={{ backgroundColor: mat.colorHex }} />
-                        {mat.materialName}: <strong>{(mat.stockGrams / 1000).toFixed(1)}kg</strong>
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-          )}
-        </div>
+        <ProductionFleetTab workshops={workshops} onNavigateSection={onNavigateSection} />
       )}
 
       {/* 5. JOB DETAILS MODAL — thẻ đang chọn = đơn THẬT trong `orders` */}
@@ -1196,24 +1181,34 @@ export const Group5ProductionPanel: React.FC<Group5ProductionPanelProps> = ({
               {/* Stage Progression Buttons — ghi xuống Supabase */}
               <div>
                 <p className="text-xs font-semibold text-fg-muted uppercase tracking-wider block mb-2">
-                  Chuyển Nấc Trực Tiếp (ghi orders.status_stage_index xuống Supabase)
+                  Chuyển Nấc Kế Tiếp (ghi orders.status_stage_index xuống Supabase)
                 </p>
-                <p className="text-xs text-fg-muted mb-2">Chỉ tiến/lùi một nấc; VietQR phải đã thanh toán trước khi bắt đầu — COD được phép.</p>
+                <p className="text-xs text-fg-muted mb-2">Chỉ bấm được nấc ngay sau nấc hiện tại; VietQR phải đã thanh toán trước khi bắt đầu — COD được phép.</p>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  {KANBAN_STAGES.map((s) => (
-                    <Button
-                      key={s.key}
-                      variant={selectedJob.stageIndex === s.index ? 'primary' : 'secondary'}
-                      size="sm"
-                      className="justify-start gap-1.5"
-                      disabled={!stageMoveOf(selectedJob, s.index).ok}
-                      title={stageMoveOf(selectedJob, s.index).reason || undefined}
-                      onClick={() => handleSetStage(selectedJob.id, s.index)}
-                    >
-                      <span className="font-mono text-xs opacity-75">Nấc #{s.index + 1}</span>
-                      <span className="truncate text-xs font-semibold">{s.shortVi}</span>
-                    </Button>
-                  ))}
+                  {KANBAN_STAGES.map((s) => {
+                    const move = stageMoveOf(selectedJob, s.index);
+                    const isNext = s.index === selectedJob.stageIndex + 1;
+                    return (
+                      <Button
+                        key={s.key}
+                        variant={selectedJob.stageIndex === s.index ? 'primary' : 'secondary'}
+                        size="sm"
+                        className="justify-start gap-1.5"
+                        disabled={!isNext || !move.ok}
+                        title={
+                          isNext
+                            ? move.reason || undefined
+                            : s.index === selectedJob.stageIndex
+                              ? 'Đơn đang ở nấc này'
+                              : 'Chỉ tiến 1 nấc mỗi lần'
+                        }
+                        onClick={() => handleSetStage(selectedJob.id, s.index)}
+                      >
+                        <span className="font-mono text-xs opacity-75">Nấc #{s.index + 1}</span>
+                        <span className="truncate text-xs font-semibold">{s.shortVi}</span>
+                      </Button>
+                    );
+                  })}
                 </div>
               </div>
 

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Product,
   Order,
@@ -12,9 +12,12 @@ import {
 import {
   AdminNavSection,
   buildAdminNavGroups,
+  canonicalAdminSection,
+  findAdminNavEntry,
 } from '../components/admin/AdminSidebar';
-import { AppShell, Button, Field, Icon, Input, SideNav, Topbar } from '@frontend/ui';
+import { AppShell, Button, EmptyState, Field, Icon, Input, SideNav, Topbar } from '@frontend/ui';
 import { DashboardPanelHost, type DashboardTab } from '../components/dashboard/DashboardTabs';
+import { parseAdminQueueId, type AdminQueueId } from '@frontend/lib/adminQueues';
 
 // ==============================================================================
 // LAZY-LOADED ADMIN PANELS FOR OPTIMAL CODE SPLITTING & FAST INITIAL LOAD
@@ -102,7 +105,16 @@ const AdminPanelLoadingSkeleton: React.FC = () => (
 
 interface AdminDashboardViewProps {
   products: Product[];
+  /** A9-F1: catalog còn đang đọc — chuyển xuống `AdminProductsPanel` để hiện skeleton. */
+  productsLoading?: boolean;
+  /** A9-F2: đọc catalog lỗi — chuyển xuống để hiện lỗi + "Thử lại" thay vì empty giả. */
+  productsError?: boolean;
+  /** A9-F2: đọc lại catalog (nút "Thử lại"). */
+  loadProducts?: () => Promise<void>;
   orders: Order[];
+  /** Đơn đang tải / lỗi tải — chỉ để queue hiện “—” thay vì `0` khi chưa có dữ liệu thật. */
+  ordersLoading?: boolean;
+  ordersError?: boolean;
   siteContent: SiteContentConfig;
   materials: MaterialProfile[];
   printers: PrinterProfile[];
@@ -123,7 +135,12 @@ interface AdminDashboardViewProps {
 
 export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   products,
+  productsLoading,
+  productsError,
+  loadProducts,
   orders,
+  ordersLoading,
+  ordersError,
   siteContent,
   materials,
   printers,
@@ -165,8 +182,25 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
       ? (routeSection as AdminNavSection)
       : 'overview';
 
+  /** `/admin/<rác>` KHÔNG được im lặng mở Tổng quan: chỉ param thiếu/rỗng mới là overview. */
+  const unknownSection = Boolean(routeSection?.trim()) && !validSections.includes(routeSection as AdminNavSection);
+
   const handleSelectSection = (sec: AdminNavSection) => {
     navigate(`/admin/${sec}`);
+  };
+
+  /**
+   * Lọc theo HÀNG ĐỢI VIỆC của dashboard (`?queue=`, RV-04): card "Việc cần xử lý hôm nay"
+   * mang theo id hàng đợi nên danh sách mở ra chỉ còn đúng tập đơn vừa đếm. URL là nguồn sự
+   * thật: `queue` lạ/thiếu ⇒ không lọc gì; xoá `queue` (nút "Bỏ lọc") ⇒ giữ nguyên route.
+   */
+  const [searchParams, setSearchParams] = useSearchParams();
+  const queueFilter = parseAdminQueueId(searchParams.get('queue'));
+
+  const handleClearQueueFilter = () => {
+    const next = new URLSearchParams(searchParams);
+    next.delete('queue');
+    setSearchParams(next, { replace: true });
   };
 
   // Shell state (thu gọn sidebar / drawer mobile / tìm nhanh mục điều hướng).
@@ -186,131 +220,22 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   ).length;
   const totalLowStock = lowMaterialsCount + lowAccessoriesCount;
 
-  // Breadcrumb theo ĐÚNG nhóm điều hướng của `AdminSidebar` (nhãn nghiệp vụ, không còn jargon nội bộ).
-  // `id`/route giữ nguyên — chỉ đổi chuỗi hiển thị nên deep-link `/admin/<id>` không đổi.
-  const sectionBreadcrumbs: Record<string, { group: string; title: string; icon: string }> = {
-    overview: {
-      group: 'Tổng quan',
-      title: 'Bảng Điều Khiển Trung Tâm',
-      icon: 'dashboard'
-    },
-    'group0-overview': {
-      group: 'Tổng quan',
-      title: 'Bảng Điều Khiển Trung Tâm',
-      icon: 'dashboard'
-    },
-    partners: {
-      group: 'Xưởng in & Thiết bị',
-      title: 'Mạng Lưới Xưởng In Đối Tác (MES)',
-      icon: 'factory'
-    },
-    workshops: {
-      group: 'Xưởng in & Thiết bị',
-      title: 'Mạng Lưới Xưởng In Đối Tác (MES)',
-      icon: 'factory'
-    },
-    machines: {
-      group: 'Xưởng in & Thiết bị',
-      title: 'Đội Máy In 3D FDM / SLA',
-      icon: 'print'
-    },
-    designers: {
-      group: 'Nhà thiết kế',
-      title: 'Quản Trị Nhà Thiết Kế 3D & Bản Quyền',
-      icon: 'draw'
-    },
-    users: {
-      group: 'Khách hàng',
-      title: 'Quản Trị Khách Hàng & Hồ Sơ KYC',
-      icon: 'manage_accounts'
-    },
-    customers: {
-      group: 'Khách hàng',
-      title: 'Quản Trị Khách Hàng & Hồ Sơ KYC',
-      icon: 'manage_accounts'
-    },
-    pricing: {
-      group: 'Danh mục & Định giá',
-      title: 'Cấu Hình Định Giá & Chi Phí Inkiri v3.4',
-      icon: 'tune'
-    },
-    'pricing-engine': {
-      group: 'Danh mục & Định giá',
-      title: 'Cấu Hình Định Giá & Chi Phí Inkiri v3.4',
-      icon: 'tune'
-    },
-    'pricing-setup': {
-      group: 'Danh mục & Định giá',
-      title: 'Cấu Hình Định Giá Inkiri',
-      icon: 'tune'
-    },
-    'cost-rules': {
-      group: 'Danh mục & Định giá',
-      title: 'Quy Tắc Chi Phí Inkiri',
-      icon: 'tune'
-    },
-    materials: {
-      group: 'Danh mục & Định giá',
-      title: 'Danh Mục Nhựa & Resin',
-      icon: 'layers'
-    },
-    hardware: {
-      group: 'Danh mục & Định giá',
-      title: 'Phụ Kiện, Ốc Cấy & Nam Châm',
-      icon: 'extension'
-    },
-    'quote-calc': {
-      group: 'Danh mục & Định giá',
-      title: 'Báo Giá Dự Toán BOM Kỹ Thuật',
-      icon: 'calculate'
-    },
-    queue: {
-      group: 'Vận hành sản xuất',
-      title: 'Hàng Đợi Chế Tác & Kanban 8 Nấc',
-      icon: 'precision_manufacturing'
-    },
-    orders: {
-      group: 'Vận hành sản xuất',
-      title: 'Đơn Hàng & Điều Phối Trạm In',
-      icon: 'receipt_long'
-    },
-    inventory: {
-      group: 'Vận hành sản xuất',
-      title: 'Kho Vật Liệu & Vị Trí Kệ',
-      icon: 'shelves'
-    },
-    products: {
-      group: 'CỬA HÀNG & HỆ THỐNG',
-      title: 'Sản Phẩm & Danh Mục 3D',
-      icon: 'inventory_2'
-    },
-    storefront: {
-      group: 'CỬA HÀNG & HỆ THỐNG',
-      title: 'Cấu Hình Trang Chủ & Dải Quảng Cáo',
-      icon: 'storefront'
-    },
-    seo: {
-      group: 'CỬA HÀNG & HỆ THỐNG',
-      title: 'Quản Trị SEO Toàn Diện',
-      icon: 'travel_explore'
-    },
-    settings: {
-      group: 'CỬA HÀNG & HỆ THỐNG',
-      title: 'Cài Đặt Xưởng In & Pháp Nhân',
-      icon: 'settings'
-    },
-    'audit-log': {
-      group: 'CỬA HÀNG & HỆ THỐNG',
-      title: 'Nhật Ký Thay Đổi Cấu Hình',
-      icon: 'history'
-    }
-  };
-
-  const currentMeta = sectionBreadcrumbs[activeSection] || sectionBreadcrumbs.overview;
+  /**
+   * Breadcrumb + `h1` lấy từ ĐÚNG cấu hình nav (`findAdminNavEntry`) — một nguồn nhãn duy nhất,
+   * nên nhóm/tên mục không thể lệch với sidebar. Route alias (`queue`, `workshops`, `customers`,
+   * `pricing-*`, `group0-overview`) trả về mục canonical nhưng URL vẫn giữ nguyên (deep-link sống).
+   */
+  const navEntry = findAdminNavEntry(activeSection) ?? findAdminNavEntry('overview');
+  const currentMeta = unknownSection
+    ? { group: 'Tổng quan', title: 'Không tìm thấy mục', icon: 'search_off' }
+    : {
+        group: navEntry?.group ?? 'Tổng quan',
+        title: navEntry?.item.label ?? 'Tổng quan',
+        icon: navEntry?.item.icon ?? 'dashboard',
+      };
 
   /* Điều hướng: MỘT nguồn nhãn duy nhất (`buildAdminNavGroups`) dùng cho cả `SideNav` mới. */
   const counts = {
-    ordersCount: orders.length,
     activeJobsCount: activeOrdersCount,
     productsCount: products.length,
     materialsCount: materials.length,
@@ -344,6 +269,8 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
       label: item.label,
       icon: <Icon name={item.icon} size={18} />,
       badge: item.badge ?? undefined,
+      // Mục "sắp có" (khu Tiền & đối soát) chỉ để trấn chỗ: mờ + không bấm + không tạo route.
+      disabled: item.disabled,
     })),
   }));
 
@@ -365,11 +292,14 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
     element: (
       <Group0OverviewPanel
         orders={orders}
+        ordersLoading={ordersLoading}
+        ordersError={ordersError}
         products={products}
         printers={printers}
         materials={materials}
         accessories={accessories}
         onNavigateSection={handleSelectSection}
+        onNavigateQueue={(queueId: AdminQueueId) => navigate(`/admin/orders?queue=${queueId}`)}
         onNavigateTracking={(order) => onNavigate('tracking', { order })}
       />
     ),
@@ -446,6 +376,8 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
     element: (
       <Group5ProductionPanel
         section={id}
+        queueFilter={queueFilter}
+        onClearQueueFilter={handleClearQueueFilter}
         onUpdateOrderStatus={onUpdateOrderStatus}
         onNavigateTracking={(order) => onNavigate('tracking', { order })}
         onShowToast={onShowToast}
@@ -513,6 +445,9 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
       element: (
         <AdminProductsPanel
           products={products}
+          loading={productsLoading}
+          error={productsError}
+          onRetry={loadProducts}
           onAddProduct={onAddProduct}
           onUpdateProduct={onUpdateProduct}
           onDeleteProduct={onDeleteProduct}
@@ -571,13 +506,28 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
         đủ 1 h1/trang cho screen reader, không đổi layout/density/visual của console.
       */}
       <h1 className="sr-only">{currentMeta.title}</h1>
-      {/* Host tự bọc Suspense + PanelErrorBoundary cho TỪNG tab; lỗi 1 panel không trắng console. */}
-      <DashboardPanelHost
-        tabs={tabs}
-        activeId={activeSection}
-        maxKept={6}
-        fallback={<AdminPanelLoadingSkeleton />}
-      />
+      {unknownSection ? (
+        <EmptyState
+          size="md"
+          bordered
+          title={`Không tìm thấy mục “${routeSection}”`}
+          description="Đường dẫn này không thuộc mục nào của bảng quản trị. Chọn một mục trong thanh điều hướng hoặc về Tổng quan."
+          icon={<Icon name="search_off" size={20} className="text-primary" />}
+          action={
+            <Button variant="primary" size="sm" onClick={() => navigate('/admin/overview')}>
+              Về Tổng quan
+            </Button>
+          }
+        />
+      ) : (
+        /* Host tự bọc Suspense + PanelErrorBoundary cho TỪNG tab; lỗi 1 panel không trắng console. */
+        <DashboardPanelHost
+          tabs={tabs}
+          activeId={activeSection}
+          maxKept={6}
+          fallback={<AdminPanelLoadingSkeleton />}
+        />
+      )}
     </>
   );
 
@@ -622,7 +572,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
             label="Điều hướng quản trị"
             collapsed={isNavCollapsed}
             onCollapsedChange={setIsNavCollapsed}
-            activeId={activeSection}
+            activeId={canonicalAdminSection(activeSection)}
             onSelect={(id) => handleSelectSection(id as AdminNavSection)}
             footer={
               <span className="block truncate px-1 text-center text-xs text-fg-muted">

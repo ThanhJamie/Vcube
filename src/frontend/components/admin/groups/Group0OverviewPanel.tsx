@@ -11,15 +11,21 @@ import {
   EmptyState,
   Icon,
   StatCard, InfoTip } from '@frontend/ui';
-import { EMPTY_VALUE, formatCurrency, formatPercent } from '@frontend/lib/format';
+import { EMPTY_VALUE, formatPercent } from '@frontend/lib/format';
+import { buildAdminQueueCards, type AdminQueueId } from '@frontend/lib/adminQueues';
 
 interface Group0OverviewPanelProps {
   orders?: Order[];
+  /** Đơn đang tải / lỗi tải — queue hiện “—” + lý do, KHÔNG hiện `0` như bảng rỗng thật. */
+  ordersLoading?: boolean;
+  ordersError?: boolean;
   products?: Product[];
   printers?: PrinterProfile[];
   materials?: MaterialProfile[];
   accessories?: AccessoryItem[];
   onNavigateSection?: (section: AdminNavSection) => void;
+  /** Mở danh sách đơn ĐÃ LỌC theo đúng hàng đợi của card (`/admin/orders?queue=<id>`). */
+  onNavigateQueue?: (queueId: AdminQueueId) => void;
   onNavigateTracking?: (order: Order) => void;
 }
 
@@ -54,11 +60,14 @@ function orderTimestamp(order: Order): number | null {
 
 export const Group0OverviewPanel: React.FC<Group0OverviewPanelProps> = ({
   orders = [],
+  ordersLoading,
+  ordersError,
   products = [],
   printers = [],
   materials = [],
   accessories = [],
   onNavigateSection,
+  onNavigateQueue,
   onNavigateTracking
 }) => {
   const [timeframe, setTimeframe] = useState<Timeframe>('month');
@@ -68,24 +77,18 @@ export const Group0OverviewPanel: React.FC<Group0OverviewPanelProps> = ({
   // ---------------------------------------------------------------------------
   const metrics = useMemo(() => {
     const now = Date.now();
-    const { start, prevStart } = periodWindows(timeframe, now);
+    const { start } = periodWindows(timeframe, now);
 
     const knownOrders = orders
       .map((order) => ({ order, ts: orderTimestamp(order) }))
       .filter((row): row is { order: Order; ts: number } => row.ts !== null);
 
-    const sumAmount = (rows: { order: Order }[]) =>
-      rows.reduce((sum, row) => sum + (row.order.payment?.total ?? 0), 0);
-
     const currentRows = knownOrders.filter((row) => row.ts >= start);
-    const previousRows = knownOrders.filter((row) => row.ts >= prevStart && row.ts < start);
 
-    const revenueCurrent = currentRows.length > 0 ? sumAmount(currentRows) : null;
-    const revenuePrevious = previousRows.length > 0 ? sumAmount(previousRows) : null;
-    const growthRatio =
-      revenueCurrent !== null && revenuePrevious !== null && revenuePrevious > 0
-        ? (revenueCurrent - revenuePrevious) / revenuePrevious
-        : null;
+    // Đơn "còn mở" = chưa terminal. Dùng cho KPI "Đơn chờ xử lý" (thay "doanh thu" cũ).
+    const openOrders = orders.filter(
+      (order) => order.status !== 'completed' && order.status !== 'cancelled'
+    );
 
     const inProduction = orders.filter(
       (order) => order.statusStageIndex !== null && order.statusStageIndex >= 1 && order.statusStageIndex <= 6
@@ -110,8 +113,10 @@ export const Group0OverviewPanel: React.FC<Group0OverviewPanelProps> = ({
       : null;
 
     return {
-      revenueCurrent,
-      growthRatio,
+      // `null` = chưa có dữ liệu đơn ⇒ UI “—”; số = đếm thật (0 là 0 thật).
+      ordersKnown: orders.length > 0,
+      openOrdersCount: openOrders.length,
+      newOrdersInPeriod: orders.length > 0 ? currentRows.length : null,
       inProduction,
       knownOrdersCount: knownOrders.length,
       totalPrinters,
@@ -125,6 +130,22 @@ export const Group0OverviewPanel: React.FC<Group0OverviewPanelProps> = ({
       inventoryKnown
     };
   }, [orders, printers, materials, accessories, timeframe]);
+
+  // ---------------------------------------------------------------------------
+  // 4 hàng đợi việc (A0): đếm bằng module thuần `adminQueues` — định nghĩa đã có unit test.
+  // Mảng đơn rỗng ⇒ `count = null` ⇒ UI “—”, không rơi về 0 giả.
+  // ---------------------------------------------------------------------------
+  const queueCards = useMemo(
+    () => buildAdminQueueCards(ordersError ? null : orders),
+    [orders, ordersError],
+  );
+
+  /** Lý do “—” cho cả 4 queue: lỗi tải, đang tải, hay chưa nhận được danh sách đơn. */
+  const ordersUnknownReason = ordersError
+    ? 'Chưa tải được đơn — lỗi tải.'
+    : ordersLoading
+      ? 'Đang tải đơn hàng…'
+      : 'Chưa tải được đơn.';
 
   // ---------------------------------------------------------------------------
   // Cảnh báo: SINH TỪ dữ liệu đã nạp (không có mốc thời gian ⇒ không hiện giờ).
@@ -262,31 +283,103 @@ export const Group0OverviewPanel: React.FC<Group0OverviewPanelProps> = ({
 
             <Button
               variant="primary"
-              leadingIcon={<Icon name="precision_manufacturing" size={18} />}
-              onClick={() => onNavigateSection?.('queue')}
+              leadingIcon={<Icon name="receipt_long" size={18} />}
+              onClick={() => onNavigateSection?.('orders')}
             >
-              Hàng Đợi MES
+              Xử lý đơn hôm nay
             </Button>
           </div>
         </div>
       </Card>
 
-      {/* 2. Thẻ KPI — dùng primitive StatCard; thiếu dữ liệu ⇒ “—” */}
+      {/* 2. FOUR QUEUES — "Việc cần xử lý hôm nay" thay KPI "doanh thu" chưa định nghĩa. */}
+      <Card padding="lg">
+        <CardHeader className="border-b border-line-subtle pb-3">
+          <div>
+            <CardTitle className="text-lg flex items-center gap-2">
+              <Icon name="fact_check" size={24} className="text-primary" />
+              Việc cần xử lý hôm nay
+            </CardTitle>
+            <span className="flex items-center gap-1.5">
+              <InfoTip label="Bốn hàng đợi này đếm từ đâu?">
+                Đếm trực tiếp trên đơn đã nạp (không cộng tiền, không cộng đơn huỷ). Chưa có dữ liệu
+                đơn ⇒ hiển thị “—”; có dữ liệu mà không đơn nào khớp ⇒ hiển thị 0.
+              </InfoTip>
+            </span>
+          </div>
+        </CardHeader>
+
+        <CardContent className="pt-4">
+          <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 xl:grid-cols-4">
+            {queueCards.map((card) => (
+              <Card
+                key={card.id}
+                as="button"
+                interactive
+                padding="md"
+                onClick={() =>
+                  // Card nào cũng mở màn đơn canonical, nhưng kèm `?queue=` của CHÍNH card đó ⇒
+                  // admin không phải tự tìm lại tập đơn vừa đếm. Không có handler ⇒ về màn đơn trơn.
+                  onNavigateQueue
+                    ? onNavigateQueue(card.id)
+                    : onNavigateSection?.(card.targetSection)
+                }
+                className="flex w-full flex-col gap-2 text-left"
+                aria-label={
+                  card.count === null
+                    ? `${card.label}: ${ordersUnknownReason} ${card.ctaLabel}`
+                    : `${card.label}: ${card.count} đơn. ${card.ctaLabel} kèm bộ lọc hàng đợi`
+                }
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <span className="flex min-w-0 items-center gap-2 text-sm font-semibold text-fg">
+                    <Icon name={card.icon} size={18} className="shrink-0 text-primary" />
+                    <span className="min-w-0 break-words">{card.label}</span>
+                  </span>
+                  <span className="shrink-0 font-mono text-2xl font-bold tabular-nums text-fg">
+                    {card.count === null ? EMPTY_VALUE : card.count}
+                  </span>
+                </div>
+                <p className="text-xs text-fg-muted">
+                  {card.count === null ? ordersUnknownReason : card.description}
+                </p>
+                <span className="mt-auto inline-flex items-center gap-1 text-xs font-semibold text-primary">
+                  {card.ctaLabel}
+                  <Icon name="arrow_forward" size={14} />
+                </span>
+              </Card>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* 3. Thẻ KPI — dùng primitive StatCard; thiếu dữ liệu ⇒ “—”.
+          KHÔNG còn KPI "doanh thu" (bản cũ cộng cả đơn huỷ/chưa thu, không có định nghĩa). */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard
-          label="Tỷ lệ sử dụng đội máy"
-          value={
-            metrics.fleetUtilisation === null
-              ? EMPTY_VALUE
-              : formatPercent(metrics.fleetUtilisation, { isRatio: true, fractionDigits: 1 })
-          }
-          icon={<Icon name="print" size={20} />}
+          label="Đơn chờ xử lý"
+          value={metrics.ordersKnown ? metrics.openOrdersCount : EMPTY_VALUE}
+          icon={<Icon name="receipt_long" size={20} />}
           hint={
-            metrics.totalPrinters === 0
-              ? 'Chưa khai báo máy in nào'
-              : `${metrics.printingPrinters} đang in / ${metrics.totalPrinters} máy`
+            metrics.ordersKnown
+              ? `${metrics.openOrdersCount}/${orders.length} đơn chưa hoàn tất`
+              : 'Chưa có dữ liệu đơn hàng'
           }
-          onClick={() => onNavigateSection?.('machines')}
+          actionLabel="Mở danh sách đơn hàng"
+          onClick={() => onNavigateSection?.('orders')}
+        />
+
+        <StatCard
+          label={`Đơn mới · ${timeframeLabel(timeframe)}`}
+          value={metrics.newOrdersInPeriod === null ? EMPTY_VALUE : metrics.newOrdersInPeriod}
+          icon={<Icon name="trending_up" size={20} />}
+          hint={
+            metrics.newOrdersInPeriod === null
+              ? 'Chưa có đơn trong kỳ này'
+              : `${metrics.knownOrdersCount} đơn có mốc thời gian`
+          }
+          actionLabel="Mở danh sách đơn hàng"
+          onClick={() => onNavigateSection?.('orders')}
         />
 
         <StatCard
@@ -298,31 +391,7 @@ export const Group0OverviewPanel: React.FC<Group0OverviewPanelProps> = ({
               ? 'Chưa có đơn hàng nào'
               : `${orders.length} đơn trong hệ thống`
           }
-          onClick={() => onNavigateSection?.('queue')}
-        />
-
-        <StatCard
-          label={`${'Doanh thu'} · ${timeframeLabel(timeframe)}`}
-          value={
-            metrics.revenueCurrent === null
-              ? EMPTY_VALUE
-              : formatCurrency(metrics.revenueCurrent, { maximumFractionDigits: 0 })
-          }
-          icon={<Icon name="payments" size={20} />}
-          delta={
-            metrics.growthRatio === null
-              ? undefined
-              : {
-                  value: formatPercent(metrics.growthRatio, { isRatio: true, fractionDigits: 1 }),
-                  direction: metrics.growthRatio >= 0 ? 'up' : 'down',
-                  label: 'so với kỳ trước'
-                }
-          }
-          hint={
-            metrics.revenueCurrent === null
-              ? 'Chưa có đơn hàng trong kỳ này'
-              : `${metrics.knownOrdersCount} đơn có mốc thời gian`
-          }
+          actionLabel="Mở danh sách đơn hàng"
           onClick={() => onNavigateSection?.('orders')}
         />
 
@@ -339,7 +408,7 @@ export const Group0OverviewPanel: React.FC<Group0OverviewPanelProps> = ({
         />
       </div>
 
-      {/* 3. Cơ cấu chi phí Inkiri — chỉ hiển thị khi có bản ghi chi phí thật */}
+      {/* 4. Cơ cấu chi phí Inkiri — CHƯA có nguồn đối soát (không có ledger) ⇒ 1 dòng trung thực, không chart giả. */}
       <Card padding="lg">
         <CardHeader className="border-b border-line-subtle pb-3">
           <div>
@@ -348,38 +417,28 @@ export const Group0OverviewPanel: React.FC<Group0OverviewPanelProps> = ({
             </span>
             <CardTitle className="text-lg mt-2 flex items-center gap-2">
               <Icon name="pie_chart" size={24} className="text-primary" />
-              {'Biểu Đồ Phân Bổ Cơ Cấu Chi Phí & Định Giá Inkiri'}
+              {'Cơ Cấu Chi Phí & Định Giá Inkiri'}
             </CardTitle>
-            <span className="flex items-center gap-1.5">
-              <InfoTip label="Cơ cấu chi phí lấy từ đâu?">
-                Cơ cấu chi phí chỉ được vẽ từ bản ghi chi phí thật của kỳ đang chọn.
-              </InfoTip>
-            </span>
           </div>
 
         </CardHeader>
 
         <CardContent className="pt-4">
-          <EmptyState
-            size="sm"
-            title="Chưa có dữ liệu cơ cấu chi phí"
-            description="Chưa có bản ghi chi phí (khấu hao, điện, nhân công, vật tư) cho kỳ này nên không tính được tỷ trọng."
-            icon={<Icon name="pie_chart" size={20} className="text-primary" />}
-            action={
-              <Button
-                variant="primary"
-                size="sm"
-                leadingIcon={<Icon name="tune" size={18} />}
-                onClick={() => onNavigateSection?.('pricing')}
-              >
-                Mở cấu hình giá
-              </Button>
-            }
-          />
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-fg-muted">
+            <span>Chưa có nguồn đối soát — mở sau khi có ledger.</span>
+            <Button
+              variant="secondary"
+              size="sm"
+              leadingIcon={<Icon name="tune" size={16} />}
+              onClick={() => onNavigateSection?.('pricing')}
+            >
+              Mở cấu hình giá
+            </Button>
+          </div>
         </CardContent>
       </Card>
 
-      {/* 4. Cảnh báo vận hành + phân bổ đội máy */}
+      {/* 5. Cảnh báo vận hành + phân bổ đội máy */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <Card padding="lg" className="lg:col-span-2 space-y-4">
           <CardHeader className="border-b border-line-subtle pb-3">
@@ -495,6 +554,17 @@ export const Group0OverviewPanel: React.FC<Group0OverviewPanelProps> = ({
             />
           ) : (
             <>
+              {/* KPI "tỷ lệ sử dụng" chuyển từ thẻ số liệu xuống đây (giữ nguyên định nghĩa đang in / tổng máy). */}
+              <p className="text-xs text-fg-muted">
+                Tỷ lệ sử dụng:{' '}
+                <span className="font-mono font-bold tabular-nums text-fg">
+                  {metrics.fleetUtilisation === null
+                    ? EMPTY_VALUE
+                    : formatPercent(metrics.fleetUtilisation, { isRatio: true, fractionDigits: 1 })}
+                </span>{' '}
+                · {metrics.printingPrinters}/{metrics.totalPrinters} máy đang in
+              </p>
+
               {/* Bảng màu biểu đồ theo token (spec §2.6) + nhãn chữ, không truyền đạt chỉ bằng màu */}
               <div
                 className="w-full h-8 bg-surface-muted rounded-sm overflow-hidden flex"
@@ -544,7 +614,7 @@ export const Group0OverviewPanel: React.FC<Group0OverviewPanelProps> = ({
         </Card>
       </div>
 
-      {/* 5. Danh mục sản phẩm đã nạp (đếm thật, không suy diễn doanh số) */}
+      {/* 6. Danh mục sản phẩm đã nạp (đếm thật, không suy diễn doanh số) */}
       <Card padding="lg">
         <CardHeader>
           <div>

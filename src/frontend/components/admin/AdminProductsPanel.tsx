@@ -1,22 +1,35 @@
 import React, { useMemo, useState } from 'react';
 import { Product } from '@/types';
 import { CATEGORIES } from '@/data/mockData';
-import { dbService } from '../../../backend/supabase/database';
 import { Button, ConfirmDialog, DataTable, EmptyState, Field, Icon, Input, Modal, Select } from '@frontend/ui';
 import type { DataTableColumn } from '@frontend/ui';
 import { buildAdminProductColumns } from './adminProductColumns';
+import { AdminProductEditorForm } from './AdminProductEditorForm';
 import {
-  ADMIN_STATUS_OPTIONS,
-  normalizeProductStatus,
-  toAdminSelectStatus,
-} from '@frontend/lib/productStatus';
+  EMPTY_NEW_PRODUCT_FORM,
+  buildNewProduct,
+  normalizeImageUrls,
+  normalizeSpecs,
+  type EditableProduct,
+  type ProductFormValues,
+} from './adminProductFormModel';
+import { normalizeProductStatus } from '@frontend/lib/productStatus';
 import {
+  digitalChannelRequiresAsset,
   formatPublishIssues,
   validateProductForPublish,
 } from '@frontend/lib/productPublish';
+import { reportError } from '@frontend/lib/reportError';
+import { countDigitalAssets } from '../../../backend/supabase/digitalAssets';
 
 interface AdminProductsPanelProps {
   products: Product[];
+  /** A9-F1: catalog còn đang đọc ⇒ skeleton, KHÔNG được hiện empty state. */
+  loading?: boolean;
+  /** A9-F2: đọc catalog lỗi ⇒ `role="alert"` + nút thử lại, KHÔNG hiện empty state. */
+  error?: boolean | string;
+  /** A9-F2: đọc lại catalog (`useCatalogData.loadProducts`). */
+  onRetry?: () => void;
   onAddProduct: (product: Product) => void;
   onUpdateProduct: (product: Product) => void;
   onDeleteProduct: (productId: string) => void;
@@ -24,83 +37,29 @@ interface AdminProductsPanelProps {
 }
 
 /**
- * Trạng thái form cho sản phẩm MỚI: chỉ chứa những gì admin THỰC SỰ nhập/chọn.
+ * `/admin/products` — danh sách + modal tạo/sửa sản phẩm.
  *
- * VÌ SAO (data-honesty §3): bản cũ seed sẵn giá 180.000/45.000, thông số 80 x 80 x 45 mm,
- * khối lượng 65g, danh sách vật liệu, hai màu, ba thẻ, thời gian in '2h 15m', tác giả
- * 'VCUBE Engineering Team' và một ảnh Unsplash — tất cả bị ghi thẳng vào bảng `products`
- * như thể admin đã khai. Không còn giá trị nào được đoán hộ: ô bắt buộc mà bỏ trống thì
- * CHẶN lưu, các trường form không thu thập thì để RỖNG (đúng như `rowToProduct` đọc từ DB).
- */
-const EMPTY_NEW_PRODUCT_FORM: Partial<Product> = {
-  name: '',
-  category: 'mechanical',
-  // Không sinh mã: SKU do admin tự nhập; để trống ⇒ hiện "Chưa có mã" (data-honesty §3).
-  sku: '',
-  pricePhysical: undefined,
-  priceDigital: undefined,
-  images: [],
-  // UI-01: sản phẩm mới KHÔNG tự đăng bán — tạo ở dạng nháp để admin tự kiểm điều kiện
-  // (ảnh/giá/giấy phép) rồi mới publish. Trước đây form không chọn trạng thái nhưng luôn
-  // ghi 'Published' (giá trị DB default) dù thiếu giấy phép.
-  status: 'draft',
-  // Sản phẩm admin tạo do nền tảng bán ⇒ không đòi designer_id (khác 'designer').
-  sellerType: 'platform',
-  // Độ sẵn sàng in là lựa chọn HIỆN trên form (select "Sẵn sàng in" là mặc định hiển thị).
-  productionReadiness: 'ready_to_print',
-};
-
-/** Thông số RỖNG = "chưa khai". Khớp `EMPTY_PRODUCT_SPECS` / `normalizeSpecs()` của
- *  `src/backend/supabase/mappers.ts` ⇒ hàng mới và hàng đọc từ DB hiển thị giống nhau. */
-const EMPTY_PRODUCT_SPECS: Product['specs'] = {
-  dimensions: '',
-  weight: '',
-  resolution: '',
-  infillDefault: '',
-  technology: '',
-};
-
-/**
- * Ô nhập tiền: admin xoá trắng ⇒ `undefined` = CHƯA NHẬP, khác hẳn 0.
+ * PO A-4: form tạo/sửa đã tách sang `AdminProductEditorForm.tsx` (panel từ 797 → dưới trần
+ * 800 dòng của `scripts/check-max-lines.mjs`); model dựng dữ liệu thuần nằm ở
+ * `adminProductFormModel.ts`. Panel chỉ còn filter, bảng và handler validate/lưu.
  *
- * VÌ SAO KHÔNG dùng `Number(value)`: `Number('') === 0` nên "chưa nhập" sẽ thành giá 0,
- * còn `|| 150000` (bản cũ) biến ô trống thành giá bịa 150.000 rồi ghi vào DB.
- */
-const parseMoneyInput = (raw: string): number | undefined => {
-  const trimmed = raw.trim();
-  if (trimmed === '') return undefined;
-  const parsed = Number(trimmed);
-  return Number.isFinite(parsed) ? parsed : undefined;
-};
-
-/**
- * Các URL ảnh giữ chỗ do CODE BỊA ra (không phải admin nhập) và đã bị ghi thẳng vào
- * `products.images`:
- *   - ảnh #1: default của chính panel này (bản cũ :44/:85/:120) và
- *     `DesignerDashboardView.tsx:220,580`;
- *   - ảnh #2: ảnh thứ hai của luồng designer (`DesignerDashboardView.tsx:221`).
+ * Luật trung thực dữ liệu: không seed giá/thông số/ảnh/mô tả mẫu; trường bắt buộc bỏ trống
+ * ⇒ CHẶN lưu kèm tên trường. Publish guard (`validateProductForPublish`) chỉ chặn khi lần
+ * lưu này BIẾN sản phẩm thành published (P1-1).
  *
- * VÌ SAO còn cần sau khi bỏ default: những hàng ĐÃ LỠ tạo với URL này vẫn nằm trong DB.
- * Render thẳng URL đó = vừa hiển thị một tấm ảnh không phải của sản phẩm, vừa gọi ảnh của
- * bên thứ ba (audit /admin/products ghi nhận `net::ERR_BLOCKED_BY_ORB`). Coi như CHƯA CÓ ẢNH.
- */
-
-/**
- * Bản nháp khi SỬA sản phẩm: khác `Product` ở chỗ hai trường giá có thể TẠM THỜI TRỐNG
- * ("chưa nhập") trong lúc admin xoá ô.
+ * A-3: thêm cổng `digital_assets` — sản phẩm có `priceDigital > 0` chỉ được publish khi DB đã
+ * có ≥1 tệp thật (`countDigitalAssets`); 0 tệp ⇒ chặn publish, cho lưu nháp. Sản phẩm chỉ bán
+ * bản in không bị ảnh hưởng.
  *
- * VÌ SAO (data-honesty §3): bản cũ ghi `Number(e.target.value)` nên `Number('') === 0` —
- * xoá trắng ô giá bị biến thành giá 0, mà 0 là một cấu hình THẬT ("kênh này không bán")
- * ⇒ thao tác xoá ô vô tình tắt một kênh bán. Ô trống phải là "chưa nhập"; khi lưu, giá bắt
- * buộc phải có (xem `handleSaveEditProduct`) nên object gửi xuống DB vẫn là `Product` đầy đủ.
+ * A-9 (F1/F2): panel nhận `loading` / `error` / `onRetry` từ `useCatalogData`; đang đọc ⇒
+ * skeleton (không "Không tìm thấy sản phẩm nào phù hợp" giả), lỗi ⇒ `role="alert"` + "Thử lại"
+ * (không empty). Empty chỉ hiện khi catalog đã tải xong và thật sự 0 hàng.
  */
-type EditableProduct = Omit<Product, 'pricePhysical' | 'priceDigital'> & {
-  pricePhysical?: number;
-  priceDigital?: number;
-};
-
 export const AdminProductsPanel: React.FC<AdminProductsPanelProps> = ({
   products,
+  loading = false,
+  error,
+  onRetry,
   onAddProduct,
   onUpdateProduct,
   onDeleteProduct,
@@ -122,16 +81,59 @@ export const AdminProductsPanel: React.FC<AdminProductsPanelProps> = ({
     setEditingOriginalStatus(null);
   };
   const [isNewProductModalOpen, setIsNewProductModalOpen] = useState(false);
-  /** Q2 (data-honesty): tính năng là dữ liệu THẬT do admin nhập (mỗi dòng một tính năng).
-   *  Form trước đây không có ô nhập nên mọi sản phẩm mới luôn có `features: []`. */
+  /** Q2 (data-honesty): tính năng là dữ liệu THẬT do admin nhập (mỗi dòng một tính năng). */
   const [newProductFeaturesText, setNewProductFeaturesText] = useState('');
 
   // P4/Q2 (data-honesty): KHÔNG seed sẵn giá, thông số, vật liệu, màu, thẻ, tác giả, ảnh.
-  const [newProductForm, setNewProductForm] = useState<Partial<Product>>({
+  const [newProductForm, setNewProductForm] = useState<ProductFormValues>({
     ...EMPTY_NEW_PRODUCT_FORM,
   });
 
-  const handleSaveNewProduct = (e: React.FormEvent) => {
+  /**
+   * A-3 — cổng kênh TỆP SỐ: `priceDigital > 0` chỉ được ĐĂNG BÁN khi sản phẩm có ≥1 tệp THẬT
+   * trong `digital_assets`. Trả `false` = ĐÃ CHẶN (kèm toast nêu lý do); admin vẫn lưu được
+   * bằng cách chuyển trạng thái sang nháp hoặc bỏ Giá Tệp STL. Sản phẩm CHỈ bán bản in
+   * (`priceDigital` = 0) đi qua cổng này mà không đếm gì.
+   *
+   * `knownAssetCount` dùng cho sản phẩm TẠO MỚI: id được sinh ngay trong handler (`prod-…`) và
+   * hàng `products` CHƯA được ghi, nên `digital_assets` không thể đã có tệp cho id đó (luồng
+   * FL-2a chỉ tạo hồ sơ tệp SAU khi sản phẩm tồn tại) ⇒ truyền `0` thay vì hỏi DB. Không phải
+   * "đoán": đó là hệ quả của việc dữ liệu chưa được ghi.
+   */
+  const ensureDigitalChannelReady = async (
+    product: Pick<Product, 'id' | 'priceDigital'>,
+    knownAssetCount?: number,
+  ): Promise<boolean> => {
+    if (!digitalChannelRequiresAsset(product)) return true;
+
+    let assetCount = knownAssetCount;
+    if (assetCount === undefined) {
+      try {
+        assetCount = await countDigitalAssets(product.id);
+      } catch (err) {
+        // Fail-closed nhưng KHÔNG báo sai "chưa có tệp": đây là "không kiểm được".
+        reportError('AdminProductsPanel.digitalAssets', err);
+        onShowToast('Không kiểm tra được tệp số trong digital_assets — chưa mở kênh bán tệp.');
+        return false;
+      }
+    }
+
+    if (assetCount > 0) return true;
+    onShowToast(
+      'Chưa có tệp số trong digital_assets — không mở kênh bán tệp. Chuyển trạng thái sang nháp hoặc bỏ Giá Tệp STL rồi lưu.'
+    );
+    return false;
+  };
+
+  /** Lưu qua bảng danh sách (select trạng thái) — vẫn phải qua cổng kênh tệp số (A-3). */
+  const handleUpdateProductChecked = async (product: Product) => {
+    if (normalizeProductStatus(product.status) === 'published') {
+      if (!(await ensureDigitalChannelReady(product))) return;
+    }
+    onUpdateProduct(product);
+  };
+
+  const handleSaveNewProduct = async (e: React.FormEvent) => {
     e.preventDefault();
 
     // (data-honesty §3) KHÔNG đoán hộ. Trường bắt buộc mà bỏ trống ⇒ CHẶN lưu và nói rõ
@@ -170,37 +172,11 @@ export const AdminProductsPanel: React.FC<AdminProductsPanelProps> = ({
       return;
     }
 
-    const created: Product = {
-      id: `prod-${Date.now()}`,
-      sku: newProductForm.sku?.trim() || '',
-      name,
-      category: newProductForm.category || 'mechanical',
-      // Form không thu thập tác giả ⇒ để trống, KHÔNG quy kết 'VCUBE Engineering'.
-      designer: '',
-      pricePhysical,
-      priceDigital,
-      images: [imageUrl],
-      // Form không có ô mô tả ⇒ để trống, KHÔNG viết mô tả bịa.
-      description: '',
-      // Q2: lấy đúng những gì admin nhập. Không nhập gì ⇒ mảng RỖNG (không tự thêm tính năng).
-      features: newProductFeaturesText.split('\n').map((line) => line.trim()).filter(Boolean),
-      // KHÔNG bịa thông số / vật liệu / màu / thẻ / thời gian in: form không thu thập chúng
-      // ⇒ để RỖNG đúng như `rowToProduct` khi đọc hàng từ DB (mappers.ts:135-160).
-      specs: { ...EMPTY_PRODUCT_SPECS },
-      supportedMaterials: [],
-      colors: [],
-      tags: [],
-      rating: 0,
-      reviewsCount: 0,
-      printsCount: 0,
-      printTime: '',
-      // UI-01: trạng thái do admin chọn trên form mới (mặc định 'draft'); giấy phép chỉ ghi
-      // khi admin đã khai — không tự gán 'Standard' thay admin.
-      status: (newProductForm.status || 'draft') as Product['status'],
-      licenseType: newProductForm.licenseType,
-      sellerType: newProductForm.sellerType || 'platform',
-      productionReadiness: newProductForm.productionReadiness || 'ready_to_print'
-    };
+    const created = buildNewProduct(
+      { ...newProductForm, pricePhysical, priceDigital },
+      newProductFeaturesText,
+      `prod-${Date.now()}`
+    );
 
     // UI-01: chỉ đăng bán khi sản phẩm đã đủ điều kiện; nêu rõ lý do còn thiếu.
     if (normalizeProductStatus(created.status) === 'published') {
@@ -209,6 +185,8 @@ export const AdminProductsPanel: React.FC<AdminProductsPanelProps> = ({
         onShowToast(`Không thể đăng bán: ${formatPublishIssues(readiness)}`);
         return;
       }
+      // A-3: sản phẩm vừa dựng CHƯA có hàng `products` ⇒ chắc chắn 0 tệp số (không hỏi DB).
+      if (!(await ensureDigitalChannelReady(created, 0))) return;
     }
 
     onAddProduct(created);
@@ -218,7 +196,7 @@ export const AdminProductsPanel: React.FC<AdminProductsPanelProps> = ({
     setNewProductFeaturesText('');
   };
 
-  const handleSaveEditProduct = (e: React.FormEvent) => {
+  const handleSaveEditProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingProduct) return;
 
@@ -246,18 +224,38 @@ export const AdminProductsPanel: React.FC<AdminProductsPanelProps> = ({
       return;
     }
 
+    // Ảnh đầu tiên là ảnh chính: nếu còn ảnh khác thì dòng 1 không được để trống (tránh
+    // âm thầm "đôn" ảnh thứ 2 lên làm ảnh chính khi admin chỉ xoá nội dung dòng 1).
+    const imageRows = editingProduct.images ?? [];
+    const hasAnyImage = imageRows.some((url) => url.trim() !== '');
+    if (hasAnyImage && !imageRows[0]?.trim()) {
+      onShowToast('Vui lòng nhập URL ảnh chính ở dòng đầu tiên, hoặc xoá dòng đó');
+      return;
+    }
+
     // Chỉ tới đây mới ghi xuống DB: hai giá là số admin ĐÃ nhập (0 cũng là số thật).
-    const updatedProduct: Product = { ...editingProduct, pricePhysical, priceDigital };
+    // Mô tả/specs/ảnh được trim & bỏ dòng trống — đúng những gì admin thấy trên form.
+    const updatedProduct: Product = {
+      ...editingProduct,
+      pricePhysical,
+      priceDigital,
+      images: normalizeImageUrls(imageRows),
+      specs: normalizeSpecs(editingProduct.specs),
+      description: (editingProduct.description ?? '').trim(),
+    };
     // P1-1: chỉ CHẶN khi lần lưu này BIẾN sản phẩm thành published. Hàng đã published từ trước
     // (kể cả legacy thiếu license/ảnh/designer) vẫn sửa giá/mô tả/tồn bình thường.
     const wasPublished = normalizeProductStatus(editingOriginalStatus) === 'published';
-    if (normalizeProductStatus(updatedProduct.status) === 'published' && !wasPublished) {
+    const willBePublished = normalizeProductStatus(updatedProduct.status) === 'published';
+    if (willBePublished && !wasPublished) {
       const readiness = validateProductForPublish(updatedProduct);
       if (!readiness.ready) {
         onShowToast(`Không thể đăng bán: ${formatPublishIssues(readiness)}`);
         return;
       }
     }
+    // A-3: kênh bán TỆP SỐ cần tệp thật — đếm `digital_assets` của sản phẩm ĐÃ có trong DB.
+    if (willBePublished && !(await ensureDigitalChannelReady(updatedProduct))) return;
     onUpdateProduct(updatedProduct);
     closeEditModal();
     onShowToast(`Đã cập nhật sản phẩm "${editingProduct.name}"`);
@@ -278,6 +276,18 @@ export const AdminProductsPanel: React.FC<AdminProductsPanelProps> = ({
     return matchSearch && matchCat && matchReadiness;
   });
 
+  /**
+   * A9-F1/F2 — ba trạng thái KHÔNG được lẫn nhau:
+   *  - `isInitialLoading` (đang đọc, chưa có hàng nào) ⇒ DataTable render skeleton (aria-busy)
+   *    và KHÔNG chạm nhánh empty; đọc lại khi ĐÃ có hàng thì giữ danh sách cũ, không nháy rỗng.
+   *  - `errorActive && !hasProducts` ⇒ DataTable render `role="alert"` + nút "Thử lại".
+   *  - còn lại (đã tải xong, 0 sản phẩm) ⇒ empty state thật như trước.
+   * `loading` thắng `error` vì `loadProducts` xoá cờ lỗi khi bắt đầu lượt đọc mới.
+   */
+  const hasProducts = products.length > 0;
+  const isInitialLoading = loading && !hasProducts;
+  const errorActive = Boolean(error) && !loading;
+
   /** Cột bảng tách ở `adminProductColumns.tsx` (UI-01: chặn publish thiếu điều kiện). */
   const productColumns = useMemo<DataTableColumn<Product>[]>(
     () =>
@@ -287,7 +297,9 @@ export const AdminProductsPanel: React.FC<AdminProductsPanelProps> = ({
           setEditingOriginalStatus(product.status == null ? '' : String(product.status));
         },
         onDeleteRequest: handleDeleteProductConfirm,
-        onUpdateProduct,
+        onUpdateProduct: (product) => {
+          void handleUpdateProductChecked(product);
+        },
         onShowToast,
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -401,6 +413,27 @@ export const AdminProductsPanel: React.FC<AdminProductsPanelProps> = ({
       </div>
 
       {/* Products Table — primitive DataTable (sort + phân trang + empty state ngoài bảng) */}
+      {/* A9-F2: lỗi đọc catalog khi ĐÃ có dữ liệu cũ ⇒ cảnh báo + giữ danh sách đã tải,
+          thay vì thay cả bảng bằng lỗi (mất dữ liệu admin đang xem). */}
+      {errorActive && hasProducts ? (
+        <div
+          role="alert"
+          className="flex flex-wrap items-start gap-3 rounded-lg border border-danger/20 bg-danger-tint p-4"
+        >
+          <Icon name="error" size={20} className="mt-0.5 shrink-0 text-danger" />
+          <div className="min-w-0 flex-1 space-y-1">
+            <p className="text-sm font-semibold text-fg">Không tải được sản phẩm</p>
+            <p className="text-xs text-fg-muted">
+              Danh sách bên dưới là dữ liệu đã tải trước đó — có thể chưa phản ánh thay đổi mới nhất.
+            </p>
+          </div>
+          {onRetry ? (
+            <Button variant="secondary" size="sm" leadingIcon={<Icon name="refresh" size={16} />} onClick={() => onRetry()}>
+              Thử lại
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
       <DataTable<Product>
         columns={productColumns}
         rows={filteredProducts}
@@ -408,6 +441,18 @@ export const AdminProductsPanel: React.FC<AdminProductsPanelProps> = ({
         caption="Danh sách sản phẩm"
         tableLabel="Danh sách sản phẩm"
         defaultSort={[{ key: 'name', direction: 'asc' }]}
+        loading={isInitialLoading}
+        loadingLabel="Đang tải danh sách sản phẩm…"
+        skeletonRows={6}
+        error={errorActive && !hasProducts ? error : undefined}
+        errorTitle="Không tải được sản phẩm"
+        errorDescription={
+          typeof error === 'string' && error.trim()
+            ? error
+            : 'Không đọc được danh mục sản phẩm từ máy chủ dữ liệu. Kiểm tra kết nối mạng rồi thử lại.'
+        }
+        onRetry={onRetry ? () => onRetry() : undefined}
+        retryLabel="Thử lại"
         emptyState={
           <EmptyState
             live
@@ -417,381 +462,51 @@ export const AdminProductsPanel: React.FC<AdminProductsPanelProps> = ({
         }
       />
 
-      {/* Edit Product Modal */}
-      {editingProduct && (
-        <Modal
-          open
-          onClose={closeEditModal}
-          size="lg"
-          title="Chỉnh Sửa Thông Tin Sản Phẩm"
-        >
-            <form onSubmit={handleSaveEditProduct} className="space-y-5">
-              <Field label="Tên sản phẩm *" required requiredMark="" optionalLabel={null}>
-                {(control) => (
-                  <Input
-                    {...control}
-                    type="text"
-                    value={editingProduct.name}
-                    onChange={(e) => setEditingProduct({ ...editingProduct, name: e.target.value })}
-                    required
-                  />
-                )}
-              </Field>
+      {/*
+        Luôn mount Modal, chỉ đổi prop `open` — mount có điều kiện làm effect của `Modal`
+        chạy mount→cleanup→mount dưới StrictMode; `dialog.close()` trong cleanup gọi
+        `onClose` và đóng modal vừa mở (xem `ChatSupportModal` / `WarrantyTab`).
+      */}
+      <Modal
+        open={editingProduct !== null}
+        onClose={closeEditModal}
+        size="lg"
+        title="Chỉnh Sửa Thông Tin Sản Phẩm"
+      >
+        {editingProduct && (
+          <AdminProductEditorForm
+            mode="edit"
+            value={editingProduct}
+            onChange={(patch) =>
+              setEditingProduct((prev) => (prev ? { ...prev, ...patch } : prev))
+            }
+            onSubmit={handleSaveEditProduct}
+            onCancel={closeEditModal}
+            submitLabel="Lưu Thay Đổi"
+            publishIssues={editingPublishIssues}
+            publishBlocks={editingPublishBlocks}
+          />
+        )}
+      </Modal>
 
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <Field label="Mã SKU" optionalLabel={null}>
-                  {(control) => (
-                    <Input
-                      {...control}
-                      type="text"
-                      value={editingProduct.sku || ''}
-                      onChange={(e) => setEditingProduct({ ...editingProduct, sku: e.target.value })}
-                      className="font-mono"
-                    />
-                  )}
-                </Field>
-                <Field label="Danh mục" optionalLabel={null}>
-                  {(control) => (
-                    <Select
-                      {...control}
-                      value={editingProduct.category}
-                      onChange={(e) => setEditingProduct({ ...editingProduct, category: e.target.value })}
-                    >
-                      {CATEGORIES.filter(c => c.id !== 'all').map(c => (
-                        <option key={c.id} value={c.id}>{c.name}</option>
-                      ))}
-                    </Select>
-                  )}
-                </Field>
-              </div>
-
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <Field label="Giá Bản In Vật Lý (VNĐ) *" optionalLabel={null}>
-                  {(control) => (
-                    <Input
-                      {...control}
-                      type="number"
-                      min={0}
-                      aria-required="true"
-                      numeric
-                      value={editingProduct.pricePhysical ?? ''}
-                      onChange={(e) => setEditingProduct({ ...editingProduct, pricePhysical: parseMoneyInput(e.target.value) })}
-                    />
-                  )}
-                </Field>
-                <Field label="Giá Tệp STL Số (VNĐ) *" optionalLabel={null}>
-                  {(control) => (
-                    <Input
-                      {...control}
-                      type="number"
-                      min={0}
-                      aria-required="true"
-                      numeric
-                      value={editingProduct.priceDigital ?? ''}
-                      onChange={(e) => setEditingProduct({ ...editingProduct, priceDigital: parseMoneyInput(e.target.value) })}
-                    />
-                  )}
-                </Field>
-              </div>
-              <p className="text-xs text-fg-muted">
-                Xoá trắng ô giá = "chưa nhập": hệ thống chặn lưu và báo thiếu trường, KHÔNG tự
-                quay về 0. Nhập đúng số 0 nếu kênh này không bán.
-              </p>
-
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <Field label="Độ Sẵn Sàng In" optionalLabel={null}>
-                  {(control) => (
-                    <Select
-                      {...control}
-                      value={editingProduct.productionReadiness || 'ready_to_print'}
-                      onChange={(e) => setEditingProduct({ ...editingProduct, productionReadiness: e.target.value as any })}
-                    >
-                      <option value="ready_to_print">Sẵn sàng in</option>
-                      <option value="missing_profile">Thiếu hồ sơ cắt lớp</option>
-                      <option value="cad_review_needed">Cần duyệt CAD</option>
-                    </Select>
-                  )}
-                </Field>
-                <Field label="Trạng thái hiển thị" hint="Đăng bán chỉ khi đủ điều kiện bên dưới." optionalLabel={null}>
-                  {(control) => (
-                    <Select
-                      {...control}
-                      value={toAdminSelectStatus(editingProduct.status)}
-                      onChange={(e) => setEditingProduct({ ...editingProduct, status: e.target.value as any })}
-                    >
-                      {ADMIN_STATUS_OPTIONS.map((option) => (
-                        <option key={option.value} value={option.value}>{option.label}</option>
-                      ))}
-                    </Select>
-                  )}
-                </Field>
-                <Field label="Giấy phép sử dụng" hint="Bắt buộc để đăng bán." optionalLabel={null}>
-                  {(control) => (
-                    <Select
-                      {...control}
-                      value={editingProduct.licenseType || ''}
-                      onChange={(e) =>
-                        setEditingProduct({
-                          ...editingProduct,
-                          licenseType: (e.target.value || undefined) as Product['licenseType'],
-                        })
-                      }
-                    >
-                      <option value="">Chưa khai</option>
-                      <option value="Standard">Tiêu chuẩn (Standard)</option>
-                      <option value="Commercial">Thương mại (Commercial)</option>
-                      <option value="Exclusive">Độc quyền (Exclusive)</option>
-                    </Select>
-                  )}
-                </Field>
-                <Field label="Bên bán" hint="'Tác giả 3D' cần liên kết designer_id bên dưới." optionalLabel={null}>
-                  {(control) => (
-                    <Select
-                      {...control}
-                      value={editingProduct.sellerType || ''}
-                      onChange={(e) =>
-                        setEditingProduct({
-                          ...editingProduct,
-                          sellerType: (e.target.value || undefined) as Product['sellerType'],
-                        })
-                      }
-                    >
-                      <option value="">Chưa khai</option>
-                      <option value="platform">Nền tảng VCUBE</option>
-                      <option value="designer">Tác giả 3D</option>
-                    </Select>
-                  )}
-                </Field>
-                <Field
-                  label="Designer ID (UUID của tác giả)"
-                  hint="Chỉ bắt buộc khi Bên bán = Tác giả 3D và đang chuyển sang Đăng bán. Để trống với hàng nền tảng."
-                  optionalLabel={null}
-                >
-                  {(control) => (
-                    <Input
-                      {...control}
-                      type="text"
-                      className="font-mono"
-                      value={editingProduct.designerId || ''}
-                      onChange={(e) => setEditingProduct({ ...editingProduct, designerId: e.target.value.trim() || undefined })}
-                    />
-                  )}
-                </Field>
-              </div>
-
-              {editingPublishIssues.length > 0 && (
-                <div className="rounded-md border border-warning/20 bg-warning-tint p-3 text-xs text-fg-muted">
-                  <p className="font-semibold text-warning">
-                    {editingPublishBlocks
-                      ? 'Chưa đủ điều kiện đăng bán'
-                      : 'Sản phẩm đã đăng bán nhưng còn thiếu (vẫn lưu được)'}
-                  </p>
-                  <ul className="mt-1 list-disc space-y-0.5 pl-4">
-                    {editingPublishIssues.map((issue) => (
-                      <li key={`${issue.code}-${issue.field}`}>{issue.message}</li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              <div className="flex justify-end gap-2 border-t border-line-subtle pt-4">
-                <Button
-                  type="button"
-                  variant="secondary"
-                  onClick={closeEditModal}
-                >
-                  Hủy
-                </Button>
-                <Button type="submit" variant="primary">
-                  Lưu Thay Đổi
-                </Button>
-              </div>
-            </form>
-        </Modal>
-      )}
-
-      {/* Add New Product Modal */}
-      {isNewProductModalOpen && (
-        <Modal
-          open
-          onClose={() => setIsNewProductModalOpen(false)}
-          size="lg"
-          title={'Thêm Sản Phẩm & Bản In Mới'}
-        >
-            <form onSubmit={handleSaveNewProduct} className="space-y-5">
-              <Field label="Tên sản phẩm *" required requiredMark="" optionalLabel={null}>
-                {(control) => (
-                  <Input
-                    {...control}
-                    type="text"
-                    placeholder="VD: Khớp nối mềm Coupler 8x8mm"
-                    value={newProductForm.name}
-                    onChange={(e) => setNewProductForm({ ...newProductForm, name: e.target.value })}
-                    required
-                  />
-                )}
-              </Field>
-
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <Field label="Mã SKU (do bạn tự nhập)" optionalLabel={null}>
-                  {(control) => (
-                    <Input
-                      {...control}
-                      type="text"
-                      placeholder="Để trống nếu chưa có mã"
-                      value={newProductForm.sku}
-                      onChange={(e) => setNewProductForm({ ...newProductForm, sku: e.target.value })}
-                      className="font-mono"
-                    />
-                  )}
-                </Field>
-                <Field label="Danh mục" optionalLabel={null}>
-                  {(control) => (
-                    <Select
-                      {...control}
-                      value={newProductForm.category}
-                      onChange={(e) => setNewProductForm({ ...newProductForm, category: e.target.value })}
-                    >
-                      {CATEGORIES.filter(c => c.id !== 'all').map(c => (
-                        <option key={c.id} value={c.id}>{c.name}</option>
-                      ))}
-                    </Select>
-                  )}
-                </Field>
-              </div>
-
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <Field label="Giá Bản In (VNĐ) *" optionalLabel={null}>
-                  {(control) => (
-                    <Input
-                      {...control}
-                      type="number"
-                      min={0}
-                      aria-required="true"
-                      numeric
-                      placeholder="Bắt buộc — nhập giá bản in"
-                      value={newProductForm.pricePhysical ?? ''}
-                      onChange={(e) => setNewProductForm({ ...newProductForm, pricePhysical: parseMoneyInput(e.target.value) })}
-                    />
-                  )}
-                </Field>
-                <Field label="Giá Tệp STL (VNĐ) *" optionalLabel={null}>
-                  {(control) => (
-                    <Input
-                      {...control}
-                      type="number"
-                      min={0}
-                      aria-required="true"
-                      numeric
-                      placeholder="Bắt buộc — nhập giá tệp STL"
-                      value={newProductForm.priceDigital ?? ''}
-                      onChange={(e) => setNewProductForm({ ...newProductForm, priceDigital: parseMoneyInput(e.target.value) })}
-                    />
-                  )}
-                </Field>
-              </div>
-              <p className="text-xs text-fg-muted">
-                Giá là dữ liệu THẬT do bạn nhập. Bỏ trống ⇒ hệ thống chặn lưu và báo thiếu trường,
-                KHÔNG tự điền giá mẫu. Nhập 0 nếu sản phẩm miễn phí.
-              </p>
-
-              {/* Q2 (data-honesty): ô nhập tính năng THẬT — mỗi dòng một tính năng. */}
-              <Field
-                label="Tính năng sản phẩm (mỗi dòng một tính năng)"
-                hint="Chỉ nhập tính năng đã xác nhận. Bỏ trống ⇒ sản phẩm không có tính năng nào, hệ thống không tự thêm."
-                optionalLabel={null}
-              >
-                {(control) => (
-                  <textarea
-                    {...control}
-                    rows={3}
-                    value={newProductFeaturesText}
-                    onChange={(e) => setNewProductFeaturesText(e.target.value)}
-                    placeholder="Để trống nếu chưa xác nhận được tính năng nào"
-                    className="w-full rounded-md border border-line-control bg-surface px-3 py-2 text-sm text-fg placeholder:text-fg-subtle focus:outline-none focus:border-primary focus:ring-2 focus:ring-ring aria-invalid:border-danger"
-                  />
-                )}
-              </Field>
-
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <Field label="Độ Sẵn Sàng In" optionalLabel={null}>
-                  {(control) => (
-                    <Select
-                      {...control}
-                      value={newProductForm.productionReadiness || 'ready_to_print'}
-                      onChange={(e) => setNewProductForm({ ...newProductForm, productionReadiness: e.target.value as any })}
-                    >
-                      <option value="ready_to_print">Sẵn sàng in</option>
-                      <option value="missing_profile">Thiếu hồ sơ cắt lớp</option>
-                      <option value="cad_review_needed">Cần duyệt CAD</option>
-                    </Select>
-                  )}
-                </Field>
-                <Field
-                  label="Ảnh Sản Phẩm (URL) *"
-                  hint="Dán URL ảnh thật của sản phẩm — hệ thống không tự chèn ảnh mẫu."
-                  optionalLabel={null}
-                >
-                  {(control) => (
-                    <Input
-                      {...control}
-                      type="text"
-                      aria-required="true"
-                      placeholder="https://..."
-                      value={newProductForm.images?.[0] || ''}
-                      onChange={(e) => setNewProductForm({ ...newProductForm, images: [e.target.value] })}
-                    />
-                  )}
-                </Field>
-                <Field label="Trạng thái" hint="Mặc định Nháp; chỉ Đang bán khi đủ điều kiện." optionalLabel={null}>
-                  {(control) => (
-                    <Select
-                      {...control}
-                      value={toAdminSelectStatus(newProductForm.status)}
-                      onChange={(e) => setNewProductForm({ ...newProductForm, status: e.target.value as Product['status'] })}
-                    >
-                      {ADMIN_STATUS_OPTIONS.map((option) => (
-                        <option key={option.value} value={option.value}>{option.label}</option>
-                      ))}
-                    </Select>
-                  )}
-                </Field>
-                <Field label="Giấy phép sử dụng" hint="Bắt buộc để đăng bán." optionalLabel={null}>
-                  {(control) => (
-                    <Select
-                      {...control}
-                      value={newProductForm.licenseType || ''}
-                      onChange={(e) =>
-                        setNewProductForm({
-                          ...newProductForm,
-                          licenseType: (e.target.value || undefined) as Product['licenseType'],
-                        })
-                      }
-                    >
-                      <option value="">Chưa khai</option>
-                      <option value="Standard">Tiêu chuẩn (Standard)</option>
-                      <option value="Commercial">Thương mại (Commercial)</option>
-                      <option value="Exclusive">Độc quyền (Exclusive)</option>
-                    </Select>
-                  )}
-                </Field>
-              </div>
-
-              <div className="flex justify-end gap-2 border-t border-line-subtle pt-4">
-                <Button
-                  type="button"
-                  variant="secondary"
-                  onClick={() => setIsNewProductModalOpen(false)}
-                >
-                  Hủy
-                </Button>
-                <Button type="submit" variant="primary">
-                  Thêm Vào Danh Mục
-                </Button>
-              </div>
-            </form>
-        </Modal>
-      )}
+      {/* Add New Product Modal — luôn mount, chỉ đổi `open` (lý do ở modal sửa bên trên). */}
+      <Modal
+        open={isNewProductModalOpen}
+        onClose={() => setIsNewProductModalOpen(false)}
+        size="lg"
+        title={'Thêm Sản Phẩm & Bản In Mới'}
+      >
+        <AdminProductEditorForm
+          mode="create"
+          value={newProductForm}
+          onChange={(patch) => setNewProductForm((prev) => ({ ...prev, ...patch }))}
+          onSubmit={handleSaveNewProduct}
+          onCancel={() => setIsNewProductModalOpen(false)}
+          submitLabel="Thêm Vào Danh Mục"
+          featuresText={newProductFeaturesText}
+          onFeaturesTextChange={setNewProductFeaturesText}
+        />
+      </Modal>
     </div>
   );
 };

@@ -21,6 +21,9 @@ export const PricingHeader: React.FC<PricingHeaderProps> = (props) => {
                 nhân công xử lý tệp/vật liệu đỡ, đóng gói và biên lợi nhuận.
               </InfoTip>
             </h2>
+            <p className="mt-1.5 text-sm text-fg-muted">
+              Công thức dùng để định phí nội bộ; không phải giá chốt cho khách.
+            </p>
           </div>
 
           <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -222,7 +225,7 @@ export const PricingHeader: React.FC<PricingHeaderProps> = (props) => {
             }`}
           >
             <Icon name="receipt_long" size={16} />
-            6. Dự Toán BOM Kỹ Thuật & Báo Giá Xưởng
+            6. Dự Toán BOM Nội Bộ
           </button>
         </div>
       </div>

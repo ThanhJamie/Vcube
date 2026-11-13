@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { Order } from '@/types';
+import { PRINTING_STAGE_INDEX } from '@/lib/printFileReadiness';
 import {
   canAdvanceTo,
   canRollback,
@@ -18,6 +19,18 @@ export type ProductionStageKey =
   | 'qc_inspection'
   | 'packaging'
   | 'delivering';
+
+/** Nấc Kanban → `orders.status` (enum THẬT của cột — xem `20260901_baseline_schema.sql`). */
+export const STATUS_BY_STAGE: Record<ProductionStageKey, Order['status']> = {
+  pending_payment: 'pending_payment',
+  cad_prep: 'processing',
+  slicing: 'processing',
+  printing: 'printing',
+  post_processing: 'post_processing',
+  qc_inspection: 'packaging',
+  packaging: 'packaging',
+  delivering: 'shipping',
+};
 
 export interface ProductionStageInfo {
   index: number;
@@ -251,6 +264,12 @@ export interface ProductionJob {
   layerProgress: number | null;
   /** `orders` chưa có cột ưu tiên ⇒ luôn `'normal'`; huy hiệu "Hỏa tốc" không tự bật. */
   priority: 'low' | 'normal' | 'high' | 'urgent';
+  /**
+   * V1 — cổng tệp in: `true` chỉ khi MÁY CHỦ xác minh đủ tệp cho mọi dòng cần in.
+   * Hiện chưa có dịch vụ Storage nên luôn `false` (fail-closed), kèm lý do hiển thị.
+   */
+  printFilesReady: boolean;
+  printFileBlockReason: string | null;
   /** CHỈ TRONG PHIÊN (chưa có cột DB) — không ghi localStorage. */
   operatorNotes: string;
   /** CHỈ TRONG PHIÊN (chưa có cột DB). */
@@ -315,7 +334,10 @@ export interface ProductionStageMove {
  * phương thức thanh toán: COD được bắt đầu, VietQR phải `paid`).
  */
 export function stageMoveOf(
-  job: Pick<ProductionJob, 'stageIndex' | 'orderStatus' | 'paymentStatus' | 'isPaid'>,
+  job: Pick<
+    ProductionJob,
+    'stageIndex' | 'orderStatus' | 'paymentStatus' | 'isPaid' | 'printFilesReady' | 'printFileBlockReason'
+  >,
   target: number
 ): ProductionStageMove {
   if (target === job.stageIndex) return { ok: false, reason: 'Đơn đang ở nấc này' };
@@ -333,6 +355,13 @@ export function stageMoveOf(
             ? 'Thanh toán đã huỷ'
             : 'Chưa rõ thanh toán';
       return { ok: false, reason };
+    }
+    // V1 — cùng cổng tệp in với lab: vào nấc in (>= 3) khi chưa xác minh tệp ⇒ chặn.
+    if (job.stageIndex < PRINTING_STAGE_INDEX && target >= PRINTING_STAGE_INDEX && !job.printFilesReady) {
+      return {
+        ok: false,
+        reason: job.printFileBlockReason ?? 'Chưa xác minh được tệp in cho mọi dòng cần in',
+      };
     }
     return { ok: true, reason: '' };
   }

@@ -297,7 +297,7 @@ ${contactLine ? `\nLiên hệ VCUBE: ${contactLine}` : ''}
 ================================================`;
 
     navigator.clipboard.writeText(text);
-    onShowToast('Đã sao chép bảng báo giá chi tiết! Bạn có thể dán trực tiếp gửi Zalo/Email cho khách.');
+    onShowToast('Đã sao chép dự toán nội bộ (số liệu tham khảo, không phải báo giá chốt cho khách).');
   };
 
   const hasOutOfStockAccessories = detailedSelectedAccessories.some(a => a.isOutOfStock);
@@ -311,11 +311,14 @@ ${contactLine ? `\nLiên hệ VCUBE: ${contactLine}` : ''}
             <div className="flex items-center gap-2">
               <Icon name="receipt_long" size={24} className="text-primary" />
               <h2 className="text-lg font-bold tracking-tight text-fg">
-                Trình Dự Toán BOM Kỹ Thuật & Báo Giá Nhanh Xưởng
+                Dự Toán BOM Nội Bộ
               </h2>
             </div>
             <p className="mt-1 text-sm text-fg-muted">
               Dành riêng cho Quản lý & Kỹ thuật viên: Bóc tách cấu trúc giá thành 8 tầng chi phí, tích hợp tự động phụ kiện (móc khóa, ốc cấy, bao bì) và kiểm tra tồn kho kho xưởng tức thì.
+            </p>
+            <p className="mt-1 text-sm font-medium text-fg-muted">
+              Số liệu tham khảo — giá chốt theo báo giá từng job của xưởng.
             </p>
           </div>
 
@@ -325,7 +328,7 @@ ${contactLine ? `\nLiên hệ VCUBE: ${contactLine}` : ''}
             leadingIcon={<Icon name="content_copy" size={16} />}
             onClick={handleCopyFormalQuote}
           >
-            Sao Chép Báo Giá Gửi Khách (Zalo/Email)
+            Sao chép dự toán nội bộ
           </Button>
         </div>
       </div>

@@ -4,6 +4,8 @@
  * Vai trò:
  * - Đọc đơn + `order_items` + `payment_transactions` + `order_files` từ DB (`OrderService.getOrderDetail`).
  * - Hiển thị: items, snapshot tiền §3b (trước/sau khi chốt), giao dịch thanh toán, file số, timeline trạng thái.
+ * - Khối **"Điều kiện sản xuất"**: 3 điều kiện (thanh toán / tệp in / phân xưởng) + 1 câu "việc tiếp theo".
+ *   CHỈ ĐỌC — không có nút ghi DB; dùng đúng luật dùng chung `productionRules` + `printFileReadiness`.
  * - Nút **"Xác nhận đã nhận tiền"** → `OrderService.confirmManualPayment` (thủ công; không gateway).
  *
  * LUẬT TRUNG THỰC: trường `null` = CHƯA CHỐT/CHƯA CẤU HÌNH ⇒ render `—`/nhãn "chưa cấu hình".
@@ -18,7 +20,20 @@ import type { OrderDetailResult } from '@/types/orderRecords';
 import { OrderService } from '../../../../backend/services/orderService';
 import { useAuth } from '@frontend/context/AuthContext';
 import { Badge, Button, Field, Icon, Input, Money, Select, Skeleton } from '@frontend/ui';
+import type { BadgeVariant } from '@frontend/ui';
 import { EMPTY_VALUE, formatCurrency, formatDateTime } from '../../../lib/format';
+import {
+  canStartProduction,
+  isCodPayment,
+  isPaidPayment,
+  isTerminalOrderStatus,
+} from '@frontend/lib/productionRules';
+import {
+  evaluatePrintFileGate,
+  formatPrintFileGateReason,
+  printFileGateAppliesTo,
+} from '@/lib/printFileReadiness';
+import { RefundOrderDialog } from './RefundOrderDialog';
 
 interface AdminOrderDetailPanelProps {
   orderId: string;
@@ -39,6 +54,29 @@ const dateOrDash = (v: string | null | undefined): string => {
   return formatted === EMPTY_VALUE ? v : formatted;
 };
 
+/** Chuỗi thiếu ⇒ "Chưa có" (khối điều kiện đọc như câu, không dùng `—` trần). */
+const textOrMissing = (v: string | null | undefined): string => {
+  const value = (v ?? '').trim();
+  return value.length > 0 ? value : 'Chưa có';
+};
+
+/** Một ô điều kiện: nhãn + badge trạng thái + giải thích (chỉ đọc). */
+const ConditionCard: React.FC<{
+  icon: string;
+  title: string;
+  badge: React.ReactNode;
+  children: React.ReactNode;
+}> = ({ icon, title, badge, children }) => (
+  <div className="min-w-0 space-y-1.5 rounded-md border border-line-subtle bg-surface-muted p-3">
+    <p className="flex items-center gap-1.5 text-xs font-semibold text-fg-muted">
+      <Icon name={icon} size={14} className="shrink-0" aria-hidden="true" />
+      <span>{title}</span>
+    </p>
+    <div className="flex flex-wrap items-center gap-1.5">{badge}</div>
+    <div className="space-y-0.5 text-xs leading-relaxed text-fg-muted">{children}</div>
+  </div>
+);
+
 export const AdminOrderDetailPanel: React.FC<AdminOrderDetailPanelProps> = ({
   orderId,
   onShowToast,
@@ -55,6 +93,10 @@ export const AdminOrderDetailPanel: React.FC<AdminOrderDetailPanelProps> = ({
   const [note, setNote] = useState('');
   const [resultNote, setResultNote] = useState<string | null>(null);
   const [resultMissing, setResultMissing] = useState<string[]>([]);
+  const [refundOpen, setRefundOpen] = useState(false);
+  const [refundReason, setRefundReason] = useState('');
+  const [refundError, setRefundError] = useState<string | null>(null);
+  const [refunding, setRefunding] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -113,6 +155,46 @@ export const AdminOrderDetailPanel: React.FC<AdminOrderDetailPanelProps> = ({
     }
   };
 
+  const handleOpenRefund = () => {
+    setRefundReason('');
+    setRefundError(null);
+    setRefundOpen(true);
+  };
+
+  const handleRefund = async () => {
+    if (!detail) return;
+    const reason = refundReason.trim();
+    if (!reason) {
+      setRefundError('Cần ghi lý do hoàn tiền.');
+      return;
+    }
+
+    setRefunding(true);
+    setRefundError(null);
+    try {
+      // RPC chỉ có nghĩa hoàn toàn bộ: bỏ trống số tiền ⇒ server lấy tổng đơn trong DB.
+      const res = await OrderService.refundOrder(orderId, undefined, reason);
+      if (!res.success) {
+        setRefundError(res.error || 'Hoàn tiền thất bại — DB không trả kết quả.');
+        onShowToast?.('Hoàn tiền thất bại — xem chi tiết trong hộp thoại.');
+        return;
+      }
+      setRefundOpen(false);
+      setResultNote(
+        `Đã hoàn toàn bộ ${formatCurrency(res.amount ?? detail.order.payment?.total ?? 0)} — thu hồi quyền tải ${res.revokedFiles ?? 0} tệp số.`
+      );
+      onShowToast?.(
+        `Đã hoàn tiền đơn ${detail.order.orderNumber} — đã thu hồi ${res.revokedFiles ?? 0} tệp số.`
+      );
+      await load();
+    } catch (err: any) {
+      setRefundError(err?.message || 'Hoàn tiền thất bại — lỗi không xác định.');
+      onShowToast?.('Hoàn tiền thất bại — xem chi tiết trong hộp thoại.');
+    } finally {
+      setRefunding(false);
+    }
+  };
+
   if (loading && !detail) {
     return (
       <div className="space-y-3" role="status" aria-label="Đang tải chi tiết đơn">
@@ -139,7 +221,11 @@ export const AdminOrderDetailPanel: React.FC<AdminOrderDetailPanelProps> = ({
   }
 
   const { order } = detail;
-  const isPaid = order.payment?.isPaid === true || order.payment?.status === 'paid';
+  const paymentStatus = order.payment?.status ?? null;
+  const refunded = paymentStatus === 'refunded';
+  // RPC refund chỉ đổi `orders.payment_status` + jsonb `payment.status`; cờ `isPaid` cũ có thể
+  // còn true. UI phải ưu tiên `refunded` để không hiển thị "đã thanh toán"/cho hoàn lần 2.
+  const isPaid = !refunded && (order.payment?.isPaid === true || paymentStatus === 'paid');
   const money = order.money;
   const hasSnapshot =
     money != null &&
@@ -148,7 +234,134 @@ export const AdminOrderDetailPanel: React.FC<AdminOrderDetailPanelProps> = ({
       money.workshopPayoutAmount !== null ||
       money.designerPayoutAmount !== null);
   const missing: string[] = [];
-  if (!isPaid) missing.push('Đơn CHƯA được xác nhận thanh toán.');
+  if (refunded) missing.push('Đơn đã hoàn tiền — dừng sản xuất, không thu thêm.');
+  else if (!isPaid) missing.push('Đơn CHƯA được xác nhận thanh toán.');
+
+  /**
+   * ĐIỀU KIỆN SẢN XUẤT — đọc từ đơn đã lưu, dùng đúng luật dùng chung:
+   * thanh toán (`productionRules`), tệp in (`printFileReadiness`, fail-closed), phân xưởng (cột đơn).
+   */
+  const stage = order.statusStageIndex;
+  const gateApplies = printFileGateAppliesTo(stage);
+  /** `statusStageIndex >= 3` ⇒ đã qua bước vào sản xuất (xem `PRINTING_STAGE_INDEX`). */
+  const inProduction = !gateApplies;
+  const fileGate = evaluatePrintFileGate(order.items);
+  const gateReason = formatPrintFileGateReason(fileGate);
+
+  const paid = !refunded && isPaidPayment(order);
+  const cod = !refunded && isCodPayment(order);
+  // Chỉ 5 nhãn, không đoán: đã trả / đã hoàn / COD / chưa trả / chưa rõ.
+  const paymentBlocked =
+    paymentStatus === 'awaiting_payment' ||
+    paymentStatus === 'unpaid' ||
+    paymentStatus === 'cancelled';
+  const paymentLabel = refunded
+    ? 'Đã hoàn tiền'
+    : paid
+    ? 'Đã trả'
+    : cod
+    ? 'COD'
+    : paymentBlocked
+    ? 'Chưa trả'
+    : 'Chưa rõ';
+  const paymentTone: BadgeVariant = refunded
+    ? 'danger'
+    : paid
+    ? 'success'
+    : cod
+    ? 'info'
+    : paymentBlocked
+    ? 'warning'
+    : 'neutral';
+  const canProduce = !refunded && canStartProduction(order);
+  const terminal = isTerminalOrderStatus(order.status);
+  const hasWorkshop = Boolean(order.assignedWorkshopId);
+
+  const nextStep: { label: string; tone: BadgeVariant; hint?: string } = (() => {
+    if (refunded) {
+      return {
+        label: 'Đơn đã hoàn tiền — dừng sản xuất',
+        tone: 'danger',
+        hint: 'Quyền tải tệp số đã bị thu hồi. Không mở sản xuất/giao thêm cho đơn này.',
+      };
+    }
+    if (terminal) {
+      return {
+        label: 'Đơn đã kết thúc',
+        tone: 'neutral',
+        hint: `Trạng thái “${order.status}” — không còn bước sản xuất nào cần mở.`,
+      };
+    }
+    if (!canProduce) {
+      return {
+        label: 'Chờ xác nhận thanh toán/cọc',
+        tone: 'warning',
+        hint: 'Chưa ghi nhận đủ tiền (VietQR/chuyển khoản) nên chưa mở bước sản xuất.',
+      };
+    }
+    if (order.items.length === 0) {
+      return {
+        label: 'Đơn chưa có dòng hàng',
+        tone: 'warning',
+        hint: 'Không có dòng nào để chấm tệp in hay phân xưởng — kiểm lại dữ liệu đơn.',
+      };
+    }
+    if (!fileGate.applicable) {
+      return {
+        label: 'Không có việc in (đơn tệp số)',
+        tone: 'info',
+        hint: 'Mọi dòng là tệp số nên không vào hàng đợi in.',
+      };
+    }
+    if (gateApplies && !fileGate.ready) {
+      return {
+        label: 'Nhận việc để kiểm hồ sơ; chưa bắt đầu in',
+        tone: 'warning',
+        hint: gateReason ?? undefined,
+      };
+    }
+    if (!inProduction && !hasWorkshop) {
+      return {
+        label: 'Cần phân xưởng',
+        tone: 'warning',
+        hint: 'Đã đủ tiền và tệp in nhưng đơn chưa gán xưởng (assigned_workshop_id trống).',
+      };
+    }
+    if (inProduction) {
+      return {
+        label: 'Đơn đã vào sản xuất — theo dõi ở phiếu việc',
+        tone: 'info',
+        hint: `Đã qua nấc vào sản xuất (nấc ${(stage ?? 0) + 1}/8).`,
+      };
+    }
+    return { label: 'Có thể bắt đầu sản xuất theo quy trình', tone: 'success' };
+  })();
+
+  const fileBadgeLabel = !fileGate.applicable
+    ? order.items.length === 0
+      ? 'Chưa có dòng hàng'
+      : 'Không áp dụng'
+    : fileGate.ready
+    ? 'Đủ tệp in'
+    : gateApplies
+    ? 'Chưa xác minh'
+    : 'Đã qua bước vào sản xuất';
+  const fileBadgeTone: BadgeVariant = !fileGate.applicable
+    ? 'neutral'
+    : fileGate.ready
+    ? 'success'
+    : gateApplies
+    ? 'warning'
+    : 'neutral';
+  /** Câu "việc tiếp theo" xuống dòng được ở 390 — không dùng Badge (`whitespace-nowrap`). */
+  const nextStepToneClass: Record<BadgeVariant, string> = {
+    success: 'text-positive',
+    warning: 'text-warning',
+    info: 'text-info',
+    neutral: 'text-fg-muted',
+    danger: 'text-danger',
+    technical: 'text-primary',
+  };
 
   return (
     <div className="space-y-5 text-xs">
@@ -156,8 +369,8 @@ export const AdminOrderDetailPanel: React.FC<AdminOrderDetailPanelProps> = ({
       <div className="rounded-lg border border-line bg-surface-muted p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge variant={isPaid ? 'success' : 'warning'} dot>
-              {isPaid ? 'ĐÃ THANH TOÁN' : 'CHỜ THANH TOÁN'}
+            <Badge variant={refunded ? 'danger' : isPaid ? 'success' : 'warning'} dot>
+              {refunded ? 'ĐÃ HOÀN TIỀN' : isPaid ? 'ĐÃ THANH TOÁN' : 'CHỜ THANH TOÁN'}
             </Badge>
             <Badge variant="neutral">{order.status}</Badge>
             <span className="text-xs text-fg-muted">
@@ -168,7 +381,12 @@ export const AdminOrderDetailPanel: React.FC<AdminOrderDetailPanelProps> = ({
             <Button variant="secondary" size="sm" onClick={() => void load()} loading={loading} loadingLabel="Đang tải…">
               Làm mới
             </Button>
-            {!isPaid && !confirming && (
+            {paymentStatus === 'paid' && (
+              <Button variant="danger" size="sm" onClick={handleOpenRefund} leadingIcon={<Icon name="payments" size={14} />}>
+                Hoàn tiền
+              </Button>
+            )}
+            {!isPaid && !refunded && !confirming && (
               <Button variant="primary" size="sm" onClick={() => setConfirming(true)} leadingIcon={<Icon name="payments" size={14} />}>
                 Xác nhận đã nhận tiền
               </Button>
@@ -207,7 +425,6 @@ export const AdminOrderDetailPanel: React.FC<AdminOrderDetailPanelProps> = ({
                   <Select {...control} value={method} onChange={(e) => setMethod(e.target.value)}>
                     <option value="vietqr_manual">VietQR / chuyển khoản (thủ công)</option>
                     <option value="bank_transfer">Chuyển khoản ngân hàng</option>
-                    <option value="cod">COD — thu khi giao</option>
                   </Select>
                 )}
               </Field>
@@ -222,6 +439,9 @@ export const AdminOrderDetailPanel: React.FC<AdminOrderDetailPanelProps> = ({
                 )}
               </Field>
             </div>
+            {method === 'cod' && (
+              <p className="text-xs text-warning">COD chưa bật — chờ chốt chính sách.</p>
+            )}
             <p className="text-xs leading-relaxed text-fg-muted">
               Thao tác này ghi <strong>order_items</strong>, <strong>payment_transactions</strong> (status=paid),
               <strong> order_files</strong> cho file số có thật, rồi cập nhật snapshot tiền trên <strong>orders</strong>.
@@ -259,6 +479,110 @@ export const AdminOrderDetailPanel: React.FC<AdminOrderDetailPanelProps> = ({
               ))}
             </ul>
           </div>
+        )}
+      </div>
+
+      {/* Điều kiện sản xuất — 3 điều kiện + 1 câu "việc tiếp theo". CHỈ ĐỌC, không ghi DB. */}
+      <div className="rounded-lg border border-line bg-surface p-4 space-y-3" aria-label="Điều kiện sản xuất">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="font-semibold uppercase tracking-wider text-fg-muted">Điều kiện sản xuất</span>
+          <span className="text-xs text-fg-subtle">Chỉ đọc từ đơn đã lưu</span>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <ConditionCard
+            icon="payments"
+            title="Thanh toán"
+            badge={<Badge variant={paymentTone} size="sm" dot>{paymentLabel}</Badge>}
+          >
+            <p>
+              Phương thức: <span className="font-mono text-fg">{textOrMissing(order.payment?.method)}</span>
+            </p>
+            <p>
+              DB ghi nhận: <span className="font-mono text-fg">{textOrMissing(paymentStatus)}</span>
+            </p>
+            {refunded && <p className="text-danger">Đã hoàn tiền — quyền tải tệp số đã bị thu hồi.</p>}
+            {paid && (
+              <p>
+                Xác nhận lúc: <span className="font-mono text-fg">{dateOrDash(order.payment?.paidDate)}</span>
+              </p>
+            )}
+          </ConditionCard>
+
+          <ConditionCard
+            icon="upload_file"
+            title="Tệp in"
+            badge={<Badge variant={fileBadgeTone} size="sm" dot>{fileBadgeLabel}</Badge>}
+          >
+            {!fileGate.applicable ? (
+              <p>
+                {order.items.length === 0
+                  ? 'Đơn chưa lưu dòng hàng nào nên không có tệp in để kiểm.'
+                  : 'Đơn chỉ có tệp số — không có việc in.'}
+              </p>
+            ) : (
+              <>
+                {fileGate.ready ? (
+                  <p>{fileGate.items.length} dòng cần in · tất cả đã được máy chủ xác minh</p>
+                ) : gateApplies ? (
+                  <p>
+                    {fileGate.items.length} dòng cần in · {fileGate.blocked.length}/{fileGate.items.length} dòng chưa sẵn sàng
+                  </p>
+                ) : (
+                  <p>{fileGate.items.length} dòng cần in · chưa có kết quả xác minh máy chủ</p>
+                )}
+                {!fileGate.ready &&
+                  (gateApplies ? (
+                    <p className="text-warning">{gateReason}</p>
+                  ) : (
+                    <p>
+                      Đã qua bước vào sản xuất (nấc {(stage ?? 0) + 1}/8) nên cổng tệp in không chặn lại.
+                    </p>
+                  ))}
+              </>
+            )}
+          </ConditionCard>
+
+          <ConditionCard
+            icon="factory"
+            title="Phân xưởng"
+            badge={
+              <Badge variant={hasWorkshop ? 'success' : 'warning'} size="sm" dot>
+                {hasWorkshop ? 'Đã gán' : 'Chưa điều phối'}
+              </Badge>
+            }
+          >
+            {hasWorkshop ? (
+              <p className="break-all font-mono text-fg">{order.assignedWorkshopId}</p>
+            ) : (
+              <>
+                <p>
+                  <span className="font-mono">assigned_workshop_id</span> trên đơn: Chưa có.
+                </p>
+                <p>
+                  {inProduction
+                    ? 'Đơn đã ở nấc sản xuất nhưng đơn không lưu xưởng — kiểm lại dữ liệu điều phối.'
+                    : 'Chưa điều phối xưởng cho đơn này.'}
+                </p>
+              </>
+            )}
+          </ConditionCard>
+        </div>
+
+        <div className="rounded-md border border-line-subtle bg-surface-muted px-3 py-2">
+          <p className="flex flex-wrap items-center gap-1.5 text-xs">
+            <Icon name="fact_check" size={14} className="shrink-0 text-fg-muted" aria-hidden="true" />
+            <span className="text-fg-muted">Việc tiếp theo:</span>
+            <strong className={`font-semibold ${nextStepToneClass[nextStep.tone]}`}>{nextStep.label}</strong>
+          </p>
+          {nextStep.hint && <p className="mt-1 text-xs leading-relaxed text-fg-subtle">{nextStep.hint}</p>}
+        </div>
+
+        {fileGate.applicable && !fileGate.ready && gateApplies && (
+          <p className="text-xs leading-relaxed text-fg-subtle">
+            Cổng tệp in là <strong>fail-closed</strong>: panel này không giữ kết quả xác minh phía máy chủ, nên dòng
+            cần in chỉ được coi là “đủ” khi máy chủ đã xác minh quyền tải — không suy từ tên/đường dẫn tệp.
+          </p>
         )}
       </div>
 
@@ -411,6 +735,21 @@ export const AdminOrderDetailPanel: React.FC<AdminOrderDetailPanelProps> = ({
           ))}
         </div>
       )}
+
+      <RefundOrderDialog
+        open={refundOpen}
+        orderNumber={order.orderNumber}
+        total={order.payment?.total}
+        reason={refundReason}
+        error={refundError}
+        submitting={refunding}
+        onReasonChange={(value) => {
+          setRefundReason(value);
+          setRefundError(null);
+        }}
+        onClose={() => setRefundOpen(false)}
+        onSubmit={() => void handleRefund()}
+      />
     </div>
   );
 };

@@ -515,15 +515,14 @@ export const Group3CustomersPanel: React.FC<Group3CustomersPanelProps> = ({
             Thỏa Thuận NDA
           </button>
           <button
-            onClick={() => setActiveTab('rfq')}
-            className={`flex items-center gap-1.5 rounded-sm px-3 py-1.5 text-sm font-medium transition-colors cursor-pointer ${
-              activeTab === 'rfq'
-                ? 'bg-surface text-fg font-semibold shadow-e1'
-                : 'text-fg-muted hover:text-fg'
-            }`}
+            type="button"
+            disabled
+            aria-disabled="true"
+            title="Chưa có nguồn dữ liệu RFQ"
+            className="flex items-center gap-1.5 rounded-sm px-3 py-1.5 text-sm font-medium cursor-not-allowed text-fg-subtle opacity-60"
           >
             <Icon name="request_quote" size={18} />
-            Báo Giá Lô Lớn (RFQ)
+            Báo Giá Lô Lớn (chưa có nguồn)
           </button>
           <button
             onClick={() => setActiveTab('kyc')}
@@ -577,7 +576,7 @@ export const Group3CustomersPanel: React.FC<Group3CustomersPanelProps> = ({
           <div className="text-xs font-semibold uppercase tracking-wider text-fg-muted">NDA Chờ Duyệt</div>
           <div className="text-2xl font-bold tabular-nums text-fg mt-1">—</div>
           <div className="text-xs text-warning font-medium mt-0.5">
-            Bảng chỉ có nda_signed (không có trạng thái chờ duyệt)
+            Chưa có nguồn duyệt NDA
           </div>
         </div>
 
@@ -590,7 +589,7 @@ export const Group3CustomersPanel: React.FC<Group3CustomersPanelProps> = ({
         </div>
 
         <div className="bg-surface p-4 rounded-lg border border-line-subtle">
-          <div className="text-xs font-semibold uppercase tracking-wider text-fg-muted">Doanh Thu Khách</div>
+          <div className="text-xs font-semibold uppercase tracking-wider text-fg-muted">Tổng chi tiêu ghi nhận</div>
           <div className="text-lg font-bold tabular-nums text-fg mt-1 truncate">
             {totalSpendVnd === null ? '—' : formatVnd(totalSpendVnd)}
           </div>
@@ -598,6 +597,9 @@ export const Group3CustomersPanel: React.FC<Group3CustomersPanelProps> = ({
             {totalSpendVnd === null
               ? 'Không ghép được hồ sơ người dùng'
               : 'user_profiles.total_spent'}
+          </div>
+          <div className="text-xs text-fg-subtle mt-0.5">
+            Chưa đối soát với giao dịch/refund.
           </div>
         </div>
       </div>

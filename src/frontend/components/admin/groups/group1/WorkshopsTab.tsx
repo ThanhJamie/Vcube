@@ -31,17 +31,22 @@ export const WorkshopsTab: React.FC<WorkshopsTabProps> = (props) => {
               {/* Status Filter */}
               <div className="inline-flex flex-wrap items-center gap-1 bg-surface-muted border border-line p-1 rounded-md text-sm">
                 <span className="text-fg-subtle px-1 text-xs uppercase tracking-wider">Trạng thái:</span>
-                {(['all', 'Verified', 'Pending', 'Suspended'] as const).map((s) => (
+                {([
+                  { value: 'all', label: 'Tất cả trạng thái' },
+                  { value: 'Verified', label: 'Đã duyệt' },
+                  { value: 'Pending', label: 'Chờ duyệt' },
+                  { value: 'Suspended', label: 'Đình chỉ' },
+                ] as const).map((s) => (
                   <button
-                    key={s}
-                    onClick={() => setFilterStatus(s)}
+                    key={s.value}
+                    onClick={() => setFilterStatus(s.value)}
                     className={`px-3 py-1.5 rounded-sm transition-colors cursor-pointer ${
-                      filters.status === s
+                      filters.status === s.value
                         ? 'bg-surface text-fg font-semibold shadow-e1'
                         : 'text-fg-muted hover:text-fg'
                     }`}
                   >
-                    {s === 'all' ? ('Tất cả') : s}
+                    {s.label}
                   </button>
                 ))}
               </div>
@@ -189,6 +194,7 @@ export const WorkshopsTab: React.FC<WorkshopsTabProps> = (props) => {
                       <div>
                         <div className="text-xs text-fg-subtle font-semibold uppercase">Rảnh</div>
                         <div className="text-base font-bold tabular-nums text-fg">—</div>
+                        <div className="text-xs text-fg-subtle">Chưa có dữ liệu trạng thái máy</div>
                       </div>
                       <div>
                         <div className="text-xs text-fg-subtle font-semibold uppercase">Đang In</div>

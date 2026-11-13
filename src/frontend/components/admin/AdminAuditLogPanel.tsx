@@ -65,9 +65,34 @@ function prettyJson(value: unknown): string {
   }
 }
 
+const SENSITIVE_KEY = /token|secret|password|authorization|api[-_]?key|bank|account[-_]?number|tax[-_]?id/i;
+const REDACTED = '••• đã ẩn';
+
+/** Ẩn giá trị của key nhạy cảm (1 cấp lồng). Trả object mới + số field đã ẩn. */
+export function redactAudit(values: unknown): { value: unknown; hidden: number } {
+  if (!values || typeof values !== 'object' || Array.isArray(values)) return { value: values, hidden: 0 };
+  let hidden = 0;
+  // shortcut: không đệ quy vào mảng; nâng khi setting có dạng mảng object chứa bank/token.
+  const walk = (obj: Record<string, unknown>, depth: number): Record<string, unknown> => {
+    const out: Record<string, unknown> = {};
+    for (const [key, val] of Object.entries(obj)) {
+      if (SENSITIVE_KEY.test(key) && val !== null && val !== undefined && val !== '') {
+        hidden += 1;
+        out[key] = REDACTED;
+      } else if (depth > 0 && val && typeof val === 'object' && !Array.isArray(val)) {
+        out[key] = walk(val as Record<string, unknown>, depth - 1);
+      } else {
+        out[key] = val;
+      }
+    }
+    return out;
+  };
+  return { value: walk(values as Record<string, unknown>, 1), hidden };
+}
+
 /** Tóm tắt 1 dòng cho cột bảng (không xuống dòng, cắt ngắn). */
 function summarizeJson(value: unknown): string {
-  const text = prettyJson(value).replace(/\s+/g, ' ').trim();
+  const text = prettyJson(redactAudit(value).value).replace(/\s+/g, ' ').trim();
   if (!text) return EMPTY_VALUE;
   if (text.length <= 44) return text;
   return `${text.slice(0, 44)}…`;
@@ -188,6 +213,16 @@ export const AdminAuditLogPanel: React.FC = () => {
     />
   );
 
+  const selectedRedacted = selectedEntry
+    ? {
+        old: redactAudit(selectedEntry.oldValue),
+        next: redactAudit(selectedEntry.newValue),
+      }
+    : null;
+  const hiddenCount = selectedRedacted
+    ? selectedRedacted.old.hidden + selectedRedacted.next.hidden
+    : 0;
+
   return (
     <div className="space-y-6">
       {/* Console admin đã có 1 `h1` sr-only theo mục đang mở ⇒ panel nhúng dùng `h2`. */}
@@ -273,8 +308,13 @@ export const AdminAuditLogPanel: React.FC = () => {
         description={selectedEntry ? selectedEntry.settingKey || undefined : undefined}
         size="lg"
       >
-        {selectedEntry ? (
+        {selectedEntry && selectedRedacted ? (
           <div className="flex min-w-0 flex-col gap-4">
+            {hiddenCount > 0 ? (
+              <p className="text-xs text-fg-muted">
+                {`Đã ẩn ${formatNumber(hiddenCount)} trường nhạy cảm.`}
+              </p>
+            ) : null}
             <dl className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
               <div className="flex flex-col gap-0.5">
                 <dt className="text-xs text-fg-subtle">Thời gian</dt>
@@ -302,8 +342,8 @@ export const AdminAuditLogPanel: React.FC = () => {
             </dl>
 
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-              <JsonBlock label="Giá trị cũ" value={selectedEntry.oldValue} />
-              <JsonBlock label="Giá trị mới" value={selectedEntry.newValue} />
+              <JsonBlock label="Giá trị cũ" value={selectedRedacted.old.value} />
+              <JsonBlock label="Giá trị mới" value={selectedRedacted.next.value} />
             </div>
 
             <p className="break-all font-mono text-xs text-fg-subtle">

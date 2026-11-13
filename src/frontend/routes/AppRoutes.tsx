@@ -423,6 +423,9 @@ export function AppRoutes({
               >
                 <AdminDashboardView
                   products={products}
+                  productsLoading={productsLoading}
+                  productsError={productsError}
+                  loadProducts={loadProducts}
                   orders={orders}
                   siteContent={siteContent}
                   materials={materials}
@@ -454,6 +457,9 @@ export function AppRoutes({
               >
                 <AdminDashboardView
                   products={products}
+                  productsLoading={productsLoading}
+                  productsError={productsError}
+                  loadProducts={loadProducts}
                   orders={orders}
                   siteContent={siteContent}
                   materials={materials}

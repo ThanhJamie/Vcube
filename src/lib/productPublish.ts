@@ -52,6 +52,19 @@ export function productSellableChannels(
   };
 }
 
+/**
+ * A-3 — kênh bán TỆP SỐ chỉ được MỞ khi sản phẩm có tệp THẬT trong `digital_assets`.
+ *
+ * Hàm THUẦN chỉ đọc GIÁ (`priceDigital > 0`): KHÔNG biết/không đoán sản phẩm đã có tệp hay
+ * chưa — việc đếm `digital_assets` là của nơi gọi (admin UI dùng `countDigitalAssets()`).
+ * Nhờ vậy chỉ bán bản in (`priceDigital` = 0/rỗng/không phải số) KHÔNG bị chặn.
+ */
+export function digitalChannelRequiresAsset(
+  product: Pick<Product, 'priceDigital'>
+): boolean {
+  return productSellableChannels({ pricePhysical: 0, priceDigital: product.priceDigital }).digital;
+}
+
 export function isKnownProductLicense(raw: unknown): boolean {
   return typeof raw === 'string' && (PRODUCT_LICENSE_TYPES as readonly string[]).includes(raw.trim());
 }
