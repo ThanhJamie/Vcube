@@ -197,13 +197,13 @@ VCUBE enforces multi-tenant security across its two storage buckets:
      AND (storage.foldername(name))[2] = (select auth.uid())::text
      ```
      `_update`/`_delete` còn guard `not public.fn_asset_sold(name)` (#16): object đã có dòng trong `order_files` là tệp đã bán ⇒ chủ file không sửa/xoá được nữa; `select`/`insert` không có guard này.
-  3. `vcube_cad_files_order_files_read`: Authenticated buyers can download files associated with their orders:
+  3. `vcube_cad_files_order_files_read`: Authenticated buyers can download files associated with their orders (P0-3 in #14 removed lab: chỉ owner hoặc `is_admin()`):
      ```sql
      EXISTS (
        SELECT 1 FROM public.order_files of
        JOIN public.orders o ON o.id = of.order_id
        WHERE of.storage_path = storage.objects.name
-         AND (o.user_id::text = (select auth.uid())::text OR public.is_admin_or_lab())
+         AND (o.user_id::text = (select auth.uid())::text OR public.is_admin())
      )
      ```
   4. `vcube_cad_files_buyer_read`: Backwards-compatible heuristic verifying if the file name is referenced in `orders.items` JSON.
@@ -307,12 +307,14 @@ These 2 policies are created **only if** `public.pricing_config` exists as a tab
 |---|:---:|---|---|
 | `vcube_warranty_claims_customer_read` | `SELECT` | `authenticated` | `USING (user_id::text = (select auth.uid())::text)` |
 | `vcube_warranty_claims_customer_insert` | `INSERT` | `authenticated` | `WITH CHECK (user_id::text = (select auth.uid())::text)` |
-| `vcube_warranty_claims_staff_read` | `SELECT` | `authenticated` | `USING (public.is_admin_or_lab())` |
-| `vcube_warranty_claims_staff_update` | `UPDATE` | `authenticated` | `USING (public.is_admin_or_lab()) WITH CHECK (public.is_admin_or_lab())` |
-| `vcube_order_files_buyer_read` | `SELECT` | `authenticated` | `USING (public.is_admin_or_lab() OR EXISTS (select 1 from public.orders o where o.id = order_files.order_id and o.user_id::text = (select auth.uid())::text))` |
-| `vcube_order_files_staff_insert` | `INSERT` | `authenticated` | `WITH CHECK (public.is_admin_or_lab())` |
-| `vcube_order_files_staff_update` | `UPDATE` | `authenticated` | `USING (public.is_admin_or_lab()) WITH CHECK (public.is_admin_or_lab())` |
+| `vcube_warranty_claims_staff_read` | `SELECT` | `authenticated` | `USING (public.is_admin() OR EXISTS (select 1 from public.orders o where o.id = warranty_claims.order_id and o.assigned_workshop_id is not null and o.assigned_workshop_id = public.current_workshop_partner_id()))` |
+| `vcube_warranty_claims_staff_update` | `UPDATE` | `authenticated` | `USING (public.is_admin() OR EXISTS (select 1 from public.orders o where o.id = warranty_claims.order_id and o.assigned_workshop_id is not null and o.assigned_workshop_id = public.current_workshop_partner_id())) WITH CHECK (public.is_admin() OR EXISTS (select 1 from public.orders o where o.id = warranty_claims.order_id and o.assigned_workshop_id is not null and o.assigned_workshop_id = public.current_workshop_partner_id()))` |
+| `vcube_order_files_buyer_read` | `SELECT` | `authenticated` | `USING (public.is_admin() OR EXISTS (select 1 from public.orders o where o.id = order_files.order_id and o.user_id::text = (select auth.uid())::text))` |
+| `vcube_order_files_staff_insert` | `INSERT` | `authenticated` | `WITH CHECK (public.is_admin())` |
+| `vcube_order_files_staff_update` | `UPDATE` | `authenticated` | `USING (public.is_admin()) WITH CHECK (public.is_admin())` |
 | `vcube_order_files_admin_delete` | `DELETE` | `authenticated` | `USING (public.is_admin())` |
+
+> #14 (P0-3 + warranty scope) bỏ lab khỏi `order_files`; warranty staff chỉ admin hoặc xưởng được gán đơn.
 
 ### 6.12 Customer Reviews (6 Policies)
 | Policy Name | Cmd | Target Roles | Security Rule |

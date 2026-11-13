@@ -1,6 +1,8 @@
 <!-- doc-meta: status=active; verified=2026-11-12; owner=vcube-po; wave=W2-A; release_status=NOT_YET -->
 # W2 — Task cards (3 card giao được ngay)
 
+> **Snapshot 2026-11-12:** 14 migration / 27 function / 34 bảng (gồm backup `_bak_designer_profiles_20260924`). Chuỗi hiện tại 2026-11-13: 16 migration / 32 function / 33 bảng — xem `AGENTS.md`. Số đo trong tài liệu này giữ nguyên giá trị lịch sử.
+
 > Mẫu theo `W1-TASK-CARDS.md` §2. Mỗi card **một writer**, file ownership tuyệt đối (board §2/§3).
 > Mốc chung: HEAD `bce9154` · 14 migration · gate 24/24 · unit **308** · PO acceptance **70/100 `NOT_YET`**.
 > Không card nào được commit/push; Lead commit theo phase (board §4.5).

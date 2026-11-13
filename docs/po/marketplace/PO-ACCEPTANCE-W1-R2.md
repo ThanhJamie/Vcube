@@ -1,6 +1,8 @@
 <!-- doc-meta: status=active; verified=2026-11-12; owner=vcube-po; wave=W1; supersedes=PO-ACCEPTANCE-W1.md -->
 # PO ACCEPTANCE — W1 · R2 (re-review sau containment P0-1/2/3/6 + P0-9)
 
+> **Snapshot 2026-11-12:** 14 migration / 27 function / 34 bảng (gồm backup `_bak_designer_profiles_20260924`). Chuỗi hiện tại 2026-11-13: 16 migration / 32 function / 33 bảng — xem `AGENTS.md`. Số đo trong tài liệu này giữ nguyên giá trị lịch sử.
+
 > **Câu hỏi:** sau khi áp containment P0-1/P0-2/P0-3/P0-6 và sửa attribution P0-9,
 > marketplace đã đủ để PO chấp nhận **mở bán thật** chưa?
 >
@@ -323,7 +325,7 @@ DB owner (b) hoặc PO (c).
 
 1. **Đưa tiền về server (B-2).**
    Điều kiện *bắt buộc* của “mở bán thật”: `total_amount`/`unit_price` vẫn do client gửi ở cả
-   `create_order_atomic` lẫn legacy `saveOrder`; chưa có `pricing_source`, chưa reprice server.
+   `create_order_atomic` lẫn legacy `saveOrder`; cột `pricing_source` đã có từ #14 (mặc định `legacy`) nhưng chưa reprice server.
    Refund/revoke đã xong nên đây là **lỗ hổng tiền duy nhất còn lại**.
 2. **Chốt và đóng kênh cung (B-3 + B-11 **hoặc** C-6).**
    Nếu bán in: cần `print-files` + verifier + resolver nguồn catalog. Nếu MVP **không** bán in:

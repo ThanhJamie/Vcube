@@ -453,7 +453,7 @@ Ghi lại **mã lỗi thật** (SQLSTATE + message) vào báo cáo QA; không su
 | **D-6** | `packaging` map vào nấc nào (hoặc bỏ khỏi union)? | không dùng | RPC từ chối `packaging` cho tới khi chốt |
 | **D-7** | Ai được "admin override proof"? Draft **không** cho; nếu cần ⇒ RPC riêng ghi proof `admin_override` + audit | không có | Bypass âm thầm nếu làm boolean |
 | **D-8** | Môi trường test: local Supabase (Docker) hay staging? Ai chạy §9 và ký kết quả? | chưa chốt | Không có môi trường ⇒ không được áp Phase 2 |
-| **D-9** | Tiền vẫn `client_declared` (`pricing_source`); khi nào chuyển pricing server-side? | giữ client-declared + nhãn | Gian lận giá nếu mở bán thật |
+| **D-9** | Kênh in còn `legacy` (`pricing_source`; giá trị thực `legacy`/`server`/`mixed`); khi nào chuyển pricing server-side cho kênh in? | giữ `legacy` + nhãn | Gian lận giá kênh in nếu mở bán thật |
 | **D-10** | Role xưởng dùng `lab` hay `workshop` (DB CHECK có cả hai)? | chấp nhận cả hai | Ma trận quyền lệch nếu chỉ cấp một |
 
 Ngoài ra DB owner cần xác nhận:

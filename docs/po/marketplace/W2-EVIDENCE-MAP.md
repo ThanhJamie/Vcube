@@ -1,6 +1,8 @@
 <!-- doc-meta: status=active; verified=2026-11-12; owner=vcube-evidence; wave=W2-A; scope=read-only (source + SELECT-only DB); release_status=NOT_YET -->
 # W2-EVIDENCE-MAP — blocker nào đã có gì, thiếu gì, đo ở đâu
 
+> **Snapshot 2026-11-12:** 14 migration / 27 function / 34 bảng (gồm backup `_bak_designer_profiles_20260924`). Chuỗi hiện tại 2026-11-13: 16 migration / 32 function / 33 bảng — xem `AGENTS.md`. Số đo trong tài liệu này giữ nguyên giá trị lịch sử.
+
 > **Mục đích:** chốt bằng chứng cho các blocker còn lại của W2 để W2-B/W2-C/W2-D **không làm lại việc đã có**.
 > Không sửa source, không migration, không ghi DB/Storage. Mọi truy vấn DB dưới đây là **SELECT-only**.
 >

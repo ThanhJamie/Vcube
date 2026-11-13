@@ -1,7 +1,8 @@
 <!-- doc-meta: status=draft; verified=2026-11-12; owner=security -->
 # RESTORE WHITE DB — VCUBE (draft runbook)
 
-> **Đã chạy thành công 12/11 trên Supabase local disposable** (Docker, không production).
+> **Đã chạy thành công 12/11 trên Supabase local disposable** (Docker, không production) với chuỗi **14 file** đến #14.
+> **2026-11-13:** chuỗi **16 file** (đến #16) apply lại sạch trên DB trắng — `docs/security/applied/2026-11-13-migration-chain.md`.
 > Repo baseline đã được sửa 3 lỗi thứ tự DDL để apply sạch DB trắng (xem §0).
 > Không chứa secret; dùng project ref riêng.
 
@@ -16,11 +17,11 @@
 | Bước | Nguồn | Kiểm tra |
 |---:|---|---|
 | 0 | Tạo project test trắng, bật extension cần thiết (uuid, pgcrypto), tạo bucket `cad-files`, `product-images` theo baseline | `supabase projects` / dashboard |
-| 1 | `supabase/migrations/20260900_rls_helpers.sql` … `20261112_runtime_reconciliation.sql` (**14 file**, đúng thứ tự tên) | `select count(*) from supabase_migrations.schema_migrations` nếu dùng CLI |
-| 2 | (không cần) scripts/sql — **#14 đã gộp** 6 function drift + containment | `create_order_atomic`, `finalize_digital_delivery`, `fn_orders_stage_gate` tồn tại |
+| 1 | `supabase/migrations/20260900_rls_helpers.sql` … `20261114_w21_containment.sql` (**16 file**, đúng thứ tự tên) | `select count(*) from supabase_migrations.schema_migrations` nếu dùng CLI |
+| 2 | (không cần) scripts/sql — **#14** gộp 6 function drift + containment; **#15/#16** thêm stage gate/refund + W2.1 containment | `create_order_atomic`, `finalize_digital_delivery`, `fn_orders_stage_gate` tồn tại |
 | 5 | Seed tối thiểu: 1 admin (bootstrap_admin), 1 lab profile, 1 designer, 1 buyer; 1 product digital + `digital_assets` + 1 order fixture | enum/role đúng |
 
-> Lưu ý: **#14** đã gộp 6 function drift + containment; DB trắng chỉ cần 14 migration. Kết quả test 12/11: `supabase db reset` PASS.
+> Lưu ý: **#14** đã gộp 6 function drift + containment. Kết quả `supabase db reset` PASS ngày 12/11 chỉ chứng minh chuỗi **14 file** đến #14. Chuỗi **16 file** (thêm `20261113_admin_containment.sql` + `20261114_w21_containment.sql`) được apply lại trên DB trắng ngày **2026-11-13** — xem `docs/security/applied/2026-11-13-migration-chain.md`.
 
 ## 2. Post-check (SELECT-only)
 

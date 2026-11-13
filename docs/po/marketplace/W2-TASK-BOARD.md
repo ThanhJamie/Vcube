@@ -1,6 +1,8 @@
 <!-- doc-meta: status=active; verified_scope=source+local-db; release_status=NOT_YET; verified=2026-11-12; owner=lead -->
 # W2 — Danh sách việc chưa làm + chia task cho toàn bộ agent
 
+> **Snapshot 2026-11-12:** 14 migration / 27 function / 34 bảng (gồm backup `_bak_designer_profiles_20260924`). Chuỗi hiện tại 2026-11-13: 16 migration / 32 function / 33 bảng — xem `AGENTS.md`. Số đo trong tài liệu này giữ nguyên giá trị lịch sử.
+
 > **Đầu vào:** HEAD `bce9154`, working tree **87 entry dirty** (số động), PO acceptance **70/100 NOT_YET**,
 > migration **#14** đã áp + DB trắng local PASS, gate `npm run check` 24/24, unit **306**.
 > **Trạng thái wave:** **W2-A DONE** (2026-11-12) — 4 file, 0 source writer:
