@@ -435,34 +435,6 @@ begin
   end if;
 end
 $do$;
--- warranty_claims: yeu cau bao hanh do khach tao cho don cua chinh minh (09 §4).
-create table if not exists public.warranty_claims (
-    id           uuid primary key default gen_random_uuid(),
-    order_id     text not null references public.orders(id) on delete cascade,
-    user_id      uuid references auth.users(id) on delete set null,
-    reason       text not null,
-    description  text not null default '',
-    photo_paths  text[] not null default '{}',
-    status       text not null default 'submitted'
-                 check (status in ('submitted','reviewing','approved','rejected','resolved')),
-    resolution   text not null default '',
-    handled_by   uuid,
-    created_at   timestamptz not null default now(),
-    updated_at   timestamptz not null default now()
-);
-
--- order_files: file CAD thuoc mot don hang. Day la thu mo khoa DoD #19
--- (tai file CAD sau khi mua bang createSignedUrl) — thay cho heuristic
--- `orders.items::text like '%name%'` trong policy storage.
-create table if not exists public.order_files (
-    id            uuid primary key default gen_random_uuid(),
-    order_id      text not null references public.orders(id) on delete cascade,
-    product_id    text,
-    storage_path  text not null,
-    license       text not null default 'personal',
-    created_at    timestamptz not null default now()
-);
-
 -- pricing_config (số ít) = VIEW tương thích cho code cũ.
 -- security_invoker = true để view KHÔNG bỏ qua RLS của bảng gốc.
 do $do$
@@ -570,6 +542,24 @@ do $do$ begin
              or (marketplace_fee_percent >= 0 and marketplace_fee_percent <= 30));
   end if;
 end $do$;
+
+create table if not exists public.designer_profiles (
+    id               uuid primary key default gen_random_uuid(),
+    user_id          uuid references auth.users(id) on delete cascade,
+    display_name     text default '',
+    bio              text default '',
+    portfolio_url    text default '',
+    avatar_url       text default '',
+    bank_name        text default '',
+    bank_account     text default '',
+    tax_id           text default '',
+    royalty_percent  numeric not null default 10,
+    verified_status  text not null default 'Pending',
+    rating           numeric,
+    total_sales      numeric not null default 0,
+    created_at       timestamptz not null default now(),
+    updated_at       timestamptz not null default now()
+);
 
 -- Royalty có thể cao hơn phí sàn ⇒ biên 0..100.
 do $do$ begin
@@ -697,6 +687,35 @@ create table if not exists public.orders (
     created_at           timestamptz not null default now(),
     updated_at           timestamptz not null default now()
 );
+
+-- warranty_claims: yeu cau bao hanh do khach tao cho don cua chinh minh (09 §4).
+create table if not exists public.warranty_claims (
+    id           uuid primary key default gen_random_uuid(),
+    order_id     text not null references public.orders(id) on delete cascade,
+    user_id      uuid references auth.users(id) on delete set null,
+    reason       text not null,
+    description  text not null default '',
+    photo_paths  text[] not null default '{}',
+    status       text not null default 'submitted'
+                 check (status in ('submitted','reviewing','approved','rejected','resolved')),
+    resolution   text not null default '',
+    handled_by   uuid,
+    created_at   timestamptz not null default now(),
+    updated_at   timestamptz not null default now()
+);
+
+-- order_files: file CAD thuoc mot don hang. Day la thu mo khoa DoD #19
+-- (tai file CAD sau khi mua bang createSignedUrl) — thay cho heuristic
+-- `orders.items::text like '%name%'` trong policy storage.
+create table if not exists public.order_files (
+    id            uuid primary key default gen_random_uuid(),
+    order_id      text not null references public.orders(id) on delete cascade,
+    product_id    text,
+    storage_path  text not null,
+    license       text not null default 'personal',
+    created_at    timestamptz not null default now()
+);
+
 
 -- ------------------------------------------------------------------------------
 -- 3b. DOANH THU 3 BÊN — snapshot & payout trên `orders` (Đợt 25)
@@ -882,23 +901,6 @@ create table if not exists public.kyc_records (
     created_at    timestamptz not null default now()
 );
 
-create table if not exists public.designer_profiles (
-    id               uuid primary key default gen_random_uuid(),
-    user_id          uuid references auth.users(id) on delete cascade,
-    display_name     text default '',
-    bio              text default '',
-    portfolio_url    text default '',
-    avatar_url       text default '',
-    bank_name        text default '',
-    bank_account     text default '',
-    tax_id           text default '',
-    royalty_percent  numeric not null default 10,
-    verified_status  text not null default 'Pending',
-    rating           numeric,
-    total_sales      numeric not null default 0,
-    created_at       timestamptz not null default now(),
-    updated_at       timestamptz not null default now()
-);
 
 create table if not exists public.customer_profiles (
     id                uuid primary key default gen_random_uuid(),

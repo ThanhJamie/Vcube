@@ -1,0 +1,283 @@
+-- =============================================================================
+-- VCUBE — 20261114: W2.1 containment (P0-A mixed price, P0-B sold asset, P0-C column surface, P0-D insert, refund conflict)
+-- Nguồn: docs/po/marketplace/W1-SECURITY-REVIEW.md. Idempotent: create or replace / drop if exists.
+-- Không sửa #14/#15. Rollback: xem cuối file (chạy tay).
+-- =============================================================================
+
+-- -----------------------------------------------------------------------------
+-- A1 — fn_orders_digital_price: duyệt MỌI dòng digital kể cả đơn mixed
+-- server = toàn bộ là digital & khớp giá; mixed = có digital + dòng khác; legacy = thiếu dữ liệu.
+-- -----------------------------------------------------------------------------
+create or replace function public.fn_orders_digital_price()
+returns trigger
+language plpgsql security definer set search_path = public
+as $fn$
+declare
+  v_item jsonb; v_pd numeric; v_has_digital boolean := false; v_has_other boolean := false;
+begin
+  new.pricing_source := 'legacy';
+  if jsonb_array_length(coalesce(new.items, '[]'::jsonb)) = 0 then
+    return new;
+  end if;
+  for v_item in select * from jsonb_array_elements(new.items) loop
+    if coalesce(v_item ->> 'type', '') <> 'digital' then
+      v_has_other := true;   -- kênh in: chưa ép giá (F3)
+      continue;
+    end if;
+    v_has_digital := true;
+    select p.price_digital into v_pd from public.products p where p.id = v_item ->> 'productId';
+    if v_pd is null or v_pd <= 0 then
+      return new;            -- thiếu product/giá ⇒ để legacy, không đoán
+    end if;
+    if abs(coalesce((v_item ->> 'price')::numeric, 0) - v_pd) > 0.5 then
+      raise exception 'Giá tệp số không khớp giá máy chủ.' using errcode = '22023';
+    end if;
+  end loop;
+  if v_has_digital then
+    new.pricing_source := case when v_has_other then 'mixed' else 'server' end;
+  end if;
+  return new;
+end $fn$;
+
+comment on column public.orders.pricing_source is
+  'server = toàn bộ dòng là tệp số và giá khớp products.price_digital; mixed = có tệp số khớp giá + dòng kênh in; legacy = thiếu dữ liệu (chưa cấp file số).';
+
+-- -----------------------------------------------------------------------------
+-- A2 — finalize_digital_delivery: chỉ cấp file khi pricing_source ∈ (server, mixed)
+-- Giữ nguyên chữ ký + điều kiện paid/không cancelled; legacy ⇒ 0 dòng (không raise).
+-- -----------------------------------------------------------------------------
+create or replace function public.finalize_digital_delivery(
+  p_order_id text,
+  p_token text default null
+)
+returns table (
+  id uuid, order_id text, product_id text, product_name text,
+  storage_path text, license text, file_format text, file_size_bytes bigint,
+  watermark_required boolean, created_at timestamptz
+)
+language plpgsql security definer set search_path = public, pg_temp
+as $function$
+#variable_conflict use_column
+declare
+  v_uid uuid := (select auth.uid());
+  v_order public.orders%rowtype;
+  v_ready boolean;
+  v_is_service boolean := coalesce((select auth.jwt() ->> 'role'), '') = 'service_role';
+begin
+  if p_order_id is null or btrim(p_order_id) = '' then
+    raise exception 'Thiếu mã đơn hàng.' using errcode = '22023';
+  end if;
+
+  select * into v_order from public.orders where id = p_order_id;
+  if not found then
+    raise exception 'Không có quyền với đơn hàng này.' using errcode = '42501';
+  end if;
+
+  -- Owner | admin | service_role | guest token. KHÔNG dùng is_admin_or_lab().
+  if not (
+       v_is_service
+       or public.is_admin()
+       or (v_uid is not null and v_order.user_id = v_uid)
+       or (v_order.user_id is null
+           and p_token is not null
+           and length(btrim(p_token)) >= 12
+           and v_order.secure_access_token = btrim(p_token))
+     ) then
+    raise exception 'Không có quyền với đơn hàng này.' using errcode = '42501';
+  end if;
+
+  -- P0-6: CHỈ đơn paid (server xác nhận) và chưa cancelled.
+  v_ready := (v_order.payment_status = 'paid' and v_order.status <> 'cancelled');
+
+  -- P0-A: giá chưa do server chốt thì không cấp file (trả 0 dòng để checkout không gãy).
+  if v_ready and v_order.pricing_source not in ('server', 'mixed') then
+    v_ready := false;
+  end if;
+
+  if not v_ready then
+    return;
+  end if;
+
+  insert into public.order_files (order_id, product_id, storage_path, license)
+  select distinct v_order.id, da.product_id, da.storage_path,
+         coalesce(nullif(btrim(da.license_type), ''), 'personal')
+    from public.order_items oi
+    join public.digital_assets da
+      on da.product_id = oi.product_id
+     and (oi.designer_id is null or da.designer_id = oi.designer_id)
+   where oi.order_id = v_order.id
+     and oi.fulfillment = 'digital'
+     and da.storage_path is not null
+     and btrim(da.storage_path) <> ''
+  on conflict (order_id, storage_path) do nothing;
+
+  return query
+  select f.id, f.order_id, f.product_id, p.name, f.storage_path, f.license,
+         coalesce(da.file_format, ''), da.file_size_bytes,
+         coalesce(da.watermark_required, true), f.created_at
+    from public.order_files f
+    left join public.products p on p.id = f.product_id
+    left join public.digital_assets da
+           on da.product_id = f.product_id and da.storage_path = f.storage_path
+   where f.order_id = v_order.id
+   order by f.created_at;
+end;
+$function$;
+
+revoke all on function public.finalize_digital_delivery(text, text) from public;
+revoke all on function public.finalize_digital_delivery(text, text) from anon;
+grant execute on function public.finalize_digital_delivery(text, text) to authenticated;
+
+-- -----------------------------------------------------------------------------
+-- B — Storage: tách ALL thành select/insert/update/delete; asset đã bán là BẤT BIẾN
+-- Scheme designer giữ nguyên: digital/<uid>/... (foldername[2] = uid).
+-- -----------------------------------------------------------------------------
+drop policy if exists vcube_cad_files_digital_owner_rw on storage.objects;
+drop policy if exists vcube_cad_files_digital_owner_select on storage.objects;
+create policy vcube_cad_files_digital_owner_select on storage.objects
+  for select to authenticated
+  using (bucket_id = 'cad-files'
+         and (storage.foldername(name))[1] = 'digital'
+         and (storage.foldername(name))[2] = (select auth.uid())::text);
+
+drop policy if exists vcube_cad_files_digital_owner_insert on storage.objects;
+create policy vcube_cad_files_digital_owner_insert on storage.objects
+  for insert to authenticated
+  with check (bucket_id = 'cad-files'
+              and (storage.foldername(name))[1] = 'digital'
+              and (storage.foldername(name))[2] = (select auth.uid())::text);
+
+-- RLS trên order_files che designer ⇒ NOT EXISTS inline luôn TRUE; phải hỏi qua SECURITY DEFINER.
+create or replace function public.fn_asset_sold(p_path text)
+returns boolean language sql stable security definer set search_path = public
+as $fn$
+  select exists (select 1 from public.order_files f where f.storage_path = p_path);
+$fn$;
+revoke all on function public.fn_asset_sold(text) from public;
+grant execute on function public.fn_asset_sold(text) to authenticated;
+
+-- Có dòng order_files = tệp đã bán ⇒ chủ file không sửa/xoá được nữa.
+drop policy if exists vcube_cad_files_digital_owner_update on storage.objects;
+create policy vcube_cad_files_digital_owner_update on storage.objects
+  for update to authenticated
+  using (bucket_id = 'cad-files'
+         and (storage.foldername(name))[1] = 'digital'
+         and (storage.foldername(name))[2] = (select auth.uid())::text
+         and not public.fn_asset_sold(name))
+  with check (bucket_id = 'cad-files'
+              and (storage.foldername(name))[1] = 'digital'
+              and (storage.foldername(name))[2] = (select auth.uid())::text
+              and not public.fn_asset_sold(name));
+
+drop policy if exists vcube_cad_files_digital_owner_delete on storage.objects;
+create policy vcube_cad_files_digital_owner_delete on storage.objects
+  for delete to authenticated
+  using (bucket_id = 'cad-files'
+         and (storage.foldername(name))[1] = 'digital'
+         and (storage.foldername(name))[2] = (select auth.uid())::text
+         and not public.fn_asset_sold(name));
+
+-- -----------------------------------------------------------------------------
+-- C — Giảm bề mặt cột: anon KHÔNG đọc/sửa/xoá orders; vẫn INSERT cho guest.
+-- authenticated GIỮ column privilege (tracking/owner cần) — chặn theo DÒNG bằng RLS,
+-- chưa test JWT nào trong lần này nên KHÔNG tuyên bố "hết leak".
+-- -----------------------------------------------------------------------------
+revoke select, update, delete, references on public.orders from anon;
+grant insert on public.orders to anon;
+
+-- -----------------------------------------------------------------------------
+-- D — Chặn INSERT đơn ở trạng thái đặc quyền (kể cả service_role; seed dùng stage 0/awaiting rồi UPDATE)
+-- service_role vẫn bypass UPDATE gate (fn_orders_stage_gate) cho job hợp lệ.
+-- -----------------------------------------------------------------------------
+create or replace function public.fn_orders_insert_guard()
+returns trigger
+language plpgsql security definer set search_path = public
+as $fn$
+begin
+  if coalesce(new.payment_status, '') = 'paid' then
+    raise exception 'Không được tạo đơn ở trạng thái đã thanh toán.' using errcode = '42501';
+  end if;
+  if coalesce(new.status_stage_index, 0) > 0 then
+    raise exception 'Không được tạo đơn đã qua nấc sản xuất.' using errcode = '42501';
+  end if;
+  return new;
+end $fn$;
+
+drop trigger if exists trg_orders_insert_guard on public.orders;
+create trigger trg_orders_insert_guard
+  before insert on public.orders
+  for each row execute function public.fn_orders_insert_guard();
+
+-- -----------------------------------------------------------------------------
+-- E — refund_order: retry idempotent, nhưng amount khác bản ghi cũ ⇒ 23505 (không âm thầm trả)
+-- Giữ validate full-only + bắt buộc lý do như #15.
+-- -----------------------------------------------------------------------------
+create or replace function public.refund_order(p_order_id text, p_amount numeric default null, p_reason text default null)
+returns table(refund_id uuid, order_id text, amount numeric, revoked_files integer)
+language plpgsql security definer set search_path = public, pg_temp
+as $fn$
+declare
+  v_order public.orders%rowtype; v_amount numeric; v_reason text := nullif(btrim(coalesce(p_reason,'')),'');
+  v_id uuid; v_files int := 0; v_is_service boolean := coalesce((select auth.jwt()->>'role'),'')='service_role';
+begin
+  if not (v_is_service or public.is_admin()) then raise exception 'Chỉ quản trị viên được hoàn tiền.' using errcode='42501'; end if;
+  if p_order_id is null or btrim(p_order_id)='' then raise exception 'Thiếu mã đơn hàng.' using errcode='22023'; end if;
+  select * into v_order from public.orders where id=p_order_id;
+  if not found then raise exception 'Không tìm thấy đơn hàng.' using errcode='22023'; end if;
+
+  if v_order.payment_status='refunded' then
+    select r.id, r.amount into v_id, v_amount
+      from public.order_refunds r where r.order_id=p_order_id
+     order by r.created_at desc, r.id desc limit 1;
+    if v_id is null then raise exception 'Đơn đã hoàn tiền nhưng thiếu bản ghi hoàn tiền.' using errcode='23505'; end if;
+    if p_amount is not null and abs(p_amount - v_amount) > 0.5 then
+      raise exception 'Yêu cầu hoàn tiền xung đột với bản ghi đã có.' using errcode='23505';
+    end if;
+    return query select v_id, p_order_id, v_amount,
+      (select count(*)::int from public.order_files f where f.order_id=p_order_id and f.revoked_at is not null);
+    return;
+  end if;
+
+  if v_order.payment_status<>'paid' then raise exception 'Chỉ hoàn tiền đơn đã thanh toán.' using errcode='22023'; end if;
+
+  -- Hoàn một phần chưa hỗ trợ — lệch quá 0.5đ (làm tròn VND) là sai.
+  if p_amount is not null and abs(p_amount - coalesce(v_order.total_amount,0)) > 0.5 then
+    raise exception 'Chỉ hỗ trợ hoàn toàn phần (tổng đơn %).', coalesce(v_order.total_amount,0) using errcode='22023';
+  end if;
+  v_amount := coalesce(p_amount, v_order.total_amount, 0);
+  if v_amount <= 0 then raise exception 'Số tiền hoàn không hợp lệ.' using errcode='22023'; end if;
+  if v_reason is null then raise exception 'Cần ghi lý do hoàn tiền.' using errcode='22023'; end if;
+
+  update public.orders o set payment_status='refunded',
+    payment=jsonb_set(jsonb_set(coalesce(o.payment,'{}'::jsonb),'{status}','"refunded"'::jsonb,true),'{refundedDate}',to_jsonb(now()),true),
+    updated_at=now() where o.id=p_order_id;
+  update public.order_files f set revoked_at=now(), revoked_reason=v_reason
+   where f.order_id=p_order_id and f.revoked_at is null;
+  get diagnostics v_files = row_count;
+  insert into public.order_refunds(order_id,amount,reason,actor) values (p_order_id,v_amount,v_reason,(select auth.uid())) returning id into v_id;
+  return query select v_id,p_order_id,v_amount,v_files;
+end $fn$;
+
+revoke all on function public.refund_order(text,numeric,text) from public, anon;
+grant execute on function public.refund_order(text,numeric,text) to authenticated;
+grant execute on function public.refund_order(text,numeric,text) to service_role;
+
+-- =============================================================================
+-- ROLLBACK (chạy tay, KHÔNG tự chạy) — backup definitions:
+--   ~/vcube-db-backups/20261114-w21/{fn_orders_digital_price,finalize_digital_delivery,refund_order}.old.sql
+--   ~/vcube-db-backups/20261114-w21/{storage_digital_owner_rw.old.sql,orders_grants.old.txt}
+--   1) drop policy if exists vcube_cad_files_digital_owner_select on storage.objects;
+--      drop policy if exists vcube_cad_files_digital_owner_insert on storage.objects;
+--      drop policy if exists vcube_cad_files_digital_owner_update on storage.objects;
+--      drop policy if exists vcube_cad_files_digital_owner_delete on storage.objects;
+--      \i ~/vcube-db-backups/20261114-w21/storage_digital_owner_rw.old.sql
+--   2) \i ~/vcube-db-backups/20261114-w21/fn_orders_digital_price.old.sql
+--      \i ~/vcube-db-backups/20261114-w21/finalize_digital_delivery.old.sql
+--      \i ~/vcube-db-backups/20261114-w21/refund_order.old.sql
+--   3) drop trigger if exists trg_orders_insert_guard on public.orders;
+--      drop function if exists public.fn_orders_insert_guard();
+--      drop function if exists public.fn_asset_sold(text);
+--   4) grant select, update, delete, references on public.orders to anon;   -- khôi phục ACL cũ
+--   5) comment on column public.orders.pricing_source is
+--        'server = mọi dòng là tệp số và giá khớp products.price_digital; legacy = kênh in/thiếu dữ liệu (chưa ép giá).';
+-- =============================================================================

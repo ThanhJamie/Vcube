@@ -529,6 +529,9 @@ const ORDER_SPECS = [
 const pct = (v, p) => Math.round((v * p) / 100);
 const money = (v) => Math.round(v);
 
+/** Trạng thái đích của 4 đơn — ghi sau khi insert ở nấc 0 (trigger #16 chặn INSERT paid/stage>0). */
+const SEED_ORDER_TARGETS = [];
+
 /** Dựng 4 đơn + order_items + `items` jsonb + các cột chia tiền (khớp công thức đã chốt). */
 function buildOrders(ctx) {
   const orders = [];
@@ -573,15 +576,24 @@ function buildOrders(ctx) {
       items.push(row);
     }
 
+    const seedPayment = {
+      method: spec.id === 'DEMO-O01' ? 'bank_transfer' : 'cod', paidDate: paid ? daysAgo(spec.days - 1) : '',
+      subtotalPhysical: subPhysical, subtotalDigital: subDigital, shippingFee: spec.ship, discount: 0,
+      tax: vat, vatRate: GLOBAL_SAMPLE.vat_percent / 100, total: money(total), isPaid: paid,
+      status: paid ? 'paid' : 'unpaid',
+    };
+    const seedCarrier = paid ? { name: 'Đơn vị vận chuyển demo', trackingCode: `DEMO-TRACK-${spec.id}` } : { name: '', trackingCode: '' };
+    SEED_ORDER_TARGETS.push({ id: spec.id, stage: spec.stage, status: spec.status, paid, carrier: seedCarrier, payment: seedPayment, layer_progress: spec.progress === null ? 0 : spec.progress });
+
     orders.push({
       id: spec.id, order_number: spec.no, user_id: ctx.customerUserId,
       date: daysAgo(spec.days), estimated_delivery: spec.stage >= 5 ? 'Đã giao' : `${3 + spec.days} ngày sau khi duyệt`,
-      status: spec.status, status_stage_index: spec.stage,
+      status: 'pending_payment', status_stage_index: 0,
       layer_progress: spec.progress === null ? 0 : spec.progress,
       customer_email: ctx.customerEmail, customer_name: `${MARK}Khách Demo`, customer_phone: '0000000000',
       customer_type: 'registered', total_amount: money(total), shipping_fee: spec.ship,
       payment_method: spec.id === 'DEMO-O01' ? 'bank_transfer' : 'cod',
-      payment_status: paid ? 'paid' : 'unpaid',
+      payment_status: 'unpaid',
       secure_access_token: `DEMO-TOKEN-${spec.id}`,
       items: lines.map((l) => ({
         id: l.id, name: l._name, designer: l._designer, type: l._type, image: l._image,
@@ -592,12 +604,12 @@ function buildOrders(ctx) {
         fullName: `${MARK}Khách Demo`, phone: '0000000000', email: ctx.customerEmail,
         address: `${MARK}Số 1 đường Demo`, city: 'Hà Nội', district: 'Quận Demo', note: `${MARK}Giao giờ hành chính`,
       },
-      carrier: paid ? { name: 'Đơn vị vận chuyển demo', trackingCode: `DEMO-TRACK-${spec.id}` } : { name: '', trackingCode: '' },
+      carrier: { name: '', trackingCode: '' },
       payment: {
-        method: spec.id === 'DEMO-O01' ? 'bank_transfer' : 'cod', paidDate: paid ? daysAgo(spec.days - 1) : '',
+        method: spec.id === 'DEMO-O01' ? 'bank_transfer' : 'cod', paidDate: '',
         subtotalPhysical: subPhysical, subtotalDigital: subDigital, shippingFee: spec.ship, discount: 0,
-        tax: vat, vatRate: GLOBAL_SAMPLE.vat_percent / 100, total: money(total), isPaid: paid,
-        status: paid ? 'paid' : 'unpaid',
+        tax: vat, vatRate: GLOBAL_SAMPLE.vat_percent / 100, total: money(total), isPaid: false,
+        status: 'unpaid',
       },
       assigned_workshop_id: spec.status === 'pending_payment' ? null : ctx.partnerId,
       assigned_printer_id: spec.status === 'printing' ? 'DEMO-PR01' : null,
@@ -941,6 +953,22 @@ async function resolveContext() {
 const writeStats = { requests: 0, rows: 0 };
 const tableStats = [];
 
+async function applyOrderTargets() {
+  for (const t of SEED_ORDER_TARGETS) {
+    for (let stage = 1; stage <= t.stage; stage++) {
+      const patch = { status_stage_index: stage };
+      if (stage >= 3) Object.assign(patch, { payment_status: 'paid', payment: t.payment });
+      const { error } = await sb.from('orders').update(patch).eq('id', t.id);
+      if (error) throw new Error(`promote ${t.id} → nấc ${stage}: ${error.message}`);
+    }
+    const { error } = await sb.from('orders').update({
+      status: t.status, carrier: t.carrier, payment_status: t.paid ? 'paid' : 'unpaid',
+      payment: t.payment, layer_progress: t.layer_progress,
+    }).eq('id', t.id);
+    if (error) throw new Error(`finalize ${t.id}: ${error.message}`);
+  }
+}
+
 async function applyPlan(plan) {
   for (const step of plan) {
     const { error } = await sb.from(step.table).upsert(step.rows, { onConflict: step.conflict });
@@ -1119,6 +1147,7 @@ try {
   if (APPLY) {
     console.log('\n=== GHI HÀNG MẪU ===');
     await applyPlan(plan);
+    await applyOrderTargets();
 
     console.log('\n=== GHI CẤU HÌNH (nguyên trạng ở ' + bk.file + ') ===');
     console.log(`  nguồn nguyên trạng: ${bk.provenance}`);
