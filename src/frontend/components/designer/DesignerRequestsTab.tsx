@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { CustomDesignRequest, CustomDesignMessage } from '../../../types';
 import { customDesignService } from '../../../backend/services/customDesignService';
-import { Badge, Button, EmptyState, Icon, Input, Skeleton } from '@frontend/ui';
+import { Badge, Button, EmptyState, Icon, Input, Sheet, Skeleton } from '@frontend/ui';
 import type { BadgeVariant } from '@frontend/ui';
 import { formatCurrency } from '@frontend/lib/format';
 import { reportError } from '@frontend/lib/reportError';
+import { DesignerProjectBrief } from './DesignerProjectBrief';
 
 /** Trạng thái yêu cầu → biến thể badge §3.4 (enum chỉ sống trong code/DB). */
 const REQUEST_STATUS_VARIANT: Record<CustomDesignRequest['status'], BadgeVariant> = {
@@ -41,7 +42,8 @@ export const DesignerRequestsTab: React.FC<DesignerRequestsTabProps> = ({
   const [isLoading, setIsLoading] = useState(true);
   const [selectedReqId, setSelectedReqId] = useState<string>(selectedRequestId || '');
   const [chatInput, setChatInput] = useState('');
-  const [showProjectBriefMobile, setShowProjectBriefMobile] = useState(false);
+  /** P1-6: dưới `xl` (1280) brief là **overlay**, không còn là cột thứ 3 inline. */
+  const [showProjectBrief, setShowProjectBrief] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const [quoteAmountInput, setQuoteAmountInput] = useState('');
 
@@ -84,6 +86,21 @@ export const DesignerRequestsTab: React.FC<DesignerRequestsTabProps> = ({
       unsubscribe();
     };
   }, [fetchRequests]);
+
+  /**
+   * P1-6: từ `xl` (>=1280px) brief là cột thứ 3 inline nên overlay phải đóng —
+   * tránh trường hợp mở sheet ở 768 rồi kéo rộng cửa sổ, sheet phủ lên cột inline.
+   */
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(min-width: 1280px)');
+    const sync = () => {
+      if (mq.matches) setShowProjectBrief(false);
+    };
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
 
   const currentRequest = requests.find((r) => r.id === selectedReqId) || requests[0] || null;
   const isCurrentOpen = currentRequest ? openIds.has(currentRequest.id) : false;
@@ -297,9 +314,9 @@ export const DesignerRequestsTab: React.FC<DesignerRequestsTabProps> = ({
 
       {/* Center: Live Chat Thread */}
       {currentRequest ? (
-        <div className="relative flex flex-1 flex-col bg-surface max-md:h-[560px] md:h-full">
+        <div className="relative flex min-w-0 flex-1 flex-col bg-surface max-md:h-[560px] md:h-full">
           {/* Chat Header */}
-          <div className="flex items-center justify-between gap-2 border-b border-line-subtle bg-surface px-4 max-md:h-auto max-md:flex-wrap max-md:py-2 md:h-14">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line-subtle bg-surface px-4 py-2">
             <div className="flex min-w-0 items-center gap-2.5">
               <div className="grid size-8 shrink-0 place-items-center rounded-full bg-primary-tint text-xs font-semibold text-fg">
                 {currentRequest.clientInitials}
@@ -357,8 +374,10 @@ export const DesignerRequestsTab: React.FC<DesignerRequestsTabProps> = ({
                 variant="secondary"
                 aria-label="Thông tin dự án"
                 title="Thông tin dự án"
-                onClick={() => setShowProjectBriefMobile(!showProjectBriefMobile)}
-                className="lg:hidden"
+                aria-expanded={showProjectBrief}
+                aria-haspopup="dialog"
+                onClick={() => setShowProjectBrief(true)}
+                className="xl:hidden"
                 leadingIcon={<Icon name="info" size={16} />}
               />
             </div>
@@ -442,48 +461,41 @@ export const DesignerRequestsTab: React.FC<DesignerRequestsTabProps> = ({
         </div>
       )}
 
-      {/* Right Project Brief */}
+      {/* Right Project Brief — inline CHỈ từ xl (>=1280px); dưới xl mở bằng Sheet overlay. */}
       {currentRequest && (
-        <div
-          className={`w-72 shrink-0 space-y-4 border-line bg-surface-muted p-4 md:border-l ${
-            showProjectBriefMobile ? 'block' : 'hidden lg:block'
-          }`}
+        <aside
+          aria-label="Thông tin dự án"
+          className="hidden w-72 shrink-0 space-y-4 border-l border-line bg-surface-muted p-4 xl:block"
         >
           <h4 className="border-b border-line-subtle pb-2 text-xs font-semibold uppercase tracking-wider text-fg-muted">
             Tóm tắt dự án
           </h4>
-          <div className="space-y-2 text-sm">
-            <div>
-              <span className="block text-xs font-medium uppercase tracking-wider text-fg-subtle">
-                Ngân Sách Dự Kiến:
-              </span>
-              <span className="font-mono font-semibold tabular-nums text-fg">{currentRequest.budget}</span>
-            </div>
-            <div>
-              <span className="block text-xs font-medium uppercase tracking-wider text-fg-subtle">
-                Thời Hạn Bàn Giao:
-              </span>
-              <span className="font-mono font-semibold text-fg">{currentRequest.deadline}</span>
-            </div>
-            <div>
-              <span className="block text-xs font-medium uppercase tracking-wider text-fg-subtle">
-                Yêu Cầu Vật Liệu:
-              </span>
-              <span className="font-medium text-fg">{currentRequest.targetSpecs?.material || '—'}</span>
-            </div>
-            <div>
-              <span className="block text-xs font-medium uppercase tracking-wider text-fg-subtle">Độ đặc:</span>
-              <span className="text-fg">{currentRequest.targetSpecs?.infill || '—'}</span>
-            </div>
-            <div>
-              <span className="block text-xs font-medium uppercase tracking-wider text-fg-subtle">
-                Đường kính đầu phun:
-              </span>
-              <span className="text-fg">{currentRequest.targetSpecs?.nozzle || '—'}</span>
-            </div>
-          </div>
-        </div>
+          <DesignerProjectBrief request={currentRequest} />
+        </aside>
       )}
+
+      {/* P1-6: brief < xl là drawer phải — chat giữ nguyên bề rộng, scroll riêng, Esc/backdrop đóng.
+          LUÔN mount (chỉ đổi prop `open`) để effect `showModal()` của Modal không bị
+          mount→cleanup→mount dưới StrictMode (bài học từ ExploreView mobile filter). */}
+      <Sheet
+        open={showProjectBrief}
+        onClose={() => setShowProjectBrief(false)}
+        side="right"
+        title="Thông tin dự án"
+        description={currentRequest ? `Dự án: ${currentRequest.title}` : undefined}
+        closeLabel="Đóng thông tin dự án"
+      >
+        {currentRequest ? (
+          <div className="space-y-4">
+            <h4 className="border-b border-line-subtle pb-2 text-xs font-semibold uppercase tracking-wider text-fg-muted">
+              Tóm tắt dự án
+            </h4>
+            <DesignerProjectBrief request={currentRequest} />
+          </div>
+        ) : (
+          <p className="text-sm text-fg-muted">Chưa có yêu cầu CAD nào được chọn</p>
+        )}
+      </Sheet>
     </div>
   );
 };

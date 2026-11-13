@@ -7,6 +7,11 @@ import { settingsAccessors, subscribeSettings } from '../../../backend/services/
 import { useAuth } from '@frontend/context/AuthContext';
 import { AssetService } from '@backend/services/assetService';
 import {
+  removeProductImage,
+  uploadProductImage,
+} from '@backend/services/productImageService';
+import { safeImageUrl } from '@frontend/lib/productImage';
+import {
   buildCadStoragePath,
   computeSha256Hex,
   getCadFileStorage,
@@ -89,6 +94,11 @@ export const DesignerUploadWizardTab: React.FC<DesignerUploadWizardTabProps> = (
   /** `undefined` = chưa phân tích; `null` = parser không kết luận được (giữ trung thực). */
   const [isWatertight, setIsWatertight] = useState<boolean | null | undefined>(undefined);
   const [publishPhase, setPublishPhase] = useState<'idle' | 'uploading' | 'saving' | 'done' | 'error'>('idle');
+  /** Ảnh listing (B-5): URL public, ảnh ĐẦU là ảnh chính; `imagePaths` để compensation/xoá. */
+  const [images, setImages] = useState<string[]>([]);
+  const [imagePaths, setImagePaths] = useState<Record<string, string>>({});
+  const [imageError, setImageError] = useState('');
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
   const { user } = useAuth();
   const designerRoyaltyPercent = useDesignerRoyaltyPercent();
 
@@ -156,7 +166,66 @@ export const DesignerUploadWizardTab: React.FC<DesignerUploadWizardTabProps> = (
     }
   };
 
-  // Publish New Model — FL-2a: upload Storage THẬT + ghi `digital_assets`.
+  /**
+   * B-5: upload ảnh listing lên bucket public `product-images`. Upload ngay khi chọn để tác giả
+   * thấy preview THẬT; ảnh lỗi không được thêm vào danh sách (không báo thành công giả).
+   */
+  const handleImagesSelected = async (files: File[]) => {
+    if (!user?.id) {
+      setImageError('Cần đăng nhập tài khoản Nhà thiết kế để tải ảnh lên.');
+      return;
+    }
+    if (files.length === 0) return;
+    setImageError('');
+    setIsUploadingImage(true);
+    const uploaded: string[] = [];
+    const failed: string[] = [];
+    try {
+      for (const file of files) {
+        try {
+          const result = await uploadProductImage(file, user.id);
+          uploaded.push(result.url);
+          setImagePaths((prev) => ({ ...prev, [result.url]: result.path }));
+        } catch (err) {
+          failed.push(err instanceof Error ? err.message : `Không tải được ảnh "${file.name}".`);
+        }
+      }
+      if (uploaded.length > 0) setImages((prev) => [...prev, ...uploaded]);
+      if (failed.length > 0) {
+        const message = failed.join(' · ');
+        setImageError(message);
+        onShowToast(message);
+      }
+    } finally {
+      setIsUploadingImage(false);
+    }
+  };
+
+  const handleRemoveImage = (url: string) => {
+    setImages((prev) => prev.filter((item) => item !== url));
+    const path = imagePaths[url];
+    if (path) {
+      void removeProductImage(path);
+      setImagePaths((prev) => {
+        const next = { ...prev };
+        delete next[url];
+        return next;
+      });
+    }
+  };
+
+  /** Ảnh đầu danh sách = ảnh chính; đôn ảnh đang chọn lên đầu (giữ thứ tự còn lại). */
+  const handleMakePrimaryImage = (url: string) => {
+    setImages((prev) => [url, ...prev.filter((item) => item !== url)]);
+  };
+
+  const handleCancelWizard = () => {
+    // Huỷ form: dọn ảnh đã upload trong phiên này để không để object mồ côi.
+    void Promise.all(Object.values(imagePaths).map((path) => removeProductImage(path)));
+    onCancel?.();
+  };
+
+  // Publish New Model — FL-2a: upload Storage THẬT + ghi `digital_assets`; B-5: kèm ảnh listing.
   const handlePublishModel = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!modelName.trim()) {
@@ -179,10 +248,21 @@ export const DesignerUploadWizardTab: React.FC<DesignerUploadWizardTabProps> = (
       onShowToast('Cần đăng nhập tài khoản Nhà thiết kế để tải tệp lên kho riêng tư.');
       return;
     }
+    // Gate publish cần ≥1 ảnh THẬT: chặn ngay tại wizard và chỉ rõ cách sửa (không bịa ảnh).
+    if (images.length === 0) {
+      setImageError('Cần ít nhất 1 ảnh sản phẩm để gửi duyệt — ảnh đầu tiên là ảnh chính.');
+      onShowToast('Chưa có ảnh sản phẩm: tải lên ít nhất 1 ảnh (PNG/JPG/WEBP, tối đa 10 MB).');
+      return;
+    }
+    if (isUploadingImage) {
+      onShowToast('Ảnh đang được tải lên — chờ hoàn tất rồi gửi duyệt.');
+      return;
+    }
 
     setIsSubmitting(true);
     setPublishPhase('uploading');
     let uploadedPath = '';
+    let productSaved = false;
 
     const newProd: Product = {
       id: `prod-${Date.now()}`,
@@ -198,7 +278,8 @@ export const DesignerUploadWizardTab: React.FC<DesignerUploadWizardTabProps> = (
       isVerified: false,
       pricePhysical: Number(physicalPrice) || 0,
       priceDigital: Number(standardPrice) || 0,
-      images: [],
+      // B-5: ảnh THẬT vừa upload (ảnh đầu là ảnh chính) — không dùng ảnh mẫu bịa.
+      images,
       description: modelDesc,
       // Chỉ nêu đúng giấy phép đã chọn; KHÔNG kèm tuyên bố dung sai/vật liệu bịa.
       features: [
@@ -238,6 +319,7 @@ export const DesignerUploadWizardTab: React.FC<DesignerUploadWizardTabProps> = (
       //     bên dưới hiển thị lỗi thật, KHÔNG báo thành công giả.
       setPublishPhase('saving');
       await onAddNewProduct(newProd);
+      productSaved = true;
 
       // (3) Ghi metadata file số. Hiện là 2 request riêng (client-side) — FL-7 sẽ gộp transaction
       //     server-side; nếu (2) thất bại sau khi (3) xong có thể còn asset mồ côi (ghi rõ handoff).
@@ -254,13 +336,20 @@ export const DesignerUploadWizardTab: React.FC<DesignerUploadWizardTabProps> = (
       });
 
       setPublishPhase('done');
+      // Ảnh đã thuộc sản phẩm vừa ghi ⇒ xoá khỏi form để Huỷ lần sau không xoá nhầm ảnh thật.
+      setImages([]);
+      setImagePaths({});
       onShowToast(
         `Đã tải tệp CAD lên kho riêng tư và tạo hồ sơ file số cho "${newProd.name}". Sản phẩm đang chờ duyệt.`
       );
     } catch (err) {
       setPublishPhase('error');
       // Compensation: asset/product lỗi ⇒ xoá object vừa upload để không để file mồ côi.
+      // Ảnh chỉ xoá khi sản phẩm CHƯA ghi được (sau đó ảnh thuộc sản phẩm thật, không xoá).
       if (uploadedPath) await getCadFileStorage().remove(uploadedPath);
+      if (!productSaved) {
+        await Promise.all(Object.values(imagePaths).map((path) => removeProductImage(path)));
+      }
       const message = err instanceof Error ? err.message : 'Không xác định';
       onShowToast(`Không xuất bản được: ${message}`);
     } finally {
@@ -437,6 +526,46 @@ export const DesignerUploadWizardTab: React.FC<DesignerUploadWizardTabProps> = (
 
           {/* Right: Identity, Licensing, Pricing */}
           <div className="space-y-5 lg:col-span-7">
+            {/* Section 0 — Ảnh listing (B-5): upload thật lên bucket public, ảnh đầu là ảnh chính */}
+            <div className="space-y-3 rounded-lg border border-line bg-surface p-6">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line-subtle pb-2">
+                <h3 className="text-base font-semibold tracking-tight text-fg">
+                  Ảnh sản phẩm <span className="text-xs font-normal text-fg-muted">· bắt buộc ≥1, ảnh đầu là ảnh chính</span>
+                </h3>
+                <label htmlFor="designer-product-images" className={`inline-flex min-h-10 cursor-pointer items-center justify-center gap-1.5 rounded-md bg-primary px-3 text-sm font-semibold text-primary-fg shadow-e1 transition-colors duration-200 focus-within:ring-2 focus-within:ring-ring ${isUploadingImage ? 'pointer-events-none opacity-60' : 'hover:bg-primary-hover'}`}>
+                  <Icon name="photo_library" size={16} />
+                  {isUploadingImage ? 'ĐANG TẢI ẢNH…' : 'THÊM ẢNH'}
+                </label>
+                <input id="designer-product-images" type="file" accept="image/png,image/jpeg,image/webp" multiple className="sr-only"
+                  onChange={(e) => { const files = Array.from(e.target.files ?? []); e.target.value = ''; if (files.length > 0) void handleImagesSelected(files); }} />
+              </div>
+
+              {images.length === 0 ? (
+                <p className="rounded-md border border-dashed border-line-control bg-surface-muted/40 px-3 py-6 text-center text-sm text-fg-muted">
+                  Chưa có ảnh — cần ít nhất 1 ảnh thật để gửi duyệt ấn phẩm.
+                </p>
+              ) : (
+                <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                  {images.map((url, index) => (
+                    <li key={url} className="min-w-0 overflow-hidden rounded-md border border-line bg-surface-muted">
+                      <img src={safeImageUrl(url) || url} alt={index === 0 ? `Ảnh chính: ${modelName || 'sản phẩm'}` : `Ảnh ${index + 1}`} className="aspect-square w-full object-cover" />
+                      <div className="flex items-center justify-between gap-1 p-1.5">
+                        {index === 0 ? (
+                          <span className="inline-flex items-center gap-1 rounded-sm bg-primary-tint px-1.5 py-0.5 text-xs font-semibold text-primary"><Icon name="star" size={12} /> ẢNH CHÍNH</span>
+                        ) : (
+                          <button type="button" onClick={() => handleMakePrimaryImage(url)} className="rounded-sm px-1 py-0.5 text-xs font-medium text-fg-muted transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Đặt làm chính</button>
+                        )}
+                        <button type="button" onClick={() => handleRemoveImage(url)} aria-label={`Xoá ảnh ${index + 1}`} className="grid size-7 shrink-0 place-items-center rounded-sm text-fg-muted transition-colors hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><Icon name="delete" size={14} /></button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+
+              {imageError ? <p role="alert" className="text-xs font-medium text-danger">{imageError}</p> : null}
+              <p className="text-xs text-fg-muted">PNG, JPG/JPEG, WEBP · tối đa 10 MB mỗi ảnh · lưu ở kho ảnh công khai của VCUBE.</p>
+            </div>
+
             {/* Section 1: Identity */}
             <div className="space-y-4 rounded-lg border border-line bg-surface p-6">
               <h3 className="border-b border-line-subtle pb-2 text-base font-semibold tracking-tight text-fg">
@@ -604,6 +733,18 @@ export const DesignerUploadWizardTab: React.FC<DesignerUploadWizardTabProps> = (
                     Tác giả thực nhận: <strong>{EMPTY_VALUE}</strong> — tỉ lệ bản quyền tệp số
                     không nằm trong cấu hình giá, VCUBE công bố khi quyết toán.
                   </p>
+                  {designerRoyaltyPercent !== null ? (
+                    <p className="mt-1 text-xs text-fg-muted">
+                      Bản quyền tác giả cho TỆP SỐ theo cấu hình giá:{' '}
+                      <strong>{designerRoyaltyPercent}%</strong> — số tiền quyết toán theo công
+                      thức giá của VCUBE.
+                    </p>
+                  ) : (
+                    <p className="mt-1 text-xs text-fg-muted">
+                      Hoa hồng tác giả tệp số: <strong>{EMPTY_VALUE}</strong> (chưa cấu hình tỉ lệ
+                      bản quyền trong giá)
+                    </p>
+                  )}
                 </div>
 
                 <div>
@@ -624,24 +765,16 @@ export const DesignerUploadWizardTab: React.FC<DesignerUploadWizardTabProps> = (
                       </div>
                     )}
                   </Field>
-                  {designerRoyaltyPercent !== null ? (
-                    <p className="mt-1 text-xs text-fg-muted">
-                      Bản quyền tác giả theo cấu hình giá:{' '}
-                      <strong>{designerRoyaltyPercent}%</strong> — số tiền quyết toán theo công
-                      thức giá của VCUBE.
-                    </p>
-                  ) : (
-                    <p className="mt-1 text-xs text-fg-muted">
-                      Hoa hồng tác giả: <strong>{EMPTY_VALUE}</strong> (chưa cấu hình tỉ lệ bản
-                      quyền trong giá)
-                    </p>
-                  )}
+                  <p className="mt-1 text-xs text-fg-muted">
+                    Kênh in: tỉ lệ/cách trả tác giả chưa được PO chốt — % này không áp dụng cho bản
+                    in.
+                  </p>
                 </div>
               </div>
             </div>
 
             <div className="flex flex-wrap justify-end gap-3 pt-2">
-              <Button type="button" variant="secondary" onClick={onCancel}>
+              <Button type="button" variant="secondary" onClick={handleCancelWizard}>
                 Hủy Bỏ
               </Button>
               <Button

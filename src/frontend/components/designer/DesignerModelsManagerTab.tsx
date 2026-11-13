@@ -6,6 +6,7 @@ import type { DataTableColumn } from '@frontend/ui';
 import { EMPTY_VALUE, formatCurrency } from '@frontend/lib/format';
 import { safeImageUrl } from '@frontend/lib/productImage';
 import { settingsAccessors, subscribeSettings } from '../../../backend/services/settingsService';
+import { removeProductImage, uploadProductImage } from '@backend/services/productImageService';
 import { useAuth } from '@frontend/context/AuthContext';
 import {
   DESIGNER_STATUS_FILTERS,
@@ -37,6 +38,16 @@ const CATEGORY_LABELS: Record<string, string> = {
   robotics: 'Robot',
   art: 'Nghệ thuật',
   tools: 'Công cụ',
+};
+
+/** URL ảnh chỉ nhận http/https (chặn `javascript:`/`data:` bịa thành ảnh). */
+const isHttpImageUrl = (raw: string): boolean => {
+  try {
+    const parsed = new URL(raw);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
 };
 
 /**
@@ -92,6 +103,12 @@ export const DesignerModelsManagerTab: React.FC<DesignerModelsManagerTabProps> =
   const [editStatus, setEditStatus] = useState<'draft' | 'under review'>('under review');
   const [editTags, setEditTags] = useState<string[]>([]);
   const [editTagInput, setEditTagInput] = useState('');
+  /** Ảnh listing (B-5): ảnh đầu là ảnh chính; `editImagePaths` chỉ chứa ảnh upload trong phiên. */
+  const [editImages, setEditImages] = useState<string[]>([]);
+  const [editImagePaths, setEditImagePaths] = useState<Record<string, string>>({});
+  const [editImageUrl, setEditImageUrl] = useState('');
+  const [editImageError, setEditImageError] = useState('');
+  const [isUploadingEditImage, setIsUploadingEditImage] = useState(false);
 
   // 3D Preview Modal State
   const [previewProduct, setPreviewProduct] = useState<Product | null>(null);
@@ -115,6 +132,10 @@ export const DesignerModelsManagerTab: React.FC<DesignerModelsManagerTabProps> =
     setEditStatus(isDraftStatus(prod.status) ? 'draft' : 'under review');
     setEditTags(prod.tags || []);
     setEditTagInput('');
+    setEditImages(prod.images ?? []);
+    setEditImagePaths({});
+    setEditImageUrl('');
+    setEditImageError('');
   };
 
   // Save Edit Product Changes
@@ -124,6 +145,11 @@ export const DesignerModelsManagerTab: React.FC<DesignerModelsManagerTabProps> =
     if (!isDesignerEditableStatus(editingProduct.status)) {
       onShowToast('Không sửa được sản phẩm đã xuất bản/lưu trữ — chỉ quản trị viên có quyền.');
       setEditingProduct(null);
+      return;
+    }
+    if (isUploadingEditImage) {
+      setEditImageError('Ảnh đang tải lên — chờ hoàn tất rồi lưu.');
+      onShowToast('Ảnh đang được tải lên — chờ hoàn tất rồi lưu thay đổi.');
       return;
     }
 
@@ -138,11 +164,14 @@ export const DesignerModelsManagerTab: React.FC<DesignerModelsManagerTabProps> =
       licenseType: editLicense,
       status: toStoredProductStatus(editStatus) as Product['status'],
       tags: editTags.length > 0 ? editTags : editingProduct.tags,
+      images: editImages,
     };
 
     if (onUpdateProduct) {
       onUpdateProduct(updatedProd);
     }
+    // Ảnh đã nằm trong sản phẩm ⇒ bỏ khỏi "ảnh tải trong phiên" (native `close` không xoá nhầm).
+    setEditImagePaths({});
     setEditingProduct(null);
     // Không tự báo thành công: App là bên ghi DB và sẽ báo kết quả thật.
   };
@@ -185,6 +214,48 @@ export const DesignerModelsManagerTab: React.FC<DesignerModelsManagerTabProps> =
 
   const handleRemoveEditTag = (tagToRemove: string) => {
     setEditTags(editTags.filter((t) => t !== tagToRemove));
+  };
+
+  /** B-5: upload nhiều ảnh lên bucket public; ảnh lỗi không được thêm (không báo thành công giả). */
+  const handleEditImagesSelected = async (files: File[]) => {
+    if (!user?.id) { setEditImageError('Cần đăng nhập tài khoản Nhà thiết kế để tải ảnh lên.'); return; }
+    setEditImageError('');
+    setIsUploadingEditImage(true);
+    const uploaded: string[] = [], failed: string[] = [];
+    try {
+      for (const file of files) {
+        try {
+          const result = await uploadProductImage(file, user.id);
+          uploaded.push(result.url);
+          setEditImagePaths((prev) => ({ ...prev, [result.url]: result.path }));
+        } catch (err) {
+          failed.push(err instanceof Error ? err.message : `Không tải được ảnh "${file.name}".`);
+        }
+      }
+      if (uploaded.length) setEditImages((prev) => [...prev, ...uploaded]);
+      if (failed.length) setEditImageError(failed.join(' · '));
+    } finally { setIsUploadingEditImage(false); }
+  };
+  const handleAddEditImageUrl = () => {
+    const raw = editImageUrl.trim();
+    if (!raw) return;
+    if (!isHttpImageUrl(raw)) { setEditImageError('URL ảnh không hợp lệ — chỉ nhận địa chỉ http/https.'); return; }
+    setEditImages((prev) => (prev.includes(raw) ? prev : [...prev, raw]));
+    setEditImageUrl('');
+    setEditImageError('');
+  };
+  const handleRemoveEditImage = (url: string) => {
+    setEditImages((prev) => prev.filter((item) => item !== url));
+    const path = editImagePaths[url];
+    if (path) void removeProductImage(path);
+  };
+  const handleMakePrimaryEditImage = (url: string) =>
+    setEditImages((prev) => [url, ...prev.filter((item) => item !== url)]);
+
+  /** Huỷ modal: dọn ảnh vừa upload trong phiên (ảnh cũ trong DB giữ nguyên). */
+  const closeEditModal = () => {
+    void Promise.all(Object.values(editImagePaths).map((path) => removeProductImage(path)));
+    setEditingProduct(null);
   };
 
   // Chỉ ấn phẩm của CHÍNH tác giả: ưu tiên khoá `designerId` (policy products.designer_id),
@@ -420,14 +491,13 @@ export const DesignerModelsManagerTab: React.FC<DesignerModelsManagerTabProps> =
         }
       />
 
-      {/* MODAL 1: EDIT PRODUCT DETAILS & PRICING */}
-      {editingProduct && (
-        <Modal
-          open
-          onClose={() => setEditingProduct(null)}
-          size="lg"
-          title={<span className="flex items-center gap-2"><Icon name="edit" size={22} className="text-primary" />{'Chỉnh sửa ấn phẩm & giá in'}</span>}
-        >
+      {/* MODAL 1: EDIT PRODUCT DETAILS & PRICING — luôn mount, chỉ đổi `open` (StrictMode) */}
+      <Modal
+        open={editingProduct !== null}
+        onClose={closeEditModal}
+        size="lg"
+        title={<span className="flex items-center gap-2"><Icon name="edit" size={22} className="text-primary" />{'Chỉnh sửa ấn phẩm & giá in'}</span>}
+      >
             <form onSubmit={handleSaveEditProduct} className="space-y-4">
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <Field label="Tên ấn phẩm" required>
@@ -527,6 +597,18 @@ export const DesignerModelsManagerTab: React.FC<DesignerModelsManagerTabProps> =
                       Tác giả nhận: <strong>{EMPTY_VALUE}</strong> — tỉ lệ bản quyền tệp số không
                       nằm trong cấu hình giá, VCUBE công bố khi quyết toán.
                     </p>
+                    {designerRoyaltyPercent !== null ? (
+                      <p className="mt-1 text-xs text-fg-muted">
+                        Bản quyền tác giả cho TỆP SỐ theo cấu hình giá:{' '}
+                        <strong>{designerRoyaltyPercent}%</strong> — số tiền quyết toán theo công
+                        thức giá của VCUBE.
+                      </p>
+                    ) : (
+                      <p className="mt-1 text-xs text-fg-muted">
+                        Hoa hồng tác giả tệp số: <strong>{EMPTY_VALUE}</strong> (chưa cấu hình tỉ lệ
+                        bản quyền trong giá)
+                      </p>
+                    )}
                   </div>
 
                   <div>
@@ -547,18 +629,10 @@ export const DesignerModelsManagerTab: React.FC<DesignerModelsManagerTabProps> =
                         </div>
                       )}
                     </Field>
-                    {designerRoyaltyPercent !== null ? (
-                      <p className="mt-1 text-xs text-fg-muted">
-                        Bản quyền tác giả theo cấu hình giá:{' '}
-                        <strong>{designerRoyaltyPercent}%</strong> — số tiền quyết toán theo công
-                        thức giá của VCUBE.
-                      </p>
-                    ) : (
-                      <p className="mt-1 text-xs text-fg-muted">
-                        Hoa hồng tác giả: <strong>{EMPTY_VALUE}</strong> (chưa cấu hình tỉ lệ bản
-                        quyền trong giá)
-                      </p>
-                    )}
+                    <p className="mt-1 text-xs text-fg-muted">
+                      Kênh in: tỉ lệ/cách trả tác giả chưa được PO chốt — % này không áp dụng cho
+                      bản in.
+                    </p>
                   </div>
                 </div>
               </div>
@@ -596,6 +670,43 @@ export const DesignerModelsManagerTab: React.FC<DesignerModelsManagerTabProps> =
                 </div>
               </div>
 
+              {/* B-5: ảnh listing — upload thật hoặc dán URL; ảnh đầu là ảnh chính */}
+              <div className="space-y-3 rounded-md border border-line-subtle bg-surface-muted p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-fg-muted">Ảnh listing · PNG/JPG/WEBP ≤10 MB · ảnh đầu là ảnh chính</span>
+                  <label htmlFor="edit-product-images" className={`inline-flex min-h-10 cursor-pointer items-center justify-center gap-1.5 rounded-md bg-primary px-3 text-xs font-semibold text-primary-fg transition-colors duration-200 focus-within:ring-2 focus-within:ring-ring ${isUploadingEditImage ? 'pointer-events-none opacity-60' : 'hover:bg-primary-hover'}`}>
+                    <Icon name="photo_library" size={16} />{isUploadingEditImage ? 'ĐANG TẢI ẢNH…' : 'TẢI ẢNH LÊN'}
+                  </label>
+                  <input id="edit-product-images" type="file" accept="image/png,image/jpeg,image/webp" multiple className="sr-only"
+                    onChange={(e) => { const files = Array.from(e.target.files ?? []); e.target.value = ''; if (files.length > 0) void handleEditImagesSelected(files); }} />
+                </div>
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <Field label="URL ảnh" hideLabel className="min-w-0 flex-1">
+                    {(control) => (
+                      <Input {...control} type="url" size="sm" placeholder="https://… (dán URL ảnh)" value={editImageUrl}
+                        onChange={(e) => setEditImageUrl(e.target.value)}
+                        onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleAddEditImageUrl(); } }} />
+                    )}
+                  </Field>
+                  <Button type="button" variant="secondary" size="sm" onClick={handleAddEditImageUrl}>Thêm URL</Button>
+                </div>
+                <p className={editImages.length === 0 ? 'rounded-md border border-dashed border-line-control bg-surface px-3 py-4 text-center text-xs text-fg-muted' : 'hidden'}>Chưa có ảnh — cần ≥1 ảnh thật để quản trị viên đăng bán.</p>
+                <ul className={editImages.length === 0 ? 'hidden' : 'grid grid-cols-2 gap-2 sm:grid-cols-3'}>
+                  {editImages.map((url, index) => (
+                    <li key={url} className="min-w-0 overflow-hidden rounded-md border border-line bg-surface">
+                      <img src={safeImageUrl(url) || url} alt={index === 0 ? 'Ảnh chính' : `Ảnh ${index + 1}`} className="aspect-square w-full object-cover" />
+                      <div className="flex items-center justify-between gap-1 p-1">
+                        {index === 0
+                          ? <span className="px-1 text-xs font-semibold text-primary">CHÍNH</span>
+                          : <button type="button" onClick={() => handleMakePrimaryEditImage(url)} className="rounded-sm px-1 text-xs text-fg-muted transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Đặt chính</button>}
+                        <button type="button" onClick={() => handleRemoveEditImage(url)} aria-label={`Xoá ảnh ${index + 1}`} className="grid size-6 shrink-0 place-items-center rounded-sm text-fg-muted transition-colors hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><Icon name="delete" size={14} /></button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+                {editImageError ? <p role="alert" className="text-xs font-medium text-danger">{editImageError}</p> : null}
+              </div>
+
               <Field label="Mô tả kỹ thuật">
                 {(control) => (
                   <textarea
@@ -612,7 +723,7 @@ export const DesignerModelsManagerTab: React.FC<DesignerModelsManagerTabProps> =
                 <Button
                   type="button"
                   variant="secondary"
-                  onClick={() => setEditingProduct(null)}
+                  onClick={closeEditModal}
                 >
                   Huỷ
                 </Button>
@@ -622,7 +733,6 @@ export const DesignerModelsManagerTab: React.FC<DesignerModelsManagerTabProps> =
               </div>
             </form>
         </Modal>
-      )}
 
       {/* MODAL 2: 3D PREVIEW INSPECTION */}
       {previewProduct && (
