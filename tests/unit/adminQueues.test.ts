@@ -121,6 +121,29 @@ describe('buildAdminQueueCards — 4 card, “—” vs 0', () => {
     }
   });
 
+  test('đã tải xong + bảng đơn rỗng ⇒ count 0 (bảng trống thật, không phải “—”)', () => {
+    for (const empty of [undefined, null, []]) {
+      const cards = buildAdminQueueCards(empty, NOW, { loaded: true });
+      assert.deepEqual(cards.map((card) => card.count), [0, 0, 0, 0]);
+      assert.deepEqual(cards.map((card) => card.orderIds), [[], [], [], []]);
+    }
+  });
+
+  test('chưa tải xong (loaded:false) ⇒ count null dù có đơn', () => {
+    const unpaid = order({ id: 'a', payment: { status: 'unpaid' } });
+    const cards = buildAdminQueueCards([unpaid], NOW, { loaded: false });
+    assert.deepEqual(cards.map((card) => card.count), [null, null, null, null]);
+  });
+
+  test('đã tải xong + có đơn ⇒ đếm theo đúng predicate', () => {
+    const unpaid = order({ id: 'a', payment: { status: 'unpaid' } });
+    const cards = buildAdminQueueCards([unpaid], NOW, { loaded: true });
+    const byId = Object.fromEntries(cards.map((card) => [card.id, card]));
+    assert.equal(byId['awaiting-payment'].count, 1);
+    assert.deepEqual(byId['awaiting-payment'].orderIds, ['a']);
+    assert.equal(byId['overdue-delivery'].count, 0);
+  });
+
   test('có dữ liệu nhưng không đơn nào khớp ⇒ count 0 (số 0 thật)', () => {
     const clean = order({
       status: 'completed',

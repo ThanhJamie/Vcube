@@ -11,6 +11,7 @@
  * LUẬT ĐẾM (V1 — chỉ dùng dữ liệu đơn đã nạp, KHÔNG tự suy):
  *   - `null` = CHƯA có dữ liệu đơn (mảng rỗng/không truyền) ⇒ UI hiển thị “—”.
  *   - `0` = có dữ liệu đơn nhưng không đơn nào khớp ⇒ UI hiển thị `0` (số 0 thật).
+ *   - `{ loaded: true }` = bảng đơn đã tải xong ⇒ mảng rỗng vẫn là `0` (bảng trống thật).
  *   - Đơn `completed`/`cancelled` là terminal ⇒ không vào hàng đợi nào.
  *
  * KHÔNG đọc DB, KHÔNG gọi mạng — chỉ nhận `Order[]` đã nạp.
@@ -222,14 +223,19 @@ export function adminQueueOrderIds(
 
 /**
  * Đếm 4 hàng đợi trên cùng một mảng đơn.
- * `orders` rỗng/không truyền ⇒ `count = null` cho CẢ BỐN card (UI “—”), không rơi về 0 giả.
+ *
+ * `loaded` cho caller phân biệt “đã tải xong và bảng đơn RỖNG” (0 thật) với “chưa có dữ liệu”.
+ * Bỏ `loaded` ⇒ hành vi cũ: `orders` rỗng/không truyền ⇒ `count = null` (UI “—”), không 0 giả.
  */
 export function buildAdminQueueCards(
   orders: readonly Order[] | null | undefined,
   now: number = Date.now(),
+  options?: { loaded?: boolean },
 ): AdminQueueCard[] {
-  const hasData = Array.isArray(orders) && orders.length > 0;
-  const openOrders = hasData ? (orders as Order[]).filter(isOpenOrder) : [];
+  const hasData =
+    options?.loaded === true ||
+    (options?.loaded !== false && Array.isArray(orders) && orders.length > 0);
+  const openOrders = hasData ? ((orders ?? []) as Order[]).filter(isOpenOrder) : [];
 
   return ADMIN_QUEUE_DEFINITIONS.map((definition) => {
     if (!hasData) return { ...definition, count: null, orderIds: [] };

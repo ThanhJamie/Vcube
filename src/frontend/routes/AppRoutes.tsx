@@ -427,6 +427,8 @@ export function AppRoutes({
                   productsError={productsError}
                   loadProducts={loadProducts}
                   orders={orders}
+                  ordersLoading={ordersLoading}
+                  ordersError={ordersError}
                   siteContent={siteContent}
                   materials={materials}
                   printers={printers}
@@ -461,6 +463,8 @@ export function AppRoutes({
                   productsError={productsError}
                   loadProducts={loadProducts}
                   orders={orders}
+                  ordersLoading={ordersLoading}
+                  ordersError={ordersError}
                   siteContent={siteContent}
                   materials={materials}
                   printers={printers}

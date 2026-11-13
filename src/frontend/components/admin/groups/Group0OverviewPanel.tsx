@@ -133,11 +133,14 @@ export const Group0OverviewPanel: React.FC<Group0OverviewPanelProps> = ({
 
   // ---------------------------------------------------------------------------
   // 4 hàng đợi việc (A0): đếm bằng module thuần `adminQueues` — định nghĩa đã có unit test.
-  // Mảng đơn rỗng ⇒ `count = null` ⇒ UI “—”, không rơi về 0 giả.
+  // `loaded` = đã tải xong và không lỗi ⇒ bảng đơn RỖNG vẫn là 0 thật; lỗi/đang tải ⇒ null (“—”).
   // ---------------------------------------------------------------------------
   const queueCards = useMemo(
-    () => buildAdminQueueCards(ordersError ? null : orders),
-    [orders, ordersError],
+    () =>
+      buildAdminQueueCards(ordersError ? null : orders, Date.now(), {
+        loaded: !ordersLoading && !ordersError,
+      }),
+    [orders, ordersLoading, ordersError],
   );
 
   /** Lý do “—” cho cả 4 queue: lỗi tải, đang tải, hay chưa nhận được danh sách đơn. */
