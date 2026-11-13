@@ -5,7 +5,7 @@
 > trạng thái triển khai, blocker và kế hoạch. Dùng file này để lập change plan; các tài liệu chi tiết
 > vẫn nằm trong `docs/po/marketplace/` và `docs/security/`.
 >
-> **Mốc:** HEAD `bce9154` + working tree **chưa commit** (dirty ~87 entry). Không push/deploy.
+> **Mốc:** đo 2026-11-12 tại HEAD `bce9154` (tree dirty lúc đo); số hiện tại ở §0.1/§3.1 (2026-11-13).
 > **Mức bằng chứng:** `FACT` = source/DDL/policy deployed · `LOCAL-RUNTIME` = chạy trên Supabase local
 > disposable · `MOCK` = browser mock · `NOT RUN` = chưa chạy production/staging.
 
@@ -64,13 +64,13 @@
 
 ## 0.3 C0 — baseline evidence (source + local DB)
 
-> **Snapshot tại HEAD `bce9154` (2026-11-12)** — giữ nguyên làm bằng chứng lịch sử; số hiện tại ở §3.1.
+> **Snapshot tại HEAD `bce9154` (2026-11-12)** — bằng chứng lịch sử; số hiện tại ở §3.1.
 
 | Hạng mục | Giá trị đo |
 |---|---|
 | HEAD / dirty | `bce9154` / ~87 entry (15+ modified, còn lại untracked) — số động |
 | Migration | **15**; #14 gộp drift + containment + B-5/B-6, #15 admin containment |
-| DB project | 34 bảng, 2 view, **32 function**, 2 bucket (`cad-files` private, `product-images` public); **không có `print-files`** |
+| DB project | 33 bảng canonical (+1 bảng backup tay), 2 view, **32 function**, 2 bucket (`cad-files` private, `product-images` public); **không có `print-files`** |
 | DB trắng local | `supabase db reset` 14/14 PASS; probe containment/refund PASS |
 | Checkout hiện tại | `VITE_ATOMIC_ORDER` chưa set ⇒ legacy `saveOrder`; shape `pending_payment/stage 0/awaiting|cod` khớp policy guest-insert mới (probe guest ALLOW, paid DENY) |
 | Unit / check | 306 / 24 gate |

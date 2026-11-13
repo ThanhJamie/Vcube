@@ -1,8 +1,9 @@
 # Giao file số sau khi mua (digital delivery)
 
-> Trạng thái: **DRAFT — thiết kế, CHƯA chạy migration, CHƯA sửa code** (2026-11-09).
+<!-- doc-meta: status=snapshot; verified=2026-11-13; owner=lead -->
+
+> Trạng thái: **SNAPSHOT — lịch sử thiết kế (2026-11-09)**. Các function digital-delivery đã được gộp vào **#14 `20261112_runtime_reconciliation.sql`** (2026-11-12); file `20261025090000_digital_delivery.sql` đề xuất dưới đây **chưa bao giờ được tạo** và đã bị #14 thay thế. Source đã dùng tính năng (`deliveryService`, checkout, asset library). Trạng thái hiện tại xem #14 + source; production **NOT RUN**.
 > Phạm vi: làm cho luồng “mua file CAD → tải được” chạy đúng, an toàn, không bịa dữ liệu.
-> Migration: các function digital-delivery đã được gộp vào **#14 `20261112_runtime_reconciliation.sql`** (cùng containment P0-6).
 
 ---
 
@@ -43,9 +44,10 @@ Kết luận: **PA1**. `order_files` chỉ được ghi bởi `SECURITY DEFINER`
 
 ---
 
-## 3. SQL đầy đủ (ĐỀ XUẤT — chưa chạy)
+## 3. SQL đầy đủ (ĐỀ XUẤT lịch sử — đã gộp vào #14, file đề xuất chưa từng được tạo)
 
-File: `supabase/migrations/20261025090000_digital_delivery.sql`
+File đề xuất (CHƯA tạo): `supabase/migrations/20261025090000_digital_delivery.sql` — nội dung dưới đây
+đã được thay thế bởi #14 `20261112_runtime_reconciliation.sql`.
 
 ```sql
 -- ============================================================================
@@ -450,7 +452,7 @@ Bổ sung khi có môi trường sống: chạy `node scripts/verify-rls.mjs` v�
 
 ## 7. Tóm tắt thay đổi khi được duyệt
 
-1. Tạo `supabase/migrations/20261025090000_digital_delivery.sql` (mục 3).
+1. ~~Tạo `supabase/migrations/20261025090000_digital_delivery.sql` (mục 3)~~ — file này **chưa từng được tạo**; các function đã được gộp vào #14 `20261112_runtime_reconciliation.sql`.
 2. `src/backend/supabase/database.ts`: thêm `finalizeDigitalDelivery`, `getMyOrderFiles`, `claimGuestOrder`.
 3. `src/frontend/hooks/useOrdersData.ts`: nguồn `assets` chuyển sang `get_my_order_files`.
 4. `src/frontend/views/CheckoutView.tsx`: gọi finalize best-effort (chỉ user đã đăng nhập).

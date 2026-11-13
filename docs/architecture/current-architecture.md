@@ -2,7 +2,7 @@
 # VCUBE — kiến trúc hiện tại (sơ đồ)
 
 > **Đo tại HEAD `bce9154` + working tree 13/11/2026.** Số liệu DB đọc trực tiếp (SELECT-only):
-> **34 bảng** (33 canonical + 1 bảng backup tay `_bak_designer_profiles_20260924`), **2 view**,
+> **33 bảng** (+1 bảng backup tay `_bak_designer_profiles_20260924`), **2 view**,
 > **32 function**, **16 migration**, **97 policy bảng**, **11 policy storage**, **2 bucket**.
 > UI: **32 route**, 6 Zustand store, 29 primitive. Không có Next.js runtime — Vite SPA tĩnh.
 >
