@@ -1,13 +1,13 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Product } from '../../../types';
 import { ThreeModelViewer } from '../LazyThreeModelViewer';
 import { Button, ConfirmDialog, DataTable, EmptyState, Field, Icon, Input, Modal, Select } from '@frontend/ui';
 import type { DataTableColumn } from '@frontend/ui';
 import { EMPTY_VALUE, formatCurrency } from '@frontend/lib/format';
 import { safeImageUrl } from '@frontend/lib/productImage';
-import { settingsAccessors, subscribeSettings } from '../../../backend/services/settingsService';
 import { removeProductImage, uploadProductImage } from '@backend/services/productImageService';
 import { useAuth } from '@frontend/context/AuthContext';
+import { useDesignerRoyaltyPercent } from '@frontend/hooks/useSettings';
 import {
   DESIGNER_STATUS_FILTERS,
   DESIGNER_STATUS_OPTIONS,
@@ -49,22 +49,6 @@ const isHttpImageUrl = (raw: string): boolean => {
     return false;
   }
 };
-
-/**
- * A6 (data-honesty): tỉ lệ bản quyền tác giả đọc từ cấu hình giá thật
- * (`pricing_configs.designerRoyaltyPercent`), KHÔNG dùng số cứng 90%/10%. Chưa cấu hình ⇒
- * `null` ⇒ hiện `—`.
- */
-const readDesignerRoyaltyPercent = (): number | null => {
-  const v = settingsAccessors.pricingConfig()?.designerRoyaltyPercent;
-  return typeof v === 'number' && Number.isFinite(v) ? v : null;
-};
-
-function useDesignerRoyaltyPercent(): number | null {
-  const [percent, setPercent] = useState<number | null>(readDesignerRoyaltyPercent);
-  useEffect(() => subscribeSettings(() => setPercent(readDesignerRoyaltyPercent())), []);
-  return percent;
-}
 
 export interface DesignerModelsManagerTabProps {
   products: Product[];

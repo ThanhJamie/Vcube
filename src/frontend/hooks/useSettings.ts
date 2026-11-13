@@ -165,3 +165,21 @@ export function useAuditLog(options: UseAuditLogOptions = {}): UseAuditLogResult
 
   return { entries, loading, error, reload };
 }
+
+/**
+ * A6 (data-honesty): tỉ lệ bản quyền tác giả phải đọc từ cấu hình giá thật
+ * (`pricing_configs.designerRoyaltyPercent`), KHÔNG dùng số cứng 90%/10%. Chưa cấu hình ⇒
+ * `null` ⇒ UI hiện `—`, không đoán hộ. Đặt ở đây vì file đã có baseline `backend/services`
+ * (`check-import-boundaries`) — hook dùng chung cho nhiều tab designer, không chép 2 bản.
+ */
+export const readDesignerRoyaltyPercent = (): number | null => {
+  const v = settingsAccessors.pricingConfig()?.designerRoyaltyPercent;
+  return typeof v === 'number' && Number.isFinite(v) ? v : null;
+};
+
+/** Hook đồng bộ tỉ lệ bản quyền designer khi admin đổi cấu hình giá. */
+export function useDesignerRoyaltyPercent(): number | null {
+  const [percent, setPercent] = useState<number | null>(readDesignerRoyaltyPercent);
+  useEffect(() => subscribeSettings(() => setPercent(readDesignerRoyaltyPercent())), []);
+  return percent;
+}

@@ -1,11 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Product } from '../../../types';
 import { ThreeModelViewer } from '../LazyThreeModelViewer';
 import { Button, Field, Icon, Input, Select } from '@frontend/ui';
 import { EMPTY_VALUE, formatNumber } from '@frontend/lib/format';
-import { settingsAccessors, subscribeSettings } from '../../../backend/services/settingsService';
 import { useAuth } from '@frontend/context/AuthContext';
 import { AssetService } from '@backend/services/assetService';
+import { useDesignerRoyaltyPercent } from '@frontend/hooks/useSettings';
 import {
   removeProductImage,
   uploadProductImage,
@@ -29,22 +29,6 @@ const CATEGORY_LABELS: Record<string, string> = {
   art: 'Nghệ thuật',
   tools: 'Công cụ',
 };
-
-/**
- * A6 (data-honesty): tỉ lệ bản quyền tác giả phải đọc từ cấu hình giá thật
- * (`pricing_configs.designerRoyaltyPercent` qua cache `settingsAccessors.pricingConfig()`),
- * KHÔNG dùng số cứng 90%/10%. Chưa cấu hình ⇒ `null` ⇒ UI hiện `—`, không đoán hộ.
- */
-const readDesignerRoyaltyPercent = (): number | null => {
-  const v = settingsAccessors.pricingConfig()?.designerRoyaltyPercent;
-  return typeof v === 'number' && Number.isFinite(v) ? v : null;
-};
-
-function useDesignerRoyaltyPercent(): number | null {
-  const [percent, setPercent] = useState<number | null>(readDesignerRoyaltyPercent);
-  useEffect(() => subscribeSettings(() => setPercent(readDesignerRoyaltyPercent())), []);
-  return percent;
-}
 
 export interface DesignerUploadWizardTabProps {
   onAddNewProduct: (product: Product) => void | Promise<void>;
