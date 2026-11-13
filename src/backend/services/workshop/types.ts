@@ -1,4 +1,5 @@
 import type { WriteResult } from '../../lib/result';
+import type { PrintFileRef } from '../../../lib/printFileReadiness';
 
 
 
@@ -197,6 +198,8 @@ export interface MyAccessoryInput {
 export interface MyQueueItem {
   id: string;
   name: string;
+  /** `physical` mới cần in; `digital` = mua tệp số (không vào việc in). `null` = đơn cũ chưa lưu. */
+  type: 'physical' | 'digital' | null;
   quantity: number;
   material: string | null;
   color: string | null;
@@ -209,8 +212,8 @@ export interface MyQueueItem {
   /** Khối lượng nhựa 1 chi tiết (g) — chỉ để hiển thị, không tự tính lại. */
   weightGrams: number | null;
   note: string | null;
-  /** Tham chiếu tệp in đã lưu cùng đơn (path/bucket); null = chưa có ⇒ chặn bắt đầu in. */
-  printFile: { path: string; name: string | null } | null;
+  /** V1 — tham chiếu tệp in đã lưu cùng đơn; null = chưa có ⇒ cổng in đóng. */
+  printFile: PrintFileRef | null;
 }
 
 /** Một đơn được giao CHO XƯỞNG NÀY (`orders.assigned_workshop_id = partner_id`). */

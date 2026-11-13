@@ -8,19 +8,20 @@
 
 | Thay đổi | Ghi chú |
 |---|---|
-| `MyQueueItem.printFile` (`{path,name}`) + mapping từ `orders.items` jsonb | Không migration; đơn cũ thiếu ⇒ null |
-| `PrintJobDetail` hiện “đã có tham chiếu tệp” hoặc “chưa đủ cho tất cả dòng hàng” | Không dựng link tải khi chưa có signed URL/quyền |
-| `productionRules.canStartPrinting(items)` | Yêu cầu **mọi** dòng có `printFile.path` |
-| Lab queue: tách **Nhận việc** (kiểm tra hồ sơ) khỏi **bắt đầu sản xuất** | Nút nấc 3+ bị khoá nếu thiếu tệp; `applyStage` guard tầng 2 |
-| Admin/khách không đổi | Admin chưa có file gate; xem mục mở |
+| `MyQueueItem.printFile` (contract `PrintFileRef`, giữ `source/path/productId/checksum…`) + mapping từ `orders.items` jsonb | Không migration; đơn cũ thiếu ⇒ null |
+| `PrintJobDetail` hiện trạng thái tệp **theo từng dòng** (đã xác minh / thiếu / chưa xác minh / catalog chưa resolve) | Không dựng link tải khi chưa có signed URL/quyền |
+| `src/lib/printFileReadiness.ts` — luật dùng chung: chỉ mở khi có **xác minh máy chủ** cho đúng nguồn; `path`/`productId`/`verifiedAt` client khai không mở cổng | 21 unit test; cổng fail-closed vì chưa có dịch vụ Storage |
+| Lab queue: tách **Nhận việc** (kiểm tra hồ sơ) khỏi **bắt đầu sản xuất** | Nút nấc 3+ bị khoá khi cổng đóng; `applyStage` guard tầng 2 |
+| Admin Kanban dùng **cùng** `stageMoveOf` + `printFileGateFields` | Vào nấc in (>=3) bị chặn với lý do lấy từ cùng luật |
+| Đường ghi: `workshop/queue.updateMyOrderProgress` + `supabase/orderStatus.updateOrderStatus` | Đọc nấc/items từ DB, chỉ chặn **bước vào** nấc in; DB-level RPC vẫn chờ migration |
 
-## 2. Đã kiểm mock
+## 2. Đã kiểm (source/unit — KHÔNG phải runtime)
 
-- Đơn stage 2 có `printFile` → nút nấc 4 (“Gia nhiệt máy”/bắt đầu in) **enabled**; detail hiện `model.stl`.
-- Đơn stage 2 **không** có `printFile` → nút nấc 4 **disabled** + title “Chưa đủ tệp in…”; detail báo `0/1` dòng có tệp.
-- “Nhận việc” vẫn được ở nấc 0/1 (COD/đã trả) dù thiếu tệp — đúng nghĩa nhận để kiểm tra.
-- 1440/390: 0 tràn, 0 pageerror.
-- Gate: tsc PASS; 203/203; `npm run check` 24/24.
+- Gate: `npm run lint` PASS; `npm run test:unit` **224/224** (thêm 21 test `printFileReadiness`); `npm run build` PASS; `npm run check` **24/24**.
+- Unit khẳng định: path tự khai + `verifiedAt` giả **không** mở cổng; catalog chỉ có `productId` bị `catalog_unresolved`; digital-only không chặn; mixed item đóng cả đơn với lý do đúng số dòng.
+- **Browser mock đã chạy** (Supabase REST/Auth mock, dev server thật): `/lab/queue` + phiếu việc ở **390/768/1440 — 0 pageerror, 0 console error, 0 tràn ngang**; custom có `verifiedAt` tự khai vẫn bị khóa nấc in, catalog báo chưa resolve, digital-only không bị chặn vì tệp, “Nhận việc” vẫn bấm được, không có PATCH nhảy nấc. Admin `/admin/queue`: nút “Tiếp” 2→3 bị khóa, title nêu đúng lý do catalog, không PATCH.
+- Đây là **browser mock**, không phải VERIFIED_RUNTIME (không có object/bucket/RLS/đơn thật).
+- Hệ quả cố ý: chưa có dịch vụ xác minh tệp ⇒ **mọi đơn hiện bị chặn ở nấc in** (trước đây cũng bị chặn vì checkout không ghi `printFile`, nhưng admin Kanban thì chưa có gate).
 
 ## 3. Còn mở (cần quyết định trước khi dùng đơn thật)
 
@@ -32,7 +33,8 @@
 4. **VietQR/COD:** giả định VietQR trả trước, COD in trước — cần PO xác nhận trước đơn thật.
 5. **Trừ kho idempotent:** chưa có cột/ledger unique; gọi lại `completed` có thể trừ lần 2. Cần `orders.inventory_deducted_at`/bảng deduction hoặc RPC atomic (migration chưa áp).
 6. **RLS PII:** chưa kiểm runtime xưởng chỉ đọc SĐT/địa chỉ đơn được gán; UI filter chưa đủ.
-7. **Admin file gate:** chưa áp `canStartPrinting` trong Kanban admin.
+7. **Admin file gate:** đã nối cùng luật ở UI + `orderStatus.updateOrderStatus`; **DB-level** (direct API/RPC) vẫn chưa chặn — cần migration/trigger được duyệt.
+8. **Dịch vụ xác minh tệp:** chưa có `verify` object/role ⇒ cổng in luôn đóng; cần V1a upload + resolver catalog thì mới mở được.
 
 ## 4. Ghi chú
 

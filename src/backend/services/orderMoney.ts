@@ -35,7 +35,12 @@ export interface OrderMoneyConfig {
   workshopCommissionPercent: number | null;
   /** Fallback royalty: `pricing_configs.config.designerRoyaltyPercent` (%). */
   defaultDesignerRoyaltyPercent: number | null;
-  /** Royalty % theo tên designer đọc từ `designer_profiles` (chỉ tên khớp DUY NHẤT). */
+  /**
+   * Royalty % theo `designer_id` của dòng số (`designer_profiles.user_id`) — NGUỒN CHÍNH.
+   * Có id mà không có tỉ lệ riêng ⇒ dùng `defaultDesignerRoyaltyPercent` (không đoán theo tên).
+   */
+  designerRoyaltyById: Record<string, number>;
+  /** Royalty % theo tên designer đọc từ `designer_profiles` — CHỈ fallback cho dòng thiếu id. */
   designerRoyaltyByName: Record<string, number>;
 }
 
@@ -50,8 +55,14 @@ export interface OrderMoneyItemInput {
   type: 'physical' | 'digital';
   unitPrice: number;
   quantity: number;
-  /** Tên designer hiển thị trên đơn — dùng tra royalty trong `designerRoyaltyByName`. */
+  /** Tên designer hiển thị trên đơn — chỉ dùng tra royalty khi dòng KHÔNG có `designerId` (legacy). */
   designerName?: string;
+  /**
+   * P0-9 — `designer_id` đã snapshot trên đơn (`orders.items[].designerId`). Dùng làm
+   * attribution + tra royalty theo id (`designerRoyaltyById`) khi không đọc được
+   * `products.designer_id`; KHÔNG suy từ `designerName`.
+   */
+  designerId?: string | null;
 }
 
 export interface ComputeOrderMoneyInput {
@@ -149,13 +160,21 @@ export function computeOrderMoney(input: ComputeOrderMoneyInput): ComputedOrderM
     }
 
     // FILE SỐ: royalty của designer + phí nền tảng theo % marketplace.
+    // `products.designer_id` (meta) là nguồn THẬT và thắng mọi snapshot — kể cả khi DB trả
+    // null; chỉ khi KHÔNG đọc được hàng sản phẩm mới dùng snapshot đơn. Không suy từ tên.
+    const resolvedDesignerId = meta ? meta.designerId ?? null : item.designerId ?? null;
     const designerName = (item.designerName ?? '').trim();
-    const royaltyFromProfile = designerName ? config.designerRoyaltyByName[designerName] : undefined;
-    const royalty = isNum(royaltyFromProfile)
-      ? royaltyFromProfile
-      : isNum(config.defaultDesignerRoyaltyPercent)
-        ? config.defaultDesignerRoyaltyPercent
-        : null;
+    // A-7: tra royalty theo `designer_id` trước; chỉ dòng KHÔNG có id mới tra tên (legacy).
+    const royaltyFromId = resolvedDesignerId ? config.designerRoyaltyById[resolvedDesignerId] : undefined;
+    const royaltyFromName =
+      resolvedDesignerId || !designerName ? undefined : config.designerRoyaltyByName[designerName];
+    const royalty = isNum(royaltyFromId)
+      ? royaltyFromId
+      : isNum(royaltyFromName)
+        ? royaltyFromName
+        : isNum(config.defaultDesignerRoyaltyPercent)
+          ? config.defaultDesignerRoyaltyPercent
+          : null;
     if (royalty === null) missing.add('designer_royalty_percent');
 
     const marketplaceFee = config.marketplaceFeePercent;
@@ -174,7 +193,7 @@ export function computeOrderMoney(input: ComputeOrderMoneyInput): ComputedOrderM
       unitPrice: item.unitPrice,
       lineTotal,
       workshopId: null,
-      designerId: meta?.designerId ?? null,
+      designerId: resolvedDesignerId,
       workshopCommissionPercentSnapshot: null,
       royaltyPercentSnapshot: royalty,
       workshopPayoutAmount: null,

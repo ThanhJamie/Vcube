@@ -25,6 +25,7 @@ const fullConfig = (over: Partial<OrderMoneyConfig> = {}): OrderMoneyConfig => (
   marketplaceFixedFeeVnd: 5000,
   workshopCommissionPercent: 8,
   defaultDesignerRoyaltyPercent: 10,
+  designerRoyaltyById: {},
   designerRoyaltyByName: {},
   ...over,
 });
@@ -35,6 +36,7 @@ const emptyConfig = (): OrderMoneyConfig => ({
   marketplaceFixedFeeVnd: null,
   workshopCommissionPercent: null,
   defaultDesignerRoyaltyPercent: null,
+  designerRoyaltyById: {},
   designerRoyaltyByName: {},
 });
 
@@ -91,6 +93,7 @@ describe('orderMoney — đơn TRỘN hàng in + file số', () => {
         workshopCommissionPercent: 10, // xưởng ăn 10%
         marketplaceFeePercent: 8, // file số chịu 8%
         marketplaceFixedFeeVnd: null,
+        designerRoyaltyById: { 'user-a': 12 }, // A-7: dòng số có designer_id ⇒ tra theo id
         designerRoyaltyByName: { 'Tác giả A': 12 },
         defaultDesignerRoyaltyPercent: 10,
       }),
@@ -220,6 +223,164 @@ describe('orderMoney — idempotency & payload builders', () => {
     assert.equal(row.amount, 123000);
     assert.equal(row.status, 'paid');
     assert.equal((row.payload as Record<string, unknown>).actor_id, 'admin-1');
+  });
+});
+
+/**
+ * P0-9 — DESIGNER ATTRIBUTION.
+ * Trước đây `order_items.designer_id` luôn null (orderService hardcode) ⇒ royalty/đối soát
+ * không biết trả ai. Test khoá: snapshot designerId trên đơn phải chảy vào dòng `order_items`,
+ * thiếu thì NULL (KHÔNG suy từ tên hiển thị), và `products.designer_id` thắng snapshot.
+ */
+describe('orderMoney — P0-9 designer attribution', () => {
+  test('snapshot designerId trên đơn ⇒ order item có designer_id', () => {
+    const money = computeOrderMoney({
+      items: [
+        {
+          productId: 'file-1',
+          type: 'digital',
+          unitPrice: 100000,
+          quantity: 1,
+          designerName: 'Tác giả A',
+          designerId: 'user-a',
+        },
+      ],
+      shippingFee: 0,
+      // Không có meta sản phẩm (đơn cũ / sản phẩm bị RLS che) ⇒ fallback snapshot đơn.
+      config: fullConfig(),
+    });
+    assert.equal(money.items[0].designerId, 'user-a');
+
+    const rows = buildOrderItemRows('VCB-9', money, () => 'row-id');
+    assert.equal(rows[0].designer_id, 'user-a');
+  });
+
+  test('thiếu designerId ở CẢ meta lẫn snapshot ⇒ NULL, không suy từ tên', () => {
+    const money = computeOrderMoney({
+      items: [{ productId: 'file-1', type: 'digital', unitPrice: 100000, quantity: 1, designerName: 'Tác giả A' }],
+      shippingFee: 0,
+      config: fullConfig({ designerRoyaltyByName: { 'Tác giả A': 12 } }),
+    });
+    assert.equal(money.items[0].designerId, null, 'tên trùng khớp royalty KHÔNG được dùng làm id');
+
+    const rows = buildOrderItemRows('VCB-9', money, () => 'row-id');
+    assert.equal(rows[0].designer_id, null);
+  });
+
+  test('products.designer_id (meta) thắng snapshot designerId của đơn', () => {
+    const money = computeOrderMoney({
+      items: [{ productId: 'file-1', type: 'digital', unitPrice: 100000, quantity: 1, designerId: 'from-order' }],
+      shippingFee: 0,
+      config: fullConfig(),
+      metaByProductId: { 'file-1': { sellerType: 'designer', designerId: 'from-db' } },
+    });
+    assert.equal(money.items[0].designerId, 'from-db');
+  });
+
+  test('meta sản phẩm có designer_id = NULL ⇒ NULL, KHÔNG lấy snapshot đơn (chống gán bừa)', () => {
+    const money = computeOrderMoney({
+      items: [{ productId: 'file-1', type: 'digital', unitPrice: 100000, quantity: 1, designerId: 'from-order' }],
+      shippingFee: 0,
+      config: fullConfig(),
+      metaByProductId: { 'file-1': { sellerType: 'platform', designerId: null } },
+    });
+    assert.equal(money.items[0].designerId, null);
+    assert.equal(buildOrderItemRows('VCB-9', money, () => 'row-id')[0].designer_id, null);
+  });
+
+  test('dòng IN giữ designer_id = NULL theo công thức §3b (không đổi royalty)', () => {
+    const money = computeOrderMoney({
+      items: [{ productId: 'print-1', type: 'physical', unitPrice: 200000, quantity: 1, designerId: 'user-a' }],
+      shippingFee: 0,
+      config: fullConfig(),
+    });
+    assert.equal(money.items[0].designerId, null);
+    assert.equal(money.items[0].designerPayoutAmount, null);
+  });
+});
+
+/**
+ * A-7 — ROYALTY TRA THEO `designer_id`.
+ * Công thức % KHÔNG đổi (§3b: royalty = tiền hàng SỐ × royalty_percent/100). Chỉ đổi NGUỒN
+ * tra tỉ lệ: id (`designer_profiles.user_id`) thắng tên; không có id mới fallback tên (legacy).
+ */
+describe('orderMoney — A-7 royalty tra theo designer_id', () => {
+  test('có id + có tỉ lệ riêng ⇒ id THẮNG tên', () => {
+    const money = computeOrderMoney({
+      items: [
+        { productId: 'file-1', type: 'digital', unitPrice: 200000, quantity: 1, designerName: 'Tác giả A', designerId: 'user-a' },
+      ],
+      shippingFee: 0,
+      config: fullConfig({
+        defaultDesignerRoyaltyPercent: 10,
+        designerRoyaltyById: { 'user-a': 15 },
+        designerRoyaltyByName: { 'Tác giả A': 12 },
+      }),
+    });
+    assert.equal(money.items[0].royaltyPercentSnapshot, 15);
+    assert.equal(money.items[0].designerPayoutAmount, 30000); // 15% × 200.000
+    assert.equal(money.designerPayoutAmount, 30000);
+  });
+
+  test('có id nhưng KHÔNG có tỉ lệ riêng ⇒ default (không đoán theo tên)', () => {
+    const money = computeOrderMoney({
+      items: [
+        { productId: 'file-1', type: 'digital', unitPrice: 200000, quantity: 1, designerName: 'Tác giả A', designerId: 'user-b' },
+      ],
+      shippingFee: 0,
+      config: fullConfig({
+        defaultDesignerRoyaltyPercent: 10,
+        designerRoyaltyById: { 'user-a': 15 },
+        designerRoyaltyByName: { 'Tác giả A': 12 },
+      }),
+    });
+    assert.equal(money.items[0].designerId, 'user-b');
+    assert.equal(money.items[0].royaltyPercentSnapshot, 10);
+    assert.equal(money.items[0].designerPayoutAmount, 20000); // 10% × 200.000
+  });
+
+  test('KHÔNG có id ⇒ fallback tên như cũ (legacy)', () => {
+    const money = computeOrderMoney({
+      items: [{ productId: 'file-1', type: 'digital', unitPrice: 200000, quantity: 1, designerName: 'Tác giả A' }],
+      shippingFee: 0,
+      config: fullConfig({
+        defaultDesignerRoyaltyPercent: 10,
+        designerRoyaltyById: { 'user-a': 15 },
+        designerRoyaltyByName: { 'Tác giả A': 12 },
+      }),
+    });
+    assert.equal(money.items[0].designerId, null);
+    assert.equal(money.items[0].royaltyPercentSnapshot, 12);
+    assert.equal(money.items[0].designerPayoutAmount, 24000); // 12% × 200.000
+  });
+
+  test('id có nhưng không có tỉ lệ riêng VÀ không có default ⇒ NULL (không bịa 0)', () => {
+    const money = computeOrderMoney({
+      items: [{ productId: 'file-1', type: 'digital', unitPrice: 200000, quantity: 1, designerName: 'Tác giả A', designerId: 'user-b' }],
+      shippingFee: 0,
+      config: fullConfig({
+        defaultDesignerRoyaltyPercent: null,
+        designerRoyaltyById: {},
+        designerRoyaltyByName: { 'Tác giả A': 12 },
+      }),
+    });
+    assert.equal(money.items[0].royaltyPercentSnapshot, null);
+    assert.equal(money.items[0].designerPayoutAmount, null);
+    assert.ok(money.missingConfig.includes('designer_royalty_percent'));
+  });
+
+  test('dòng IN vẫn 0 payout dù có designer_id trong map tỉ lệ', () => {
+    const money = computeOrderMoney({
+      items: [
+        { productId: 'print-1', type: 'physical', unitPrice: 500000, quantity: 1, designerName: 'Tác giả A', designerId: 'user-a' },
+      ],
+      shippingFee: 0,
+      config: fullConfig({ designerRoyaltyById: { 'user-a': 15 }, designerRoyaltyByName: { 'Tác giả A': 12 } }),
+    });
+    assert.equal(money.items[0].fulfillment, 'print');
+    assert.equal(money.items[0].royaltyPercentSnapshot, null);
+    assert.equal(money.items[0].designerPayoutAmount, null);
+    assert.equal(money.designerPayoutAmount, null, 'đơn chỉ có hàng in ⇒ payout designer NULL');
   });
 });
 

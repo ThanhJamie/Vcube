@@ -3,6 +3,12 @@ import { fail } from '../../lib/result';
 import { mapMyQueueOrder } from './shared';
 import type { MyQueueResult, MyOrderProgressInput, MyOrderProgressResult } from './types';
 import { deductMaterialsForCompletedOrder } from './inventory';
+import {
+  evaluatePrintFileGate,
+  formatPrintFileGateReason,
+  PRINTING_STAGE_INDEX,
+  type PrintFileItemLike,
+} from '../../../lib/printFileReadiness';
 
 
 
@@ -45,6 +51,38 @@ export async function updateMyOrderProgress(input: MyOrderProgressInput): Promis
   if (typeof input.layerProgress === 'number' && Number.isFinite(input.layerProgress)) {
     const clamped = Math.max(0, Math.min(100, Math.round(input.layerProgress)));
     payload.layer_progress = clamped;
+  }
+
+  /**
+   * V1 — CHẶN ĐƯỜNG GHI: chỉ cho BƯỚC VÀO nấc sản xuất khi cổng tệp in mở.
+   * Đọc nấc hiện tại + items từ DB (không tin tham số client). Đây là lớp chặn thứ hai
+   * sau UI; muốn tuyệt đối chống bypass phải chuyển luật này vào RPC (chưa áp migration).
+   */
+  if (input.stageIndex >= PRINTING_STAGE_INDEX) {
+    const { data: current, error: readError } = await supabase
+      .from('orders')
+      .select('items,status_stage_index')
+      .eq('id', input.orderId)
+      .eq('assigned_workshop_id', input.partnerId)
+      .maybeSingle();
+    if (readError) {
+      return fail(`Không đọc được hồ sơ đơn để kiểm tệp in: ${readError.message}`);
+    }
+    if (!current) {
+      return fail('Không tìm thấy đơn thuộc xưởng này — chưa có thay đổi nào được lưu.');
+    }
+    const row = current as unknown as Record<string, unknown>;
+    const currentStage =
+      typeof row.status_stage_index === 'number' ? row.status_stage_index : 0;
+    if (currentStage < PRINTING_STAGE_INDEX) {
+      const items = Array.isArray(row.items) ? (row.items as PrintFileItemLike[]) : [];
+      const gate = evaluatePrintFileGate(items);
+      if (!gate.ready) {
+        return fail(
+          `Chưa bắt đầu in được: ${formatPrintFileGateReason(gate)}. Chỉ được nhận việc/kiểm hồ sơ.`,
+        );
+      }
+    }
   }
 
   try {

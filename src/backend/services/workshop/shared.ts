@@ -1,5 +1,6 @@
 import { supabase } from '../../supabase/client';
 import type { MyWorkshopProfile, MyMachine, MyMaterial, MyInventoryLog, MyAccessory, MyQueueOrder } from './types';
+import type { PrintFileRef } from '../../../lib/printFileReadiness';
 
 
 
@@ -155,6 +156,7 @@ export function mapMyQueueOrder(d: Record<string, unknown>): MyQueueOrder {
     items: rawItems.map((it) => ({
       id: String(it.id ?? ''),
       name: String(it.name ?? ''),
+      type: it.type === 'digital' ? 'digital' : it.type === 'physical' ? 'physical' : null,
       quantity: toNumberOrNull(it.quantity) ?? 0,
       material: it.material ? String(it.material) : null,
       color: it.color ? String(it.color) : null,
@@ -165,17 +167,37 @@ export function mapMyQueueOrder(d: Record<string, unknown>): MyQueueOrder {
       layerHeightMm: toNumberOrNull(it.layerHeightMm),
       weightGrams: toNumberOrNull(it.weightGrams),
       note: it.note ? String(it.note) : null,
-      printFile:
-        it.printFile && typeof it.printFile === 'object' && typeof (it.printFile as Record<string, unknown>).path === 'string'
-          ? {
-              path: String((it.printFile as Record<string, unknown>).path),
-              name: (it.printFile as Record<string, unknown>).name
-                ? String((it.printFile as Record<string, unknown>).name)
-                : null,
-            }
-          : null,
+      printFile: toPrintFileRef(it.printFile),
     })),
   };
+}
+
+const trimmed = (value: unknown): string | null =>
+  typeof value === 'string' && value.trim().length > 0 ? value.trim() : null;
+
+/**
+ * V1 — chỉ GIỮ các trường của contract `PrintFileRef`; `verifiedAt` được map để hiển thị/audit
+ * nhưng cổng in KHÔNG dùng nó làm bằng chứng (xem `src/lib/printFileReadiness.ts`).
+ */
+export function toPrintFileRef(value: unknown): PrintFileRef | null {
+  if (!value || typeof value !== 'object') return null;
+  const raw = value as Record<string, unknown>;
+  const source = raw.source === 'custom_upload' || raw.source === 'catalog_product' ? raw.source : null;
+  const sizeBytes =
+    typeof raw.sizeBytes === 'number' && Number.isFinite(raw.sizeBytes) && raw.sizeBytes >= 0
+      ? raw.sizeBytes
+      : null;
+  const ref: PrintFileRef = {
+    source,
+    path: trimmed(raw.path),
+    productId: trimmed(raw.productId),
+    name: trimmed(raw.name),
+    sizeBytes,
+    contentType: trimmed(raw.contentType),
+    checksum: trimmed(raw.checksum),
+    verifiedAt: trimmed(raw.verifiedAt),
+  };
+  return ref.source || ref.path || ref.productId || ref.name ? ref : null;
 }
 
 export function toNumberOrNull(value: unknown): number | null {

@@ -53,6 +53,7 @@ export interface CartItem {
   type: 'physical' | 'digital';
   name: string;
   designer: string;
+  designerId?: string | null;
   image: string;
   price: number;
   quantity: number;
@@ -78,12 +79,8 @@ export interface CartItem {
   }[];
 }
 
-/**
- * Trạng thái thanh toán của đơn. `awaiting_payment` = đã tạo đơn nhưng CHƯA nhận
- * được tiền; chỉ một cổng thanh toán đã kiểm chứng hoặc người vận hành mới được
- * chuyển sang `paid` (xem `docs/design/data-honesty.md` PC-03).
- */
-export type OrderPaymentStatus = 'awaiting_payment' | 'paid' | 'cod' | 'cancelled' | 'unpaid';
+/** Trạng thái thanh toán; chỉ cổng đã kiểm chứng/ops mới được chuyển `paid` (PC-03). */
+export type OrderPaymentStatus = 'awaiting_payment' | 'paid' | 'cod' | 'cancelled' | 'unpaid' | 'refunded';
 
 /** OPS-01 — snapshot hướng dẫn chuyển khoản đã chốt lúc đặt đơn (`orders.payment` jsonb); đơn cũ đọc ĐÚNG snapshot, KHÔNG đọc `app_settings` hiện tại. */
 export type TransferInstructions = {
@@ -110,6 +107,7 @@ export interface Order {
     id: string;
     name: string;
     designer: string;
+    designerId?: string | null;
     type: 'physical' | 'digital';
     image: string;
     price: number;

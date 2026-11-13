@@ -1,4 +1,5 @@
 import type { BadgeVariant } from '@frontend/ui';
+import type { PrintFileRef } from '@/lib/printFileReadiness';
 import { Badge, Button, Card, Icon } from '@frontend/ui';
 import { EMPTY_VALUE, formatDate, formatNumber, formatWeight } from '@frontend/lib/format';
 
@@ -21,7 +22,7 @@ interface PrintJobItem {
   layerHeightMm?: number | null;
   weightGrams?: number | null;
   note?: string | null;
-  printFile?: { path: string; name?: string | null } | null;
+  printFile?: PrintFileRef | null;
 }
 interface PrintJobOrder {
   id: string;

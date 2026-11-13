@@ -7,6 +7,7 @@ import type {
   OrderItemRecord,
 } from '../../types/orderRecords';
 import { OrderDetailError } from '../../types/orderRecords';
+import { supabase } from '../supabase/client';
 import { dbService } from '../supabase/database';
 import { classifyOrderDetailError } from './orderDetailError';
 import { computeOrderMoney, buildOrderItemRows, isOrderAlreadyConfirmed } from './orderMoney';
@@ -38,6 +39,20 @@ export interface GetOrderDetailOptions {
    * (chủ đơn/admin).
    */
   token?: string;
+}
+
+/**
+ * Kết quả `OrderService.refundOrder` — map 1-1 từ RPC `refund_order`.
+ *
+ * `success=false` nghĩa là DB TỪ CHỐI (hoặc không trả bản ghi) ⇒ UI KHÔNG được hiện
+ * "đã hoàn tiền". `revokedFiles` = số `order_files` vừa bị thu hồi quyền tải.
+ */
+export interface RefundOrderResult {
+  success: boolean;
+  refundId?: string;
+  amount?: number;
+  revokedFiles?: number;
+  error?: string;
 }
 
 const describeError = (err: unknown): string =>
@@ -200,7 +215,11 @@ export class OrderService {
     notes: string[];
   }> {
     const notes: string[] = [];
-    const productIds = Array.from(new Set(order.items.map((i) => i.id).filter(Boolean)));
+    // P0-9: tra CẢ `id` (dòng số dùng id sản phẩm) lẫn `productId` (dòng in dùng id giỏ),
+    // để `products.designer_id` là nguồn attribution chính; thiếu thì fallback snapshot đơn.
+    const productIds = Array.from(
+      new Set(order.items.flatMap((i) => [i.id, i.productId]).filter((v): v is string => Boolean(v)))
+    );
 
     const [globalRes, pricingRes, productsRes] = await Promise.allSettled([
       dbService.getPricingGlobalMoneyConfig(),
@@ -227,8 +246,28 @@ export class OrderService {
     const products = productsRes.status === 'fulfilled' ? productsRes.value : [];
 
     const metaByProductId: Record<string, { sellerType: 'platform' | 'designer' | null; designerId: string | null }> = {};
+    // P0-9: hàng `products` là nguồn THẬT và thắng snapshot — kể cả khi `designer_id` của
+    // sản phẩm là NULL (admin đã gỡ liên kết). Chỉ khi KHÔNG đọc được sản phẩm (đã xoá/RLS che)
+    // mới fallback `orders.items[].designerId`; không có ở cả hai ⇒ null.
     for (const p of products) {
-      metaByProductId[p.id] = { sellerType: p.sellerType ?? null, designerId: null };
+      metaByProductId[p.id] = { sellerType: p.sellerType ?? null, designerId: p.designerId ?? null };
+    }
+    for (const item of order.items) {
+      if (!item.id || metaByProductId[item.id]) continue;
+      metaByProductId[item.id] = { sellerType: null, designerId: item.designerId ?? null };
+    }
+
+    // P0-9: dòng FILE SỐ không resolve được chủ sở hữu ⇒ nói rõ để admin biết royalty
+    // không gắn được designer. Chỉ ghi cảnh báo — KHÔNG suy id từ tên, KHÔNG tự gán.
+    const digitalWithoutDesigner = order.items.filter((i) => {
+      if (i.type !== 'digital') return false;
+      const meta = metaByProductId[i.id];
+      return !(meta ? meta.designerId ?? null : i.designerId ?? null);
+    });
+    if (digitalWithoutDesigner.length > 0) {
+      notes.push(
+        `Dòng file số chưa có designer_id (${digitalWithoutDesigner.map((i) => i.name).join(', ')}) — royalty sẽ không gắn được designer.`
+      );
     }
 
     // Chiết khấu xưởng: terms riêng của xưởng được gán → default toàn hệ thống.
@@ -245,7 +284,31 @@ export class OrderService {
       }
     }
 
-    // Royalty theo tên designer (chỉ tên khớp DUY NHẤT trong designer_profiles).
+    // A-7: royalty tra theo `designer_id` (nguồn chính, GIỮ NGUYÊN công thức %).
+    // Id lấy đúng như attribution đã resolve ở trên: `products.designer_id` → snapshot đơn.
+    const designerIds = Array.from(
+      new Set(
+        order.items
+          .filter((i) => i.type === 'digital')
+          .map((i) => {
+            const meta = metaByProductId[i.id];
+            return (meta ? meta.designerId ?? null : i.designerId ?? null) ?? '';
+          })
+          .filter(Boolean)
+      )
+    );
+    let designerRoyaltyById: Record<string, number> = {};
+    if (designerIds.length > 0) {
+      try {
+        designerRoyaltyById = await dbService.getDesignerRoyaltyByIds(designerIds);
+      } catch (err) {
+        notes.push(
+          `Không đọc được royalty designer theo designer_id: ${describeError(err)} — dùng tỉ lệ mặc định.`
+        );
+      }
+    }
+
+    // Royalty theo tên designer (legacy: CHỈ dòng không có designer_id) — giữ làm fallback.
     const designerNames = Array.from(new Set(order.items.map((i) => (i.designer ?? '').trim()).filter(Boolean)));
     let designerRoyaltyByName: Record<string, number> = {};
     try {
@@ -264,6 +327,7 @@ export class OrderService {
           typeof pricing?.designerRoyaltyPercent === 'number' && Number.isFinite(pricing.designerRoyaltyPercent)
             ? pricing.designerRoyaltyPercent
             : null,
+        designerRoyaltyById,
         designerRoyaltyByName,
       },
       metaByProductId,
@@ -385,6 +449,7 @@ export class OrderService {
         unitPrice: i.price,
         quantity: i.quantity,
         designerName: i.designer,
+        designerId: i.designerId ?? null,
       })),
       shippingFee: order.payment?.shippingFee ?? 0,
       assignedWorkshopId: order.assignedWorkshopId ?? null,
@@ -563,5 +628,64 @@ export class OrderService {
       steps,
       missingConfig: Array.from(new Set([...missingConfig, ...fileNotes])),
     };
+  }
+
+  /**
+   * ADMIN hoàn tiền một đơn ĐÃ THANH TOÁN qua RPC `refund_order` (SECURITY DEFINER).
+   *
+   * RPC làm toàn bộ trong MỘT transaction: đổi `orders.payment_status='refunded'`, thu hồi
+   * quyền tải (`order_files.revoked_at/revoked_reason`) và ghi sổ `order_refunds`.
+   * Client KHÔNG tự cập nhật từng bảng — chỉ gọi RPC rồi đọc lại đơn từ DB.
+   *
+   * KHÔNG báo thành công khi RPC lỗi/không trả bản ghi: `success=false` kèm `error`.
+   */
+  static async refundOrder(orderId: string, amount?: number, reason?: string): Promise<RefundOrderResult> {
+    const cleanOrderId = (orderId ?? '').trim();
+    const cleanReason = (reason ?? '').trim();
+    if (!cleanOrderId) {
+      return { success: false, error: 'Thiếu mã đơn hàng để hoàn tiền.' };
+    }
+    if (!cleanReason) {
+      return { success: false, error: 'Cần ghi lý do hoàn tiền.' };
+    }
+    if (amount !== undefined && (!Number.isFinite(amount) || amount <= 0)) {
+      return { success: false, error: 'Số tiền hoàn không hợp lệ — phải lớn hơn 0.' };
+    }
+
+    try {
+      const { data, error } = await supabase.rpc('refund_order', {
+        p_order_id: cleanOrderId,
+        p_amount: amount ?? null,
+        p_reason: cleanReason,
+      });
+
+      if (error) {
+        const message =
+          typeof (error as { message?: unknown }).message === 'string' &&
+          (error as { message: string }).message.trim()
+            ? (error as { message: string }).message
+            : describeError(error);
+        return { success: false, error: message };
+      }
+
+      const row = (Array.isArray(data) ? data[0] : data) as Record<string, unknown> | null | undefined;
+      if (!row || row.refund_id === null || row.refund_id === undefined) {
+        return {
+          success: false,
+          error: 'Máy chủ không trả về bản ghi hoàn tiền — chưa thể xác nhận đã hoàn.',
+        };
+      }
+
+      const refundedAmount = Number(row.amount);
+      const revokedFiles = Number(row.revoked_files);
+      return {
+        success: true,
+        refundId: String(row.refund_id),
+        amount: Number.isFinite(refundedAmount) ? refundedAmount : undefined,
+        revokedFiles: Number.isFinite(revokedFiles) ? revokedFiles : 0,
+      };
+    } catch (err) {
+      return { success: false, error: describeError(err) };
+    }
   }
 }

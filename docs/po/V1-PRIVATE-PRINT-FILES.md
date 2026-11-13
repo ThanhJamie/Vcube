@@ -44,9 +44,12 @@ PrintFileRef = {
 - Catalog: server/service resolve từ `productId` → file nguồn (public URL hoặc bản copy private). Client **không** tự khai path/verified.
 - Nếu catalog chưa có file nguồn hoặc chưa xác minh quyền tải → item ở trạng thái `missing/unverified`, được “Nhận việc kiểm hồ sơ”, **không** bắt đầu in.
 - Guest catalog checkout vẫn được; không bắt đăng nhập chỉ vì thiếu upload khách.
-- **Hiện trạng code (Group 3):** `canStartPrinting` chỉ kiểm `printFile.path` cho mọi item. Catalog item chỉ có `productId` ⇒ **sẽ khóa toàn bộ đơn catalog**. Đây là gap phải sửa trước khi dùng gate với đơn thật; không nới gate thành “có productId là cho qua”.
+- **Hiện trạng code (sau cycle 2026-11-11):** cổng đã chuyển sang `src/lib/printFileReadiness.ts` — **không còn chỉ kiểm `printFile.path`**. Mỗi dòng chỉ `ready` khi có **kết quả xác minh phía máy chủ** (`verifiedPaths` cho custom, `verifiedCatalogProductIds` cho catalog); `path`/`productId`/`verifiedAt` do client khai **không** mở cổng. Đơn chỉ có tệp số (`type='digital'`) không bị chặn. Lab, admin Kanban và hai đường ghi (`workshop/queue.ts`, `supabase/orderStatus.ts`) dùng cùng luật. Vì chưa có dịch vụ Storage/verify, cổng đang **fail-closed**: vào nấc in bị chặn với lý do rõ (chỉ được “Nhận việc để kiểm hồ sơ”). Đây là hành vi cố ý, **chưa phải** VERIFIED_RUNTIME.
 
 ## 3. Access matrix (draft)
+
+> Ma trận đầy đủ 3 tập tệp × 6 vai trò × 6 thao tác (kèm P0-3, test âm, backfill/rollback):
+> [`V1-FILE-ACCESS-MATRIX.md`](./V1-FILE-ACCESS-MATRIX.md). Bảng dưới đây là bản rút gọn cũ.
 
 | Vai trò | Insert | Select (tạo signed URL) | Delete |
 |---|---|---|---|
@@ -58,14 +61,17 @@ PrintFileRef = {
 
 ## 4. Acceptance V1
 
+Trạng thái: `INTEGRATED_CODE` (source + unit) — **chưa** `VERIFIED_RUNTIME` (không có object/bucket/role thật).
+
 - [ ] Khách authenticated chọn STL → upload private thành công → cart item có `printFile`; upload lỗi không add cart, lỗi rõ.
 - [ ] Checkout lưu đúng ref vào `orders.items[].printFile`; reload vẫn còn ref.
 - [ ] Xưởng được gán tạo signed URL ngắn hạn mở đúng file; xưởng khác 403/không có object.
 - [ ] File bị xoá/không tồn tại → lab/admin thấy “thiếu tệp”, không bắt đầu sản xuất.
-- [ ] Catalog guest: checkout không bắt login; item catalog có nguồn tệp tin cậy **hoặc** bị chặn start với lý do “chưa xác minh tệp catalog”; không cho qua chỉ vì `productId`.
-- [ ] Lab + admin dùng cùng `canStartPrinting`; không có đường UI nào bỏ qua.
-- [ ] Không lưu signed URL vào DB/log/ảnh; token không lộ.
+- [x] Catalog guest: checkout không bắt login; item catalog có nguồn tệp tin cậy **hoặc** bị chặn start với lý do “chưa xác minh tệp catalog”; không cho qua chỉ vì `productId`. *(luật + unit test; resolver catalog thật chưa có ⇒ hiện chặn)*
+- [x] Lab + admin dùng cùng `canStartPrinting`; không có đường UI nào bỏ qua. *(thêm guard ở `updateMyOrderProgress` và `orderStatus.updateOrderStatus`)*
+- [x] Không lưu signed URL vào DB/log/ảnh; token không lộ. *(chưa có signed URL nào được tạo)*
 - [ ] Upload >6MB có thông báo giới hạn/resumable (nếu chưa làm TUS, phải nói rõ chưa hỗ trợ).
+- [x] Client sửa `verifiedAt`, `path`, `productId` không mở được cổng trong luật hiện tại. *(unit: `printFileReadiness` 21 test; enforcement DB thật vẫn chờ RPC)*
 
 ## 5. Chưa làm / cần owner
 

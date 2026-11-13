@@ -28,6 +28,7 @@ import { ok, fail, type WriteResult } from '../lib/result';
 // UI-01: cổng chặn publish chưa đủ điều kiện (transition-aware) + status chuẩn hoá dùng chung.
 import { publishGuardFailure, publishGuardForSave } from '../lib/publishGuard';
 import { resolveStoredProductStatus } from '../../lib/productPublish';
+import { updateOrderStatus as updateOrderStatusRecord } from './orderStatus';
 
 /**
  * Quy tắc bán hàng mặc định (một nguồn duy nhất cho phí ship / ngưỡng freeship).
@@ -417,41 +418,13 @@ export const dbService = {
   },
 
   async updateOrderStatus(
-    orderId: string, 
-    statusStageIndex: number, 
-    status: string, 
+    orderId: string,
+    statusStageIndex: number,
+    status: string,
     notes?: string
   ): Promise<WriteResult> {
-    try {
-      const updateData: Record<string, unknown> = {
-        status,
-        status_stage_index: statusStageIndex,
-        updated_at: new Date().toISOString(),
-      };
-      if (notes) {
-        updateData.notes = notes;
-      }
-      if (statusStageIndex >= 6) {
-        updateData.layer_progress = 100;
-      }
-
-      const { error } = await supabase
-        .from('orders')
-        .update(updateData)
-        .eq('id', orderId);
-
-      // KHÔNG đồng bộ localStorage: localStorage không còn là nguồn dữ liệu đơn hàng
-      // (docs/design/data-honesty.md OT-03). DB là nguồn duy nhất.
-
-      if (error) {
-        console.warn('Supabase updateOrderStatus error:', error.message);
-        return fail(error);
-      }
-      return ok();
-    } catch (err) {
-      console.warn('DB error on updateOrderStatus:', err);
-      return fail(err);
-    }
+    // V1: cổng tệp in + ghi nấc nằm trong module riêng (đọc nấc/items từ DB, không tin client).
+    return updateOrderStatusRecord(orderId, statusStageIndex, status, notes);
   },
 
   async getOrders(userEmail?: string): Promise<Order[]> {
@@ -1177,6 +1150,26 @@ export const dbService = {
       out[name] = Number(pct);
     }
     for (const name of Object.keys(seen)) if (seen[name] > 1) delete out[name];
+    return out;
+  },
+
+  /** Royalty % theo `designer_profiles.user_id`; `user_id` KHÔNG unique ⇒ chỉ giữ id có MỘT tỉ lệ
+   *  duy nhất (lệch tỉ lệ ⇒ caller dùng default). Lỗi đọc ⇒ NÉM để caller ghi note. */
+  async getDesignerRoyaltyByIds(ids: string[]): Promise<Record<string, number>> {
+    const unique = Array.from(new Set(ids.map((id) => id.trim()).filter(Boolean)));
+    if (unique.length === 0) return {};
+    const { data, error } = await supabase.from('designer_profiles').select('user_id, royalty_percent').in('user_id', unique);
+    if (error) throw new Error(`Không đọc được royalty designer theo id: ${error.message}`);
+    const rates: Record<string, Set<number>> = {};
+    for (const row of data ?? []) {
+      const id = String(row.user_id ?? '').trim();
+      const pct = Number(row.royalty_percent);
+      if (!id || row.royalty_percent === null || !Number.isFinite(pct)) continue;
+      if (!rates[id]) rates[id] = new Set<number>();
+      rates[id].add(pct);
+    }
+    const out: Record<string, number> = {};
+    for (const id of Object.keys(rates)) if (rates[id].size === 1) out[id] = Array.from(rates[id])[0];
     return out;
   },
 
