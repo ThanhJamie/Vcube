@@ -5,15 +5,14 @@ import {
   canAcceptJob,
   canAdvanceTo,
   canMarkDelivered,
-  canStartPrinting,
   canStartProduction,
   isTerminalOrderStatus,
 } from '@frontend/lib/productionRules';
 import {
+  blocksEnteringPrinting,
   evaluatePrintFileGate,
   formatPrintFileGateReason,
-  printFileGateAppliesTo,
-  PRINTING_STAGE_INDEX,
+  type PrintFileGate,
   type PrintFileItemLike,
   type PrintFileRef,
 } from '@/lib/printFileReadiness';
@@ -58,21 +57,9 @@ export interface QueueOrderLike {
   items: QueueOrderItem[];
 }
 
-export interface QueueFileGate {
-  /** `true` chỉ khi MỌI dòng cần in có xác minh máy chủ — fail-closed khi chưa có. */
-  ready: boolean;
-  applicable: boolean;
-  /** Lý do tiếng Việt khi đóng; `null` khi mở. */
-  reason: string | null;
-}
-
-export function queueFileGate(row: QueueOrderLike): QueueFileGate {
-  const gate = evaluatePrintFileGate(row.items);
-  return {
-    ready: gate.ready,
-    applicable: gate.applicable,
-    reason: formatPrintFileGateReason(gate),
-  };
+/** Cổng tệp in của cả đơn — nguyên bản `evaluatePrintFileGate` (fail-closed khi chưa xác minh). */
+export function queueFileGate(row: QueueOrderLike): PrintFileGate {
+  return evaluatePrintFileGate(row.items);
 }
 
 /**
@@ -133,24 +120,23 @@ export interface QueueStageButton {
 }
 
 /**
- * Trạng thái một nút nấc (1–8). `fileReady` = kết quả `canStartPrinting(row.items)`.
- * Nấc >= 3 khi chưa verified ⇒ KHÓA (title nêu lý do tệp in), y hệt bảng desktop.
+ * Trạng thái một nút nấc (1–8). `gate` là cổng tệp in của cả đơn (`queueFileGate`).
+ * Bước VÀO in khi cổng đóng ⇒ KHÓA, dùng đúng luật `blocksEnteringPrinting`.
  */
 export function queueStageButton(
   row: QueueOrderLike,
   idx: number,
-  fileReady: boolean,
-  fileGateReason: string | null,
+  gate: PrintFileGate,
 ): QueueStageButton {
   const stageIndex = row.statusStageIndex;
   const paidReady = canStartProduction(row);
   // Một nguồn biên "bước vào in": helper của luật, không hardcode số nấc ở UI.
-  const enteringPrinting = printFileGateAppliesTo(stageIndex) && idx >= PRINTING_STAGE_INDEX;
-  const locked = !paidReady || !canAdvanceTo(stageIndex, idx) || (enteringPrinting && !fileReady);
+  const blockedByPrintFile = blocksEnteringPrinting(stageIndex, idx, gate);
+  const locked = !paidReady || !canAdvanceTo(stageIndex, idx) || blockedByPrintFile;
   const title = !paidReady
     ? 'VietQR/chuyển khoản chưa được xác nhận thanh toán — chưa được tiến nấc (COD được phép).'
-    : enteringPrinting && !fileReady
-      ? `Chưa bắt đầu in được: ${fileGateReason ?? 'chưa xác minh được tệp in'}. Chỉ được nhận việc/kiểm tra hồ sơ.`
+    : blockedByPrintFile
+      ? `Chưa bắt đầu in được: ${formatPrintFileGateReason(gate) ?? 'chưa xác minh được tệp in'}. Chỉ được nhận việc/kiểm tra hồ sơ.`
       : locked
         ? `Không lùi/nhảy nấc — chỉ tiến từ nấc ${stageIndex != null ? stageIndex + 1 : '—'} lên nấc kế tiếp`
         : `Đặt nấc ${idx + 1}/8 — ${MES_PIPELINE_STAGES[idx].label}`;
@@ -158,10 +144,10 @@ export function queueStageButton(
     ? null
     : !paidReady
       ? 'payment'
-      : enteringPrinting && !fileReady
+      : blockedByPrintFile
         ? 'print-file'
         : 'order';
-  return { paidReady, fileReady, locked, title, lockKind };
+  return { paidReady, fileReady: gate.ready, locked, title, lockKind };
 }
 
 /**
@@ -171,12 +157,9 @@ export function queueStageButton(
  */
 export function queueStageLockNote(
   row: QueueOrderLike,
-  fileReady: boolean,
-  fileGateReason: string | null,
+  gate: PrintFileGate,
 ): { kind: 'payment' | 'print-file'; title: string } | null {
-  const buttons = MES_PIPELINE_STAGES.map((_, idx) =>
-    queueStageButton(row, idx, fileReady, fileGateReason),
-  );
+  const buttons = MES_PIPELINE_STAGES.map((_, idx) => queueStageButton(row, idx, gate));
   for (const kind of ['payment', 'print-file'] as const) {
     const hit = buttons.find((button) => button.lockKind === kind);
     if (hit) return { kind, title: hit.title };

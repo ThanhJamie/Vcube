@@ -3,8 +3,8 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { formatNumber } from '@frontend/lib/format';
 import { useAuth } from '../context/AuthContext';
 import { MES_PIPELINE_STAGES } from '../components/OrderProgress';
-import { canAcceptJob, canAdvanceTo, canMarkDelivered, canSaveLayerProgress, canStartPrinting, canStartProduction, isTerminalOrderStatus } from '../lib/productionRules';
-import { printFileGateAppliesTo, PRINTING_STAGE_INDEX } from '@/lib/printFileReadiness';
+import { canAcceptJob, canAdvanceTo, canMarkDelivered, canSaveLayerProgress, canStartProduction, isTerminalOrderStatus } from '../lib/productionRules';
+import { blocksEnteringPrinting, evaluatePrintFileGate } from '@/lib/printFileReadiness';
 import { workshopService, MY_MACHINE_STATUS_LABELS, MY_ORDER_STATUS_BY_STAGE, type MaterialCatalogRef, type MyAccessory, type MyInventoryLog, type MyMachine, type MyMaterial, type MyQueueOrder, type MyWorkshopProfile, type PrinterFleetRef } from '@backend/services/workshopService';
 import { SettingsHeader } from '../components/workshop/settings/SettingsHeader';
 import { SettingsBanners } from '../components/workshop/settings/SettingsBanners';
@@ -218,7 +218,7 @@ export const WorkshopSettingsView: React.FC<WorkshopSettingsViewProps> = ({
         notify('Không chuyển được nấc: đơn chưa xác nhận thanh toán hoặc sai thứ tự (chỉ tiến một nấc).', 'warning');
         return;
       }
-      if (printFileGateAppliesTo(order.statusStageIndex) && stageIndex >= PRINTING_STAGE_INDEX && !canStartPrinting(order.items)) {
+      if (blocksEnteringPrinting(order.statusStageIndex, stageIndex, evaluatePrintFileGate(order.items))) {
         notify(`Chưa bắt đầu sản xuất được đơn ${order.orderNumber}: chưa xác minh được tệp in cho mọi dòng cần in. Chỉ được nhận việc/kiểm hồ sơ.`, 'warning');
         return;
       }

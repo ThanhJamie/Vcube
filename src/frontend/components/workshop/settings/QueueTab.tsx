@@ -4,7 +4,7 @@ import { Button, DataTable, EmptyState, Field, Input, type DataTableColumn, Icon
 import { formatDate, formatNumber, EMPTY_VALUE } from '@frontend/lib/format';
 import { MES_PIPELINE_STAGES } from '../../OrderProgress';
 import { MY_ORDER_STATUS_LABELS, type MyQueueOrder } from '@backend/services/workshopService';
-import { canStartPrinting, isTerminalOrderStatus } from '@frontend/lib/productionRules';
+import { isTerminalOrderStatus } from '@frontend/lib/productionRules';
 import { PrintJobDetail, PaymentBadge, isPaymentBlocked } from '../PrintJobDetail';
 import { QUEUE_KANBAN_COLUMNS } from './helpers';
 import {
@@ -132,7 +132,6 @@ const queueColumns = useMemo<DataTableColumn<MyQueueOrder>[]>(
           const stageIndex = row.statusStageIndex;
           const { disabled, terminal, canAccept, canConfirmDone, canDeliver } = queueRowActions(row, busyOrderId);
           const fileGate = queueFileGate(row);
-          const fileReady = canStartPrinting(row.items);
           const isOpen = selectedOrderId === row.id;
           return (
             <div className="flex flex-col gap-2">
@@ -180,7 +179,7 @@ const queueColumns = useMemo<DataTableColumn<MyQueueOrder>[]>(
               ) : (
                 <div className="flex flex-wrap items-center gap-1">
                   {MES_PIPELINE_STAGES.map((stage, idx) => {
-                    const { locked, title } = queueStageButton(row, idx, fileReady, fileGate.reason);
+                    const { locked, title } = queueStageButton(row, idx, fileGate);
                     return (
                       <button
                         key={stage.id}
@@ -331,7 +330,7 @@ const queueColumns = useMemo<DataTableColumn<MyQueueOrder>[]>(
 
             {queueView === 'list' && (
             <div className="w-full space-y-3">
-              {missingOnly && displayOrders.length === 0 ? (
+              {missingOnly && !ordersError && !loadingOrders && displayOrders.length === 0 ? (
                 <EmptyState
                   live
                   icon={<Icon name="check_circle" className="size-5" />}
@@ -401,7 +400,7 @@ const queueColumns = useMemo<DataTableColumn<MyQueueOrder>[]>(
             {queueView === 'board' && (
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
                 {QUEUE_KANBAN_COLUMNS.map((col) => {
-                  const items = orders.filter((o) => {
+                  const items = displayOrders.filter((o) => {
                     const idx = o.statusStageIndex ?? 0;
                     return idx >= col.min && idx <= col.max;
                   });

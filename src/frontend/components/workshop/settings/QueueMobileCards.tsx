@@ -5,7 +5,6 @@ import { useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Button, EmptyState, Field, Icon, Input, Skeleton } from '@frontend/ui';
 import { EMPTY_VALUE, formatDate, formatNumber } from '@frontend/lib/format';
-import { canStartPrinting } from '@frontend/lib/productionRules';
 import { MES_PIPELINE_STAGES } from '../../OrderProgress';
 import { PaymentBadge, PrintJobDetail, isPaymentBlocked } from '../PrintJobDetail';
 import {
@@ -227,14 +226,13 @@ const QueueMobileCard: React.FC<QueueMobileCardProps> = ({
   const stage = stageIndex != null ? MES_PIPELINE_STAGES[stageIndex] : null;
   const actions = queueRowActions(row, busyOrderId);
   const gate = queueFileGate(row);
-  const fileReady = canStartPrinting(row.items);
   /** Một nguồn cho 8 nút + dòng lý do khoá — cùng hàm `queueStageButton`. */
   const stageButtons = MES_PIPELINE_STAGES.map((mesStage, idx) => ({
     mesStage,
     idx,
-    button: queueStageButton(row, idx, fileReady, gate.reason),
+    button: queueStageButton(row, idx, gate),
   }));
-  const lockNote = queueStageLockNote(row, fileReady, gate.reason);
+  const lockNote = queueStageLockNote(row, gate);
   /** Giá trị đã lưu của đơn (không phải bản nháp trong ô nhập) — không bịa 0 khi chưa báo. */
   const currentLayer =
     row.layerProgress != null ? `${formatNumber(row.layerProgress)}%` : EMPTY_VALUE;
