@@ -3,7 +3,7 @@
 > **Platform**: VCUBE 3.0 Digital Manufacturing & CAD Marketplace  
 > **Database**: Supabase PostgreSQL 15+  
 > **Schema Revision**: `20260900` helpers + `20260901` baseline + `20261010` hardening + 9 migration sau (`20261011…`–`20261013…`)  
-> **Total Entities**: **33 tables + 2 views** (`pricing_config`, `open_design_requests`) + 49 Indexes (48 + 1 partial unique; 2 GIN) + **32 functions thường trực** + **10 định nghĩa trigger** (≈30 instance runtime) + 2 Storage Buckets + **97 policy bảng hiệu lực** (thêm 4 policy `products` designer ở `20261024090000_designer_publish.sql`, 2026-10-23; 1 policy `order_refunds` ở `20261112_runtime_reconciliation.sql`) + **11 policy storage** (+1 `realtime.messages`)  
+> **Total Entities**: **33 tables + 2 views** (`pricing_config`, `open_design_requests`) + 49 Indexes (48 + 1 partial unique; 2 GIN) + **32 functions thường trực** + **14 định nghĩa trigger** (17 câu `create trigger` tĩnh; **34 instance** runtime) + 2 Storage Buckets + **97 policy bảng hiệu lực** (thêm 4 policy `products` designer ở `20261024090000_designer_publish.sql`, 2026-10-23; 1 policy `order_refunds` ở `20261112_runtime_reconciliation.sql`) + **11 policy storage** (+1 `realtime.messages`)  
 > **Cách đếm:** xem `AGENTS.md` §"Số liệu DB thực tế" (policy sinh động trong `DO` block nên `grep -c 'create policy'` **không** dùng được).
 
 ---
@@ -1066,7 +1066,7 @@ Tổng **32 hàm thường trực** (đo 2026-11-12) = 25 hàm cũ (theo `AGENTS
 
 ## 6. Database Triggers & Security Invariants
 
-**10 định nghĩa trigger** (13 câu `create trigger` tĩnh; một số được tái tạo ở migration sau, thêm `trg_orders_stage_gate` ở #14). Số **instance runtime = 30** = `trg_touch_updated_at` × 21 bảng + 9 trigger gắn 1 bảng.
+**14 định nghĩa trigger** (17 câu `create trigger` tĩnh, 14 tên distinct; #14 thêm `trg_orders_stage_gate`, `trg_orders_refund_payment`, `trg_orders_digital_price`, `trg_order_items_digital_price`; #16 thêm `trg_orders_insert_guard`). Số **instance runtime = 34** = `trg_touch_updated_at` × 21 bảng + 13 trigger gắn 1 bảng.
 
 ### 6.1 Privilege Lockdown Triggers
 
@@ -1165,8 +1165,9 @@ storage.buckets
 | 8 | `vcube_cad_files_digital_owner_update` | UPDATE | authenticated | như trên |
 | 9 | `vcube_cad_files_digital_owner_delete` | DELETE | authenticated | như trên |
 | 10 | `vcube_cad_files_cad_owner_rw` | ALL | authenticated | `cad/<auth.uid()>/<uuid>/<file>` (đủ ≥3 cấp, chặn `..`) — tái tạo ở `20261013110000` |
+| 11 | `vcube_product_images_designer_rw` | ALL | authenticated | bucket `product-images`, `foldername(name)[1] = auth.uid()` (designer upload ảnh listing, #14 `20261112_runtime_reconciliation.sql`) |
 
-Tổng **11** = 8 trước #16 + 4 policy `digital_owner_*` mới − 1 policy `digital_owner_rw` cũ (#16 `20261114_w21_containment.sql`).
+Tổng **11** = 7 `v_ok` + 1 `vcube_product_images_designer_rw` (#14) = 8 trước #16; #16 (`20261114_w21_containment.sql`) thay `digital_owner_rw` bằng 4 policy `digital_owner_select/insert/update/delete` ⇒ 8 + 4 − 1 = **11**.
 
 1. **`product-images` (Public)**:
    - Anyone (`anon`, `authenticated`) can read images directly via public CDN URLs.

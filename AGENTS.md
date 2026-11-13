@@ -97,7 +97,7 @@ UI: **light-only** (v3 "Soft Studio", `docs/tasks/ui-redesign-v3/DESIGN-LANGUAGE
 
 `supabase/legacy/` chứa 6 migration cũ — **không chạy** (xem README ở đó). Không tạo file migration mới chồng lấn: sửa trực tiếp chuỗi 16 file trên.
 
-### Số liệu DB thực tế (đếm từ migration — 2026-10-21)
+### Số liệu DB thực tế (đếm từ migration — 2026-11-13)
 
 | Hạng mục | Số thực | Cách đếm / nguồn |
 |---|---:|---|
@@ -105,9 +105,9 @@ UI: **light-only** (v3 "Soft Studio", `docs/tasks/ui-redesign-v3/DESIGN-LANGUAGE
 | Bảng | **33** | `20260901_baseline_schema.sql` 31 + `designer_payout_info` (#10) + `order_refunds` (#14). Không tính `_bak_designer_profiles_20260924` (bản sao lưu, không phải schema) — lệnh đếm ở dưới bảng |
 | View | **2** | `pricing_config` (`security_invoker=true` — compatibility view trên `pricing_configs`) + `open_design_requests` (`security_invoker=false`; chỉ designer/admin, cột brief không nhạy cảm) |
 | Hàm thường trực | **32** | đo trên DB 2026-11-12: 25 (bảng cũ) + `refund_order`, `fn_orders_refund_payment_flag`, `fn_orders_digital_price`, `fn_order_items_digital_price`, `allowed_order_transitions`, `fn_asset_sold`, `fn_orders_insert_guard` (34 câu `create function` gồm 2 helper tạm `_vcube_make_policy`/`_vcube_has_columns` đã `drop`) |
-| Định nghĩa trigger | **10** | 13 câu `create trigger` tĩnh; **30 instance** runtime = `trg_touch_updated_at` × 21 bảng + 9 trigger gắn 1 bảng (thêm `trg_orders_stage_gate` #14) |
+| Định nghĩa trigger | **14** | 17 câu `create trigger` tĩnh (14 tên distinct); **34 instance** runtime = `trg_touch_updated_at` × 21 bảng + 13 trigger gắn 1 bảng. #14 thêm `trg_orders_stage_gate`, `trg_orders_refund_payment`, `trg_orders_digital_price`, `trg_order_items_digital_price`; #16 thêm `trg_orders_insert_guard` |
 | Policy bảng hiệu lực | **97** | 62 call `_vcube_make_policy` trên bảng + 22 từ vòng lặp `v_catalog_read` (11 bảng × 2) + 2 từ vòng lặp `workshop_machines/workshop_materials` + 2 policy `orders` tạo trực tiếp (#3) + 4 policy `designer_payout_info` (#10) + 4 policy `products` designer (#13) + 1 policy `vcube_order_refunds_admin_read` trên `order_refunds` (#14) ⇒ 96 + 1 = **97**. 2 tên policy `pricing_config` trong `v_keep` **không bao giờ được tạo** vì `pricing_config` là view (`_vcube_make_policy` kiểm `relkind`) |
-| Policy storage | **11** | `v_ok` trong `20261010_harden_rls.sql` + `vcube_cad_files_cad_owner_rw` (#12, **đã áp 2026-10-23**) = 8 trước #16; #16 tách `digital_owner_rw` thành 4 policy, thay 1 policy cũ ⇒ 8+4−1 = **11** |
+| Policy storage | **11** | 7 `v_ok` trong `20261010_harden_rls.sql` (gồm `vcube_cad_files_cad_owner_rw` #12) + `vcube_product_images_designer_rw` (#14) = 8 trước #16; #16 thay `digital_owner_rw` bằng 4 policy ⇒ 8+4−1 = **11** |
 | Policy realtime | **1** | `orders_admin_realtime` trên `realtime.messages` (#9) — chỉ admin đọc topic `orders:admin`; có thể SKIP nếu Realtime Authorization chưa bật |
 
 Lệnh đếm bảng (chạy từ gốc repo):
@@ -175,7 +175,7 @@ Máy tự quyết định hướng tối ưu theo hợp đồng PO, có reviewer
 - **Phase 4 — God-file: DONE** — 7 file tách thành 65 module: App **343**, Tool3DView **1.057**, ModelViewer3D **869**, PricingConfigPanel **985**, Group1WorkshopsPanel **755**, WorkshopSettingsView **865**, `workshopService` façade **128**; parity 98,76–100%; QA **GO-WITH-RISKS** (`handoff/phase4-verify.md`).
 - **FL full-flow (2026-10-23):** FL-1 order flow (snapshot tiền + order_items + payment thủ công + admin detail + invoice DB) ✅; FL-2a designer upload + publish (Supabase Storage + `digital_assets` + `products.designer_id`) ✅ verified thật. FL-2b/FL-3 tiếp.
 - **Phase 6 — Docs-as-code & test: DONE 2026-10-21** — docs-as-code (task này) + unit test `tests/unit/*.test.ts` (**71 test**, `npm run test:unit`) (task 6b).
-- **RLS:** 33 bảng + 2 view, **97 policy bảng hiệu lực** + **11 storage** (+1 `realtime.messages`; số đo 2026-11-13, dòng cũ 2026-10-21 là 32/96/8); **0 bảng hở RLS**; anon đọc `orders`/`user_profiles` = 0 dòng. Lần kiểm chứng production đầu tiên (2026-09-12) đo trên **21 bảng** — số hiện tại là 32; lịch sử ghi ở `docs/security/rls-runbook.md` §10.3/§10.6.
+- **RLS:** 33 bảng + 2 view, **97 policy bảng hiệu lực** + **11 storage** (+1 `realtime.messages`; số đo 2026-11-13, dòng cũ 2026-10-21 là 32/96/8); **0 bảng hở RLS**; anon đọc `orders`/`user_profiles` = 0 dòng. Lần kiểm chứng production đầu tiên (2026-09-12) đo trên **21 bảng** — số hiện tại là 33; lịch sử ghi ở `docs/security/rls-runbook.md` §10.3/§10.6.
 - **Khoá Supabase: đã sửa** — `client.ts`/`vite.config.ts` không hardcode; app dùng `sb_publishable_…`.
 - **Vai trò UI: đã lấy từ DB** (`AuthContext.resolveDbRole`), không suy từ email; ghi `user_metadata` chỉ còn ở DEV.
 - **Còn tồn / follow-up:** (1) rotate `sb_secret_…` (đã lộ trong chat); (2) bật Google OAuth hoặc bỏ nút Google + nhánh tạo user giả; (3) seed dữ liệu mẫu bằng `node scripts/seed-sample-data.mjs`; (4) khai báo env trên Vercel; (5) D05–D07 (dead-code hoãn, xem `DEAD-CODE.md` §1); (6) bundle: `supabase-vendor` vẫn eager ~57,8 kB gzip, Home tải `three` sau first paint, 4 modal luôn-mount ~40 kB raw (xem `03-resources.md` backlog); (7) live RLS/data verify sau khi Supabase Resume; (8) phase 7 feature/data wiring (plan riêng).

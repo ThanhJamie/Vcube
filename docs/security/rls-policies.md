@@ -189,9 +189,10 @@ VCUBE enforces multi-tenant security across its two storage buckets:
   - Order attachments **không** nằm dưới `orders/<order_id>/…` (file upload TRƯỚC khi đơn tồn tại); liên kết qua bảng `order_files` (T40).
 - **Policies**:
   1. `vcube_cad_files_admin_all`: Admin full control across all buckets.
-  2. `vcube_cad_files_digital_owner_rw`: Designers have full read/write/delete access **only** inside their scoped folder:
+  2. `vcube_cad_files_digital_owner_select/insert/update/delete` (tách từ `digital_owner_rw` ở #16, đã bỏ): designer đọc/ghi/xoá trong thư mục riêng `digital/<auth.uid()>/…`; điều kiện:
      ```sql
-     (storage.foldername(name))[1] = 'digital' 
+     bucket_id = 'cad-files'
+     AND (storage.foldername(name))[1] = 'digital'
      AND (storage.foldername(name))[2] = (select auth.uid())::text
      ```
   3. `vcube_cad_files_order_files_read`: Authenticated buyers can download files associated with their orders:
@@ -206,7 +207,7 @@ VCUBE enforces multi-tenant security across its two storage buckets:
   4. `vcube_cad_files_buyer_read`: Backwards-compatible heuristic verifying if the file name is referenced in `orders.items` JSON.
   5. `vcube_cad_files_cad_owner_rw`: `ALL` cho `authenticated` trong `cad/<auth.uid()>/<uuid>/<file>` (guard `position('..' in name) = 0` + `array_length(storage.foldername(name),1) >= 3` ở **cả** `USING` và `WITH CHECK`) — tái tạo ở `20261013110000_storage_scheme.sql`.
 
-> Tổng: **7 policy storage** trước #16 (allowlist `v_ok`), không phải 6 — `vcube_cad_files_cad_owner_rw` thêm bởi T25 ⇒ 8 policy trước #16. Migration #16 (`20261114_w21_containment.sql`) thay `digital_owner_rw` bằng 4 policy `digital_owner_select/insert/update/delete` ⇒ **11** (8 + 4 − 1).
+> Tổng: **11** = 7 `v_ok` (allowlist, gồm `vcube_cad_files_cad_owner_rw` của T25) + 1 `vcube_product_images_designer_rw` (#14, `20261112_runtime_reconciliation.sql`) = **8 trước #16**; #16 (`20261114_w21_containment.sql`) bỏ `digital_owner_rw` và tạo 4 policy `digital_owner_select/insert/update/delete` ⇒ 8 + 4 − 1 = **11**.
 
 ---
 

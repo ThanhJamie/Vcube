@@ -125,9 +125,9 @@ The consolidated [supabase/scripts/apply_all_manual.sql](supabase/scripts/apply_
 - **Execution Priority**: Third (`20261010`)
 - **Key Deliverables**:
   1. **Legacy Policy Sweep**: Identifies and drops over 73 historically recorded policy names to avoid permissive policy remnants.
-  2. **RLS Activation**: Enables Row Level Security on every target **table** (32 relations trong allowlist: 31 bảng baseline + view `pricing_config` bị skip; `designer_payout_info` bật RLS trong migration #10; `order_refunds` ở #14) while safely skipping views (`relkind IN ('r', 'p')`).
+  2. **RLS Activation**: Enables Row Level Security on every target **table** (allowlist 32 relations tại #3: 31 bảng baseline + view `pricing_config` bị skip; toàn chuỗi sau #10 và #14 có 33 bảng + 2 view; `designer_payout_info` bật RLS ở #10, `order_refunds` ở #14) while safely skipping views (`relkind IN ('r', 'p')`).
   3. **Establishment of 88 effective table policies**: `v_keep` allowlist names **90** policies, but the 2 `pricing_config` policies are only created when `pricing_config` is a table; because it is a view here, they are skipped. Sau các migration sau (`20261011*`–`20261013*`) có thêm **4** policy cho `designer_payout_info` ⇒ sau #10 là 92; #13 thêm 4 policy `products` ⇒ 96; #14 thêm 1 policy `order_refunds` ⇒ toàn chuỗi 16 file có **97 policy bảng hiệu lực** (xem `AGENTS.md` + `docs/security/rls-policies.md`).
-  4. **Establishment of 7 Storage Policies** (allowlist `v_ok` 7 tên; `vcube_cad_files_cad_owner_rw` được tái tạo với guard path ở migration #12; #16 tách `digital_owner_rw` thành 4 policy ⇒ toàn chuỗi **11 storage policies**): locks down `storage.objects` for both public images and scoped designer/buyer private CAD files.
+  4. **Storage policies** = 7 `v_ok` + 1 `vcube_product_images_designer_rw` (#14) = 8 trước #16; #16 thay `digital_owner_rw` bằng 4 policy ⇒ 7 + 1 + 4 − 1 = **11** (`vcube_cad_files_cad_owner_rw` ở #12 nằm trong 7 `v_ok`): locks down `storage.objects` for both public images and scoped designer/buyer private CAD files.
   5. **Column Lockdown Triggers**:
      - `trg_protect_order_privileged_columns`: Restricts workshop partners from modifying monetary/customer order fields.
      - `trg_protect_workshop_profile_privileged_columns`: Restricts workshop owners from modifying their `partner_id` or `verified_status`.
