@@ -1,17 +1,20 @@
-<!-- doc-meta: status=draft; verified=2026-11-12; owner=po-discovery -->
+<!-- doc-meta: status=draft; verified=2026-11-13; owner=po-discovery -->
 # ADMIN IA REVISION — từ 17 mục menu sang 4 hàng đợi việc
 
 > Source: `src/frontend/components/admin/AdminSidebar.tsx`, `src/frontend/views/AdminDashboardView.tsx`,
 > các panel trong `src/frontend/components/admin/**` tại `bce9154` (+ working tree chưa commit).
 > Chưa chạy browser với dữ liệu thật; mọi kết luận là source/UI mock.
 
+> **Trạng thái tại HEAD (2026-11-13, sau A0):** A0 nav + dashboard queue đã triển khai — sidebar nay **6 nhóm /
+> 17 mục** (1 mục "Đối soát" còn disabled) và `Group0OverviewPanel` có **4 hàng đợi**; §1 dưới đây là ảnh chụp **trước A0**.
+
 ## 1. Hiện trạng (FACT)
 
 - **17 mục nav / 7 nhóm** (`AdminSidebar.tsx`):
   Tổng quan · Xưởng in & Thiết bị (2) · Nhà thiết kế (1) · Khách hàng (1) ·
   Danh mục & Định giá (4) · Vận hành sản xuất (3) · Cửa hàng & Hệ thống (5).
-- **5 route alias** (`AdminDashboardView.validSections`): `group0-overview`, `workshops`,
-  `customers`, `pricing-engine`/`pricing-setup`/`cost-rules` → cùng panel, khác sub-tab.
+- **7 route alias** (`AdminDashboardView.validSections`): `group0-overview`, `workshops`,
+  `customers`, `pricing-engine`, `pricing-setup`, `cost-rules`, `queue` → cùng panel canonical, khác tab.
 - **`/admin/queue` và `/admin/orders` dùng chung `Group5ProductionPanel`** (prop `section` chỉ đổi tab mặc định Kanban/Dispatcher).
 - Breadcrumb dùng **map riêng** (`sectionBreadcrumbs`) với nhãn nhóm khác sidebar (ví dụ
   “CỬA HÀNG & HỆ THỐNG” viết hoa, “Xưởng in & Thiết bị” vs tiêu đề dài) ⇒ hai nguồn nhãn.

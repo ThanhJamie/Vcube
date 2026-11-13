@@ -13,27 +13,27 @@ một nguồn `confirm_payment_atomic`; chỉ **1 role `admin`**, chưa tách Op
 ## 1. Refund contract
 
 `public.refund_order(p_order_id text, p_amount numeric default null, p_reason text default null)` —
-`supabase/migrations/20261113_admin_containment.sql:9-58` (`DEPLOYED-READ`; bản gốc ở
-`20261112_runtime_reconciliation.sql:986-1013`).
+`supabase/migrations/20261114_w21_containment.sql:215-259` (`DEPLOYED-READ`; bản trước ở
+`20261113_admin_containment.sql:11-58`, gốc `20261112_runtime_reconciliation.sql:986-1013`).
 
 | Khía cạnh | Thực tế | Bằng chứng |
 |---|---|---|
-| Điều kiện gọi | `is_admin()` hoặc JWT `service_role` | `:19` |
-| Trạng thái nguồn | chỉ `paid`; `refunded` ⇒ trả **bản ghi cũ**, không raise; khác ⇒ `22023` | `:25-35` |
-| Số tiền | `p_amount` null ⇒ `total`; lệch quá **0,5đ** ⇒ `22023` (**full-only**); `<= 0` ⇒ `22023` | `:37-42` |
-| Lý do | bắt buộc, `null`/rỗng ⇒ `22023` | `:43` |
-| Đơn | **luôn** `payment_status='refunded'` + `payment.status` + `refundedDate` | `:45-47` |
-| File | revoke mọi `order_files` **chưa** revoke của đơn | `:48-50` |
-| Sổ | 1 dòng `order_refunds(order_id, amount, reason, actor)` | `:51` |
-| Idempotency | **retry idempotent**: lần 2 trả đúng bản ghi sổ cũ; chỉ `23505` khi đơn `refunded` mà **thiếu** dòng sổ | `:24-33` |
-| Grant | `revoke` khỏi `public`/`anon`; `authenticated` + `service_role` execute | `:55-58` |
+| Điều kiện gọi | `is_admin()` hoặc JWT `service_role` | `:223` |
+| Trạng thái nguồn | chỉ `paid`; `refunded` ⇒ trả **bản ghi cũ**, không raise; khác ⇒ `22023` | `:228-241` |
+| Số tiền | `p_amount` null ⇒ `total`; lệch quá **0,5đ** ⇒ `22023` (**full-only**); `<= 0` ⇒ `22023` | `:243-248` |
+| Lý do | bắt buộc, `null`/rỗng ⇒ `22023` | `:249` |
+| Đơn | **luôn** `payment_status='refunded'` + `payment.status` + `refundedDate` | `:251-253` |
+| File | revoke mọi `order_files` **chưa** revoke của đơn | `:254-256` |
+| Sổ | 1 dòng `order_refunds(order_id, amount, reason, actor)` | `:257` |
+| Idempotency | **retry idempotent**: lần 2 trả đúng bản ghi sổ cũ; `23505` khi đơn `refunded` mà **thiếu** dòng sổ (`:232`) **hoặc** `p_amount` khác số đã hoàn >0,5đ (`:233-235`) | `:228-239` |
+| Grant | `revoke` khỏi `public`/`anon`; `authenticated` + `service_role` execute | `:261-263` |
 
 RPC **chỉ hỗ trợ hoàn toàn phần**: `p_amount` lệch `orders.total_amount` quá 0,5đ bị từ chối ngay
-(`:37-40`), nên không còn đường "hoàn 30% nhưng khoá 100%". Không có bảng phân bổ, không hoàn theo
+(`:243-246`), nên không còn đường "hoàn 30% nhưng khoá 100%". Không có bảng phân bổ, không hoàn theo
 `order_items`, không hoàn 2 lần, không hoàn bù.
 
 **Đơn mixed (in + file số):** revoke theo `order_id`, không theo `order_items.fulfillment`
-(`:48-49`) ⇒ hoàn trước khi in xong vẫn revoke file số; khách đã tải file vẫn bị revoke —
+(`:254-255`) ⇒ hoàn trước khi in xong vẫn revoke file số; khách đã tải file vẫn bị revoke —
 không có "giữ quyền tải, hoàn phần in". Chấp nhận ở W1, không phải bug.
 
 **UI được phép ở W1:**
@@ -137,10 +137,11 @@ Luật chung: panel **không** hiển thị token; field nhạy cảm đọc qua
 - **Client không được set `paid`.** Không panel nào PATCH `payment_status='paid'`; `orders.payment`
   fallback chỉ để hiển thị. `vcube_orders_admin_all` (`harden_rls.sql:354-355`) vẫn cho PATCH ⇒ lỗ cần
   đóng bằng quy ước "chỉ dùng RPC", chưa cưỡng chế DB. Refund là RPC riêng, không PATCH `payment_status`.
-- **COD bị chặn ở nấc in:** DB từ chối mọi lần vào nấc ≥3 khi `payment_method='cod'`
+- **COD bị chặn ở nấc in (DB):** DB từ chối mọi lần vào nấc ≥3 khi `payment_method='cod'`
   (`20261113_admin_containment.sql:84-86`), `allowed_order_transitions` trả `(next,false,'COD chưa bật.')`
-  (`:126-129`). UI cũng **ẩn** "xác nhận thanh toán" + "bắt đầu sản xuất" với đơn `cod`, chỉ hiện badge;
-  đơn COD phải đổi phương thức/được duyệt trước khi vào sản xuất.
+  (`:126-129`). UI chỉ disable **bắt đầu sản xuất** (`canStartProduction` = `paid`); nút "Xác nhận đã
+  nhận tiền" **vẫn hiển thị** cho đơn COD (`AdminOrderDetailPanel.tsx:389` — không lọc COD,
+  `handleConfirmPayment` không chặn COD) ⇒ **gap UI cần đóng**.
 
 ---
 
@@ -153,7 +154,7 @@ Suy ra trực tiếp từ §1–§4, không mở rộng:
 3. Refund: không hiện "số tiền còn lại" — đơn là `refunded` toàn bộ.
 4. Stage: mỗi nút chuyển nấc phải hiện **lý do chặn** từ `allowed_order_transitions` (§2); không disable im lặng. `refunded`/`cancelled`/`completed` ⇒ disable mọi thao tác + badge.
 5. Stage: UI chỉ mở **+1 nấc** (DB đã chặn nhảy cóc, kể cả admin); không lùi nấc, không tự suy luật payment/COD trong component.
-6. Payment: chỉ nút "Xác nhận đã nhận tiền" gọi `confirm_payment_atomic`; không ô nhập `payment_status`; đơn `cod` chỉ badge (DB chặn nấc ≥3).
+6. Payment: chỉ nút "Xác nhận đã nhận tiền" gọi `confirm_payment_atomic`; không ô nhập `payment_status`. Đơn `cod`: DB chặn nấc ≥3, UI chỉ disable bắt đầu sản xuất — nút xác nhận thanh toán còn hiển thị (gap UI cần đóng, §4).
 7. PII: không render `secure_access_token`; `shipping_address`/bank/MST/KYC chỉ ở panel tương ứng (§3),
    không vào list view.
 8. Audit: panel audit-log hiển thị `order_refunds` read-only, không nút sửa/xoá.
@@ -164,7 +165,7 @@ Suy ra trực tiếp từ §1–§4, không mở rộng:
 
 | # | Việc | Trạng thái |
 |---|---|---|
-| D1 | Partial refund có mở không; nếu có thì bảng allocation + ledger thế nào | **ĐÃ CHỐT full-only** (migration #15 từ chối số tiền lệch tổng đơn); mở partial vẫn cần allocation + ledger |
+| D1 | Partial refund có mở không; nếu có thì bảng allocation + ledger thế nào | **ĐÃ CHỐT full-only** (migration #15, giữ ở #16 — từ chối số tiền lệch tổng đơn); mở partial vẫn cần allocation + ledger |
 | D2 | Giữ "hoàn tiền ⇒ revoke toàn bộ file" cho đơn mixed không | mở — ảnh hưởng quyền lợi khách |
 | D3 | Bỏ bypass `is_admin()` ở `fn_orders_stage_gate` không | **ĐÃ BỎ** (migration #15: chỉ `service_role` bypass) |
 | D4 | COD có tính là đủ điều kiện sản xuất không | **ĐÃ CHỐT: KHÔNG** — COD bị chặn ở nấc ≥3 |

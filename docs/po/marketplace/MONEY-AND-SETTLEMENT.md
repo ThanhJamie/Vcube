@@ -1,8 +1,9 @@
-<!-- doc-meta: status=draft; verified=2026-11-12; owner=po-discovery -->
+<!-- doc-meta: status=draft; verified=2026-11-13; owner=po-discovery -->
 # MONEY & SETTLEMENT — hiện trạng và mô hình đích
 
 > Source: `src/backend/services/orderMoney.ts`, `orderService.ts`, `src/types/orderRecords.ts`,
-> migration `20260901_baseline_schema.sql`, policy deployed (SEC-DB audit).
+> `src/backend/supabase/mappers.ts`, migration `20260901_baseline_schema.sql`, `20261112_runtime_reconciliation.sql`,
+> `20261114_w21_containment.sql`.
 > Không có giao dịch thật/đối soát runtime trong tài liệu này.
 
 ## 1. Hiện trạng dữ liệu tiền
@@ -14,8 +15,8 @@
 | `orders` | `workshop_payout_amount/status/paid_at/paid_by` | Phần xưởng + trạng thái chi |
 | `orders` | `designer_payout_amount/status/paid_at/paid_by` | Phần designer + trạng thái chi |
 | `order_items` | `seller_type`, `fulfillment`, `unit_price`, `line_total`, `workshop_commission_percent_snapshot`, `royalty_percent_snapshot`, `workshop_payout_amount`, `designer_payout_amount`, `platform_fee_amount` | Snapshot tiền từng dòng |
-| `orders.money` (jsonb) | `OrderMoneySnapshot` | Bản tổng hợp để UI đọc |
-| `payment_transactions` | `transaction_id` UNIQUE, `amount`, `gateway`, `payload`, `status` | Giao dịch thu tiền |
+| *derived* | `Order.money` (`OrderMoneySnapshot`) | **Read model suy ra** khi đọc đơn (`mappers.ts:424` → `rowToOrderMoney`); **không** có cột `orders.money` |
+| `payment_transactions` | `transaction_id` UNIQUE, `amount`, **`payment_gateway`** (baseline `850-859`; TS map `gateway` ở `orderRecords.ts:145`), `payload`, `status` | Giao dịch thu tiền |
 | `designer_payout_info` | bank/tax (1-1 designer) | Thông tin nhận tiền, **không phải số dư** |
 
 ## 2. Công thức hiện tại (`computeOrderMoney`)
@@ -32,7 +33,12 @@ Brief PO nói designer bán **cả bản in** và nhận phần quyền thiết 
 
 ## 3. Luồng thu tiền hiện tại
 
-1. Checkout (client) tính tiền, lưu `orders` + `order_items` + snapshot; `pricing_source` hiện `client_declared` (tiền do client khai).
+1. Checkout (client) tính tiền, lưu `orders` + `order_items` + snapshot. `orders.pricing_source` mặc định
+   **`'legacy'`** (`20261112_runtime_reconciliation.sql:1051`); trigger `fn_orders_digital_price` (#16,
+   `20261114_w21_containment.sql:10-40`) ép giá kênh **tệp số**: dòng digital phải khớp
+   `products.price_digital` (lệch >0,5đ ⇒ `22023`) và gán `server` (toàn digital) / `mixed` (digital +
+   dòng in); kênh in/thiếu dữ liệu ⇒ giữ `legacy`. #16 cũng thêm `fn_orders_insert_guard` chặn INSERT
+   đơn ở `paid`/`stage>0` (`:192-209`).
 2. Admin xác nhận thủ công (`OrderService.confirmManualPayment`, 4 bước client-side; RPC `confirm_payment_atomic` đã deploy, chỉ admin/service, idempotent theo `transaction_id`).
 3. `payment_status='paid'`, `payment.isPaid=true`, stage `max(cur,1)`; nếu có dòng digital ⇒ `finalize_digital_delivery` tạo `order_files` idempotent.
 4. Payout chỉ là **trạng thái** trên `orders` (`unpaid/paid/partial`) — không có giao dịch chi, không có kỳ đối soát.
@@ -66,7 +72,7 @@ Brief PO nói designer bán **cả bản in** và nhận phần quyền thiết 
 | M-03 | `payout_status='paid'` không có giao dịch/chứng từ | UI có thể báo “đã trả” sai |
 | M-04 | Không có refund/cancel writer | Không xử lý được ngoại lệ |
 | M-05 | Không có available/pending | Designer/xưởng không biết rút được bao nhiêu |
-| M-06 | `pricing_source='client_declared'` | Giá có thể bị sửa phía client trước khi server chốt |
+| M-06 | Kênh **in** chưa bị ép giá máy chủ (`pricing_source='legacy'` cho đơn có dòng in; chỉ kênh tệp số được F0/#16 kiểm giá) | Giá dòng in vẫn do client khai tới khi có quote server (F3) |
 | M-07 | VAT/hoá đơn chưa có chứng từ | Legal/finance chưa đối soát được |
 
 ## 7. Câu hỏi PO/Finance
