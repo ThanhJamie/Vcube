@@ -3,7 +3,8 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { formatNumber } from '@frontend/lib/format';
 import { useAuth } from '../context/AuthContext';
 import { MES_PIPELINE_STAGES } from '../components/OrderProgress';
-import { canAcceptJob, canAdvanceTo, canMarkDelivered, canStartPrinting, canStartProduction, isTerminalOrderStatus } from '../lib/productionRules';
+import { canAcceptJob, canAdvanceTo, canMarkDelivered, canSaveLayerProgress, canStartPrinting, canStartProduction, isTerminalOrderStatus } from '../lib/productionRules';
+import { printFileGateAppliesTo, PRINTING_STAGE_INDEX } from '@/lib/printFileReadiness';
 import { workshopService, MY_MACHINE_STATUS_LABELS, MY_ORDER_STATUS_BY_STAGE, type MaterialCatalogRef, type MyAccessory, type MyInventoryLog, type MyMachine, type MyMaterial, type MyQueueOrder, type MyWorkshopProfile, type PrinterFleetRef } from '@backend/services/workshopService';
 import { SettingsHeader } from '../components/workshop/settings/SettingsHeader';
 import { SettingsBanners } from '../components/workshop/settings/SettingsBanners';
@@ -217,8 +218,8 @@ export const WorkshopSettingsView: React.FC<WorkshopSettingsViewProps> = ({
         notify('Không chuyển được nấc: đơn chưa xác nhận thanh toán hoặc sai thứ tự (chỉ tiến một nấc).', 'warning');
         return;
       }
-      if ((order.statusStageIndex ?? 0) < 3 && stageIndex >= 3 && !canStartPrinting(order.items)) {
-        notify(`Chưa bắt đầu sản xuất được đơn ${order.orderNumber}: thiếu tham chiếu tệp in.`, 'warning');
+      if (printFileGateAppliesTo(order.statusStageIndex) && stageIndex >= PRINTING_STAGE_INDEX && !canStartPrinting(order.items)) {
+        notify(`Chưa bắt đầu sản xuất được đơn ${order.orderNumber}: chưa xác minh được tệp in cho mọi dòng cần in. Chỉ được nhận việc/kiểm hồ sơ.`, 'warning');
         return;
       }
       const stage = MES_PIPELINE_STAGES[stageIndex];
@@ -311,16 +312,14 @@ export const WorkshopSettingsView: React.FC<WorkshopSettingsViewProps> = ({
 
   const handleSaveLayerProgress = (order: MyQueueOrder) => {
     const raw = (layerDraft[order.id] ?? '').trim();
-    if (!raw) {
-      notify('Chưa nhập tiến độ lớp in nên chưa có gì để lưu.', 'warning');
-      return;
-    }
+    if (!raw) return notify('Chưa nhập tiến độ lớp in nên chưa có gì để lưu.', 'warning');
     const value = Number(raw);
     if (!Number.isFinite(value) || value < 0 || value > 100) {
       notify('Tiến độ lớp in phải là số từ 0 đến 100.', 'warning');
       return;
     }
-    const stageIndex = order.statusStageIndex ?? 4;
+    if (!canSaveLayerProgress(order.statusStageIndex)) return notify('Đơn chưa có nấc tiến độ nên chưa lưu % được — nhờ điều phối xác nhận nấc trước.', 'warning');
+    const stageIndex = order.statusStageIndex;
     setBusyOrderId(order.id);
     void workshopService
       .updateMyOrderProgress({ orderId: order.id, partnerId, stageIndex, status: MY_ORDER_STATUS_BY_STAGE[stageIndex] ?? order.status, layerProgress: value })

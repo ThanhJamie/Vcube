@@ -1,5 +1,12 @@
 import type { BadgeVariant } from '@frontend/ui';
-import type { PrintFileRef } from '@/lib/printFileReadiness';
+import {
+  evaluatePrintFile,
+  type PrintFileRef,
+  evaluatePrintFileGate,
+  formatPrintFileGateReason,
+  isPrintWorkItem,
+  printFileGateAppliesTo,
+} from '@/lib/printFileReadiness';
 import { Badge, Button, Card, Icon } from '@frontend/ui';
 import { EMPTY_VALUE, formatDate, formatNumber, formatWeight } from '@frontend/lib/format';
 
@@ -12,6 +19,7 @@ import { EMPTY_VALUE, formatDate, formatNumber, formatWeight } from '@frontend/l
 interface PrintJobItem {
   id: string;
   name: string;
+  type?: 'physical' | 'digital' | string;
   quantity: number;
   material?: string | null;
   color?: string | null;
@@ -62,14 +70,16 @@ export function paymentStatusInfo(status: string | null | undefined): { label: s
       return { label: 'Chưa trả', variant: 'warning' };
     case 'cancelled':
       return { label: 'Đã huỷ', variant: 'danger' };
+    case 'refunded':
+      return { label: 'Đã hoàn tiền', variant: 'danger' };
     default:
       return { label: 'Chưa có dữ liệu', variant: 'neutral' };
   }
 }
 
-/** `true` = trạng thái thanh toán chưa cho phép xưởng bắt đầu sản xuất (VietQR/unpaid). */
+/** `true` = trạng thái thanh toán chưa cho phép xưởng bắt đầu sản xuất (VietQR/unpaid/refunded). */
 export function isPaymentBlocked(status: string | null | undefined): boolean {
-  return status === 'awaiting_payment' || status === 'unpaid';
+  return status === 'awaiting_payment' || status === 'unpaid' || status === 'refunded';
 }
 
 export const PaymentBadge: React.FC<{ status: string | null | undefined; className?: string }> = ({
@@ -123,8 +133,11 @@ export const PrintJobDetail: React.FC<PrintJobDetailProps> = ({ order, onClose }
       ? `Nấc ${order.statusStageIndex + 1}/8`
       : `Nấc: ${EMPTY_VALUE}`;
   const statusText = STATUS_LABELS[order.status] ?? (order.status || 'Chưa có');
-  const fileItems = order.items.filter((item) => Boolean(item.printFile?.path));
-  const allFilesReady = order.items.length > 0 && fileItems.length === order.items.length;
+  // V1: cổng tệp in fail-closed — chưa có kết quả xác minh máy chủ thì KHÔNG có dòng nào "đủ".
+  const fileGate = evaluatePrintFileGate(order.items);
+  const gateReason = formatPrintFileGateReason(fileGate);
+  // Cổng chỉ chặn BƯỚC VÀO in; đơn đã ở nấc in (legacy/direct) không bị báo "không được bắt đầu in".
+  const gateApplies = printFileGateAppliesTo(order.statusStageIndex);
 
   return (
     <Card as="section" padding="lg" className="space-y-4" aria-label="Phiếu việc in">
@@ -178,7 +191,9 @@ export const PrintJobDetail: React.FC<PrintJobDetailProps> = ({ order, onClose }
           </p>
         ) : (
           <ul className="space-y-2">
-            {order.items.map((item, index) => (
+            {order.items.map((item, index) => {
+              const fileState = isPrintWorkItem(item) ? evaluatePrintFile(item) : null;
+              return (
               <li
                 key={item.id || `${item.name}-${index}`}
                 className="space-y-2 rounded-md border border-line-subtle bg-surface-muted/40 p-3"
@@ -197,33 +212,66 @@ export const PrintJobDetail: React.FC<PrintJobDetailProps> = ({ order, onClose }
                 <p className="text-xs text-fg-muted">
                   Ghi chú dòng hàng: <span className="text-fg">{text(item.note)}</span>
                 </p>
+                {/* J2-12: xưởng cần thấy THAM CHIẾU tệp để kiểm hồ sơ dù chưa xác minh. */}
+                {fileState != null && (item.printFile?.name || item.printFile?.path || item.printFile?.productId) ? (
+                  <p className="break-all text-xs text-fg-subtle">
+                    Tham chiếu tệp {fileState.ready ? '(đã xác minh)' : '(chưa xác minh)'}:{' '}
+                    <span className="font-mono text-fg">
+                      {item.printFile.name || item.printFile.path || item.printFile.productId}
+                    </span>
+                  </p>
+                ) : null}
+                <p className="text-xs">
+                  {fileState == null ? (
+                    <span className="text-fg-subtle">Tệp in: không áp dụng (đơn tệp số).</span>
+                  ) : fileState.ready ? (
+                    <span className="text-positive">
+                      Tệp in: đã xác minh{item.printFile?.name ? ` — ${item.printFile.name}` : ''}
+                    </span>
+                  ) : gateApplies ? (
+                    <span className="text-warning">Tệp in: chưa đủ — {fileState.reason}.</span>
+                  ) : (
+                    <span className="text-fg-muted">
+                      Tệp in: chưa có xác minh máy chủ (đơn đã vào sản xuất trước khi có cổng — không chặn lại).
+                    </span>
+                  )}
+                </p>
               </li>
-            ))}
+              );
+            })}
           </ul>
         )}
       </div>
 
-      {allFilesReady ? (
+      {!fileGate.applicable ? (
+        <p className="flex items-start gap-2 rounded-md border border-dashed border-line bg-surface-muted p-3 text-xs text-fg-muted">
+          <Icon name="info" size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+          <span>Đơn không có dòng cần in nên không áp dụng cổng tệp in.</span>
+        </p>
+      ) : !gateApplies ? (
+        <p className="flex items-start gap-2 rounded-md border border-line-subtle bg-surface-muted p-3 text-xs text-fg-muted">
+          <Icon name="info" size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+          <span>
+            Đơn đã qua bước vào sản xuất nên cổng tệp in không chặn lại. Xưởng vẫn phải đối chiếu
+            tệp đúng phiên bản trước khi in.
+          </span>
+        </p>
+      ) : fileGate.ready ? (
         <div className="space-y-1 rounded-md border border-positive/20 bg-positive-tint p-3 text-xs text-fg-muted">
-          <p className="font-semibold text-positive">Tệp in: đã có tham chiếu cho {fileItems.length}/{order.items.length} dòng.</p>
-          <ul className="list-inside list-disc">
-            {fileItems.map((item) => (
-              <li key={item.id}>
-                {item.name}: <span className="font-mono text-fg">{item.printFile?.name || item.printFile?.path}</span>
-              </li>
-            ))}
-          </ul>
+          <p className="font-semibold text-positive">
+            Tệp in: đã xác minh đủ {fileGate.items.length}/{fileGate.items.length} dòng cần in.
+          </p>
           <p>Việc mở/tải tệp chỉ thực hiện sau khi xưởng được cấp signed URL theo quyền của đơn được phân công.</p>
         </div>
       ) : (
-        <p className="flex items-start gap-2 rounded-md border border-dashed border-line bg-surface-muted p-3 text-xs text-fg-muted">
-          <Icon name="info" size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
-          <span>
-            <strong className="font-semibold text-fg">Tệp in: chưa đủ cho tất cả dòng hàng.</strong>{' '}
-            {fileItems.length}/{order.items.length} dòng có tham chiếu tệp. Xưởng được nhận việc để
-            kiểm tra hồ sơ, nhưng <strong>không được bắt đầu sản xuất</strong> cho tới khi mọi dòng có tệp.
-          </span>
-        </p>
+        <div className="space-y-1 rounded-md border border-warning/30 bg-warning-tint p-3 text-xs text-fg-muted">
+          <p className="font-semibold text-warning">Tệp in: cổng sản xuất đang đóng.</p>
+          <p>{gateReason}.</p>
+          <p>
+            Xưởng được <strong>nhận việc để kiểm hồ sơ</strong>, nhưng{' '}
+            <strong>không được bắt đầu in</strong> cho tới khi máy chủ xác minh đủ tệp của mọi dòng cần in.
+          </p>
+        </div>
       )}
     </Card>
   );

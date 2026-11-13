@@ -4,9 +4,21 @@ import { Button, DataTable, EmptyState, Field, Input, type DataTableColumn, Icon
 import { formatDate, formatNumber, EMPTY_VALUE } from '@frontend/lib/format';
 import { MES_PIPELINE_STAGES } from '../../OrderProgress';
 import { MY_ORDER_STATUS_LABELS, type MyQueueOrder } from '@backend/services/workshopService';
-import { canAcceptJob, canAdvanceTo, canMarkDelivered, canStartPrinting, canStartProduction, isTerminalOrderStatus } from '@frontend/lib/productionRules';
+import { canStartPrinting, isTerminalOrderStatus } from '@frontend/lib/productionRules';
 import { PrintJobDetail, PaymentBadge, isPaymentBlocked } from '../PrintJobDetail';
 import { QUEUE_KANBAN_COLUMNS } from './helpers';
+import {
+  acceptBlockedReason,
+  confirmDoneTitle,
+  matchesQueueFilter,
+  queueFileGate,
+  queueRowActions,
+  queueStageButton,
+  DELIVER_BLOCKED_TITLE,
+  DELIVER_READY_TITLE,
+} from './queueRowModel';
+import { QueueMobileCards } from './QueueMobileCards';
+import { useIsDesktop } from './useMediaQuery';
 import type { WorkshopSettingsController } from './types';
 
 
@@ -24,19 +36,13 @@ export const QueueTab: React.FC<QueueTabProps> = ({ ctl }) => {
   /** Đơn đang mở phiếu việc — state cục bộ của tab, không đụng controller/URL. */
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
   const selectedOrder = selectedOrderId ? orders.find((o) => o.id === selectedOrderId) ?? null : undefined;
-
-  /**
-   * Lý do nút "Nhận việc" bị khoá — nêu ĐÚNG điều kiện còn thiếu (thanh toán / trạng thái / nấc).
-   * Không dùng `stageIndex = 1` mù: mọi guard đọc nấc hiện tại của chính đơn.
-   */
-  const acceptBlockedReason = (row: MyQueueOrder): string => {
-    if (isTerminalOrderStatus(row.status)) return 'Đơn đã hoàn tất hoặc đã huỷ — không nhận việc.';
-    if (row.statusStageIndex == null) return 'Hệ thống chưa có nấc tiến độ của đơn — không thể nhận việc.';
-    if (isPaymentBlocked(row.paymentStatus)) return 'VietQR/chuyển khoản chưa được xác nhận thanh toán — chỉ đơn COD mới được nhận trước khi thu tiền.';
-    if (!canStartProduction({ paymentStatus: row.paymentStatus })) return 'Đơn chưa đủ điều kiện thanh toán để bắt đầu in.';
-    if (row.statusStageIndex > 1) return 'Đơn đã qua nấc nhận việc (chỉ nhận ở nấc 1–2/8).';
-    return 'Chưa đủ điều kiện nhận việc.';
-  };
+  /** W-14 P2: chỉ mount MỘT bề mặt (bảng desktop hoặc card mobile) — không còn DOM ẩn trùng
+      khiến 2 `PrintJobDetail` cùng tồn tại. State chi tiết nằm ở tab nên resize không mất. */
+  const isDesktop = useIsDesktop();
+  /** W-01: lọc nhanh đơn còn thiếu hồ sơ tệp in (chưa kết thúc) để xưởng xử lý trước. */
+  const [missingOnly, setMissingOnly] = useState(false);
+  const missingOrders = orders.filter((o) => !isTerminalOrderStatus(o.status) && !queueFileGate(o).ready);
+  const displayOrders = missingOnly ? missingOrders : orders;
 
 const queueColumns = useMemo<DataTableColumn<MyQueueOrder>[]>(
     () => [
@@ -124,11 +130,9 @@ const queueColumns = useMemo<DataTableColumn<MyQueueOrder>[]>(
         header: 'Cập nhật tiến độ',
         render: (row) => {
           const stageIndex = row.statusStageIndex;
-          const disabled = busyOrderId === row.id;
-          const terminal = isTerminalOrderStatus(row.status);
-          const canAccept = canAcceptJob(row, stageIndex);
-          const canConfirmDone = !terminal && canStartProduction(row) && canAdvanceTo(stageIndex, 7);
-          const canDeliver = canMarkDelivered(stageIndex, row.status);
+          const { disabled, terminal, canAccept, canConfirmDone, canDeliver } = queueRowActions(row, busyOrderId);
+          const fileGate = queueFileGate(row);
+          const fileReady = canStartPrinting(row.items);
           const isOpen = selectedOrderId === row.id;
           return (
             <div className="flex flex-col gap-2">
@@ -154,13 +158,7 @@ const queueColumns = useMemo<DataTableColumn<MyQueueOrder>[]>(
                   variant="primary"
                   size="sm"
                   disabled={disabled || !canConfirmDone}
-                  title={
-                    canConfirmDone
-                      ? 'Chuyển nấc 7/8 → 8/8 (Xuất xưởng giao)'
-                      : isPaymentBlocked(row.paymentStatus)
-                        ? 'Chưa xác nhận thanh toán (VietQR/chuyển khoản) — chưa được tiến nấc.'
-                        : 'Chỉ xác nhận khi đơn đang ở nấc 7/8 (Đóng gói) và chưa kết thúc.'
-                  }
+                  title={confirmDoneTitle(row, canConfirmDone)}
                   onClick={() => handleConfirmDone(row)}
                 >
                   Xác nhận hoàn thành
@@ -170,11 +168,7 @@ const queueColumns = useMemo<DataTableColumn<MyQueueOrder>[]>(
                     variant="secondary"
                     size="sm"
                     disabled={disabled || !canDeliver}
-                    title={
-                      canDeliver
-                        ? 'Đánh dấu đơn đã giao cho khách'
-                        : 'Chỉ đánh dấu đã giao khi đơn ở nấc 8/8 và trạng thái Đang giao.'
-                    }
+                    title={canDeliver ? DELIVER_READY_TITLE : DELIVER_BLOCKED_TITLE}
                     onClick={() => handleMarkDelivered(row)}
                   >
                     Đánh dấu đã giao
@@ -186,9 +180,7 @@ const queueColumns = useMemo<DataTableColumn<MyQueueOrder>[]>(
               ) : (
                 <div className="flex flex-wrap items-center gap-1">
                   {MES_PIPELINE_STAGES.map((stage, idx) => {
-                    const paidReady = canStartProduction(row);
-                    const fileReady = canStartPrinting(row.items);
-                    const locked = !paidReady || !canAdvanceTo(stageIndex, idx) || (idx >= 3 && (stageIndex ?? 0) < 3 && !fileReady);
+                    const { locked, title } = queueStageButton(row, idx, fileReady, fileGate.reason);
                     return (
                       <button
                         key={stage.id}
@@ -198,15 +190,7 @@ const queueColumns = useMemo<DataTableColumn<MyQueueOrder>[]>(
                           setBusyLabel(`Đang ghi nấc ${idx + 1}/8…`);
                           void applyStage(row, idx, stage.shortLabel).finally(() => setBusyLabel(null));
                         }}
-                        title={
-                          !paidReady
-                            ? 'VietQR/chuyển khoản chưa được xác nhận thanh toán — chưa được tiến nấc (COD được phép).'
-                            : (idx >= 3 && (stageIndex ?? 0) < 3 && !fileReady)
-                              ? 'Chưa đủ tệp in cho tất cả dòng hàng — chỉ được nhận việc/kiểm tra hồ sơ, chưa được bắt đầu sản xuất.'
-                              : locked
-                                ? `Không lùi/nhảy nấc — chỉ tiến từ nấc ${stageIndex != null ? stageIndex + 1 : '—'} lên nấc kế tiếp`
-                                : `Đặt nấc ${idx + 1}/8 — ${stage.label}`
-                        }
+                        title={title}
                         aria-label={`Đặt nấc ${idx + 1}/8 — ${stage.label}`}
                         className={`inline-flex items-center justify-center rounded-sm border px-1.5 py-0.5 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 max-md:min-h-11 max-md:min-w-11 ${
                           stageIndex === idx
@@ -252,6 +236,41 @@ const queueColumns = useMemo<DataTableColumn<MyQueueOrder>[]>(
     [busyOrderId, layerDraft, applyStage, selectedOrderId],
   );
 
+  /** Một nguồn trạng thái rỗng cho cả bảng desktop và danh sách card mobile. */
+  const queueEmptyState = hasPartner ? (
+    <EmptyState
+      live
+      icon={<Icon name="clipboard_list" className="size-5" />}
+      title="Chưa có đơn nào được giao cho xưởng bạn"
+      description={
+        `Hệ thống chưa giao đơn nào cho mã đối tác ${partnerId}. Hãy khai báo năng lực ` +
+        '(máy in, vật liệu) để sẵn sàng nhận việc, và quay lại đây khi có đơn được điều phối.'
+      }
+      action={
+        <>
+          <Button variant="primary" onClick={() => setActiveTab('machines')}>
+            Khai báo máy in
+          </Button>
+          <Button variant="secondary" onClick={() => setActiveTab('materials')}>
+            Khai báo vật liệu
+          </Button>
+        </>
+      }
+    />
+  ) : (
+    <EmptyState
+      live
+      icon={<Icon name="warning" className="size-5" />}
+      title="Chưa gắn mã đối tác xưởng"
+      description="Hồ sơ xưởng của bạn chưa có partner_id nên không có đơn nào được giao. Hãy nhờ quản trị viên gắn mã đối tác."
+      action={
+        <Button variant="secondary" onClick={() => setActiveTab('preferences')}>
+          Xem cấu hình xưởng
+        </Button>
+      }
+    />
+  );
+
   return (
 <section className="space-y-4">
             <div className="flex flex-wrap items-end justify-between gap-3">
@@ -284,6 +303,19 @@ const queueColumns = useMemo<DataTableColumn<MyQueueOrder>[]>(
                 </button>
                 <button
                   type="button"
+                  onClick={() => setMissingOnly((v) => !v)}
+                  aria-pressed={missingOnly}
+                  title="Chỉ hiện đơn chưa có xác minh tệp in cho mọi dòng cần in"
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-md:min-h-11 motion-reduce:transition-none ${
+                    missingOnly
+                      ? 'bg-warning-tint font-semibold text-warning ring-1 ring-warning/30'
+                      : 'font-medium text-fg-muted hover:text-fg'
+                  }`}
+                >
+                  <Icon name="lock" className="size-4" aria-hidden="true" /> Thiếu hồ sơ ({missingOrders.length})
+                </button>
+                <button
+                  type="button"
                   onClick={() => setQueueView('board')}
                   aria-pressed={queueView === 'board'}
                   className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-md:min-h-11 motion-reduce:transition-none ${
@@ -299,70 +331,70 @@ const queueColumns = useMemo<DataTableColumn<MyQueueOrder>[]>(
 
             {queueView === 'list' && (
             <div className="w-full space-y-3">
-              {/* Phiếu việc mở NGAY TRÊN bảng (không modal) — tránh double-mount của StrictMode
-                  và giữ vị trí cuộn của hàng đợi. Mobile chiếm toàn bộ chiều ngang. */}
-              {selectedOrder ? (
-                <PrintJobDetail order={selectedOrder} onClose={() => setSelectedOrderId(null)} />
-              ) : null}
-            <DataTable<MyQueueOrder>
-              columns={queueColumns}
-              rows={orders}
-              getRowId={(row) => row.id}
-              caption="Hàng đợi việc được giao cho xưởng"
-              tableLabel="Hàng đợi việc"
-              filterable
-              filterPlaceholder="Tìm theo mã đơn hoặc mặt hàng…"
-              filterFn={(row, query) => {
-                const q = query.trim().toLowerCase();
-                if (!q) return true;
-                return (
-                  row.orderNumber.toLowerCase().includes(q) ||
-                  row.items.some((it) => it.name.toLowerCase().includes(q))
-                );
-              }}
-              pagination
-              defaultPageSize={10}
-              loading={loadingOrders}
-              onRetry={loadQueue}
-              loadingLabel="Đang tải hàng đợi việc"
-              error={ordersError}
-              errorTitle="Không tải được hàng đợi việc"
-              emptyState={
-                hasPartner ? (
-                  <EmptyState
-                    live
-                    icon={<Icon name="clipboard_list" className="size-5" />}
-                    title="Chưa có đơn nào được giao cho xưởng bạn"
-                    description={
-                      `Hệ thống chưa giao đơn nào cho mã đối tác ${partnerId}. Hãy khai báo năng lực ` +
-                      '(máy in, vật liệu) để sẵn sàng nhận việc, và quay lại đây khi có đơn được điều phối.'
-                    }
-                    action={
-                      <>
-                        <Button variant="primary" onClick={() => setActiveTab('machines')}>
-                          Khai báo máy in
-                        </Button>
-                        <Button variant="secondary" onClick={() => setActiveTab('materials')}>
-                          Khai báo vật liệu
-                        </Button>
-                      </>
-                    }
+              {missingOnly && displayOrders.length === 0 ? (
+                <EmptyState
+                  live
+                  icon={<Icon name="check_circle" className="size-5" />}
+                  title="Không còn đơn thiếu hồ sơ"
+                  description="Mọi đơn đang mở đều đã có xác minh tệp in (hoặc không cần in). Bỏ lọc để xem toàn bộ hàng đợi."
+                  action={
+                    <Button variant="secondary" onClick={() => setMissingOnly(false)}>
+                      Bỏ lọc thiếu hồ sơ
+                    </Button>
+                  }
+                />
+              ) : isDesktop ? (
+                <>
+                  {selectedOrder ? (
+                    <PrintJobDetail order={selectedOrder} onClose={() => setSelectedOrderId(null)} />
+                  ) : null}
+                  {/* >=lg: giữ nguyên DataTable (không hồi quy bảng desktop). */}
+                  <DataTable<MyQueueOrder>
+                    columns={queueColumns}
+                    rows={displayOrders}
+                    getRowId={(row) => row.id}
+                    caption="Hàng đợi việc được giao cho xưởng"
+                    tableLabel="Hàng đợi việc"
+                    filterable
+                    filterPlaceholder="Tìm theo mã đơn hoặc mặt hàng…"
+                    filterFn={matchesQueueFilter}
+                    pagination
+                    defaultPageSize={10}
+                    loading={loadingOrders}
+                    onRetry={loadQueue}
+                    loadingLabel="Đang tải hàng đợi việc"
+                    error={ordersError}
+                    errorTitle="Không tải được hàng đợi việc"
+                    emptyState={queueEmptyState}
                   />
-                ) : (
-                  <EmptyState
-                    live
-                    icon={<Icon name="warning" className="size-5" />}
-                    title="Chưa gắn mã đối tác xưởng"
-                    description="Hồ sơ xưởng của bạn chưa có partner_id nên không có đơn nào được giao. Hãy nhờ quản trị viên gắn mã đối tác."
-                    action={
-                      <Button variant="secondary" onClick={() => setActiveTab('preferences')}>
-                        Xem cấu hình xưởng
-                      </Button>
-                    }
-                  />
-                )
-              }
-            />
+                </>
+              ) : (
+                /* <lg (390/768): danh sách CARD — không cần kéo ngang, hành động luôn trong màn.
+                   Dùng lg vì 768 vẫn thiếu chỗ cho 6 cột (bảng phải kéo ngang); đúng quy ước
+                   "768–1023 là tablet một cột" của repo. */
+                <QueueMobileCards
+                  orders={displayOrders}
+                  loading={loadingOrders}
+                  error={ordersError}
+                  onRetry={loadQueue}
+                  emptyState={queueEmptyState}
+                  statusLabel={(status) => MY_ORDER_STATUS_LABELS[status] ?? status}
+                  busyOrderId={busyOrderId}
+                  layerDraft={layerDraft}
+                  setLayerDraft={setLayerDraft}
+                  selectedOrderId={selectedOrderId}
+                  onToggleDetail={(orderId) =>
+                    setSelectedOrderId((current) => (current === orderId ? null : orderId))
+                  }
+                  onCloseDetail={() => setSelectedOrderId(null)}
+                  onAcceptJob={handleAcceptJob}
+                  onConfirmDone={handleConfirmDone}
+                  onMarkDelivered={handleMarkDelivered}
+                  onSaveLayerProgress={handleSaveLayerProgress}
+                  onApplyStage={applyStage}
+                  setBusyLabel={setBusyLabel}
+                />
+              )}
             </div>
             )}
 
