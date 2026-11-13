@@ -394,7 +394,7 @@ export const MyOrdersView: React.FC<MyOrdersViewProps> = ({
                 : ord.payment.isPaid
                 ? 'Đã thanh toán'
                 : isCod
-                ? 'Thanh toán khi nhận hàng'
+                ? 'COD — chưa hỗ trợ'
                 : 'Chờ thanh toán';
 
               // CTA chính theo trạng thái — thao tác phụ gom vào menu "…".

@@ -14,7 +14,7 @@ import { EMPTY_VALUE, formatDateTime } from '@frontend/lib/format';
  * Các trạng thái hiển thị (theo thứ tự ưu tiên, loại trừ nhau):
  *   1. `cancelled`                         → "Đơn đã hủy — không cần thanh toán".
  *   2. `payment.isPaid` / `status='paid'`  → "Đã thanh toán" + ngày nếu có.
- *   3. COD (`status='cod'` hoặc method COD) → "Thanh toán khi nhận hàng".
+ *   3. COD (`status='cod'` hoặc method COD)→ "COD chưa hỗ trợ" (D4: COD tắt trong MVP).
  *   4. Bank + snapshot `configured=true`   → ngân hàng / số TK / chủ TK / số tiền / nội dung CK.
  *   5. Còn lại (bank nhưng chưa có snapshot, hoặc `configured=false`)
  *                                          → nói thật "chưa lưu thông tin nhận tiền".
@@ -75,7 +75,7 @@ export const TransferInstructionsCard: React.FC<TransferInstructionsCardProps> =
     : isPaid
     ? { variant: 'success' as const, label: 'ĐÃ THANH TOÁN' }
     : isCod
-    ? { variant: 'info' as const, label: 'THU KHI GIAO (COD)' }
+    ? { variant: 'warning' as const, label: 'COD — CHƯA HỖ TRỢ' }
     : { variant: 'warning' as const, label: 'CHỜ THANH TOÁN' };
 
   return (
@@ -138,17 +138,17 @@ export const TransferInstructionsCard: React.FC<TransferInstructionsCardProps> =
           </div>
         </div>
       ) : isCod ? (
-        <div className="space-y-2 rounded-md border border-info/20 bg-info-tint p-3 text-sm">
-          <p className="flex items-center gap-1.5 font-semibold text-info">
-            <Icon name="local_shipping" size={16} aria-hidden="true" />
-            <span>Thanh toán khi nhận hàng (COD)</span>
+        <div className="space-y-2 rounded-md border border-warning/20 bg-warning-tint p-3 text-sm">
+          <p className="flex items-center gap-1.5 font-semibold text-warning">
+            <Icon name="error" size={16} aria-hidden="true" />
+            <span>COD chưa được hỗ trợ</span>
           </p>
           <p className="text-xs leading-relaxed text-fg-muted">
-            Bạn thanh toán cho đơn vị giao hàng khi nhận. Không cần chuyển khoản trước; VCUBE
-            xác nhận đơn và xưởng bắt đầu in sau đó.
+            Thanh toán khi nhận hàng chưa được bật. Đơn {order.orderNumber} chưa được xác nhận
+            thanh toán và chưa vào sản xuất — VCUBE sẽ liên hệ để đổi sang chuyển khoản VietQR.
           </p>
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <span className="text-fg-muted">Số tiền thanh toán khi nhận hàng</span>
+            <span className="text-fg-muted">Số tiền đơn hàng</span>
             <Money value={amount} size="base" className="font-semibold text-fg" />
           </div>
         </div>

@@ -485,7 +485,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 </div>
 
                 {/* Model Selector — segmented pill (chip), nền sáng */}
-                <div className="grid grid-cols-2 gap-1 border-b border-line bg-surface px-3 py-2 sm:flex sm:items-center sm:overflow-x-auto sm:no-scrollbar">
+                <div className="grid grid-cols-2 gap-1 border-b border-line bg-surface px-3 py-2 no-scrollbar sm:flex sm:items-center sm:overflow-x-auto">
                   {HERO_CHASSIS_MODELS.map((item) => {
                     const isSelected = heroModel === item.id;
                     return (

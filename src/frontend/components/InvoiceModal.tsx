@@ -257,7 +257,7 @@ const InvoiceModalBody: React.FC<InvoiceModalBodyProps> = ({
                   {isPaid
                     ? `ĐÃ THANH TOÁN (${p.method || '—'})`
                     : isCod
-                    ? `THU KHI GIAO HÀNG (${p.method || 'COD'})`
+                    ? `COD — CHƯA HỖ TRỢ (${p.method || 'COD'})`
                     : `CHƯA THANH TOÁN (${p.method || '—'})`}
                 </span>
               </div>

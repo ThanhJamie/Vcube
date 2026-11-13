@@ -548,8 +548,9 @@ export const OrderTrackingView: React.FC<OrderTrackingViewProps> = ({
                     ? 'ĐÃ HỦY'
                     : currentOrder.payment.isPaid
                     ? 'ĐÃ THANH TOÁN'
-                    : currentOrder.payment.status === 'cod'
-                    ? 'THU KHI GIAO (COD)'
+                    : currentOrder.payment.status === 'cod' ||
+                      /cod/i.test(currentOrder.payment.method || '')
+                    ? 'COD — CHƯA HỖ TRỢ'
                     : 'CHỜ THANH TOÁN'}
                 </Badge>
               </div>
