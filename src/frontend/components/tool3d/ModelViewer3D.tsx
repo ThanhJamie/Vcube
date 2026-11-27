@@ -8,6 +8,7 @@ import { useModelViewerFullscreen } from './useModelViewerFullscreen';
 import { ModelViewerChrome } from './ModelViewerChrome';
 import { MIN_VIEW_FRAME } from './modelViewerHelpers';
 import type { WebGLRecoveryState } from './modelViewerHelpers';
+import { SLICE_PLANE_OFF, slicePlaneConstant } from './viewerToolbarModel';
 
 /** Public type giữ nguyên đường dẫn import cũ (`ModelViewer3D` re-export như trước). */
 export type { WebGLRecoveryState } from './modelViewerHelpers';
@@ -97,6 +98,8 @@ export const ModelViewer3D: React.FC<ModelViewer3DProps> = ({
   const [isDragOver, setIsDragOver] = useState(false);
   const [isBedOverflow, setIsBedOverflow] = useState(false);
   const [currentSlice, setCurrentSlice] = useState<number>(100);
+  // Slicer mặc định BẬT để giữ UI `/quote` hiện tại; popover CAD bật/tắt.
+  const [slicerActive, setSlicerActive] = useState<boolean>(true);
   const [activeAngle, setActiveAngle] = useState<'iso' | 'top' | 'front' | 'side'>('iso');
   // FPS ghi thẳng vào DOM qua ref — KHÔNG dùng state: trước đây `setFps` mỗi 500ms làm cả
   // component ~2000 dòng re-render liên tục kể cả khi khung 3D đã ra khỏi viewport.
@@ -499,26 +502,21 @@ export const ModelViewer3D: React.FC<ModelViewer3DProps> = ({
   }, [wireframe, showDefects, compareMode, selectedPartId, parts, activePlateIndex, requestRender, contextEpoch]);
 
   // ---------------------------------------------------------------------------------
-  // 5. SLICER & STENCIL CROSS-SECTION CAPPING (Updates clip plane & cap position)
+  // 5. SLICER & STENCIL CROSS-SECTION CAPPING — 100% = không cắt; `Math.max` giữ sàn dựng cảnh
   // ---------------------------------------------------------------------------------
   useEffect(() => {
-    if (currentSlice >= 100) {
-      clipPlaneRef.current.constant = 50000;
-      if (capMeshRef.current) capMeshRef.current.visible = false;
-      if (stencilGroupRef.current) stencilGroupRef.current.visible = false;
-    } else {
-      const computedY = Math.max(0.1, (currentSlice / 100) * Math.max(modelHeight, 5));
-      clipPlaneRef.current.constant = computedY;
-      if (capMeshRef.current) {
-        capMeshRef.current.position.y = computedY;
-        capMeshRef.current.visible = true;
-      }
-      if (stencilGroupRef.current) {
-        stencilGroupRef.current.visible = true;
-      }
+    const capping = slicerActive && currentSlice < 100;
+    const planeY = capping
+      ? Math.max(0.1, slicePlaneConstant({ active: true, percent: currentSlice, minY: 0, maxY: Math.max(modelHeight, 5) }))
+      : SLICE_PLANE_OFF;
+    clipPlaneRef.current.constant = planeY;
+    if (capMeshRef.current) {
+      capMeshRef.current.position.y = planeY;
+      capMeshRef.current.visible = capping;
     }
+    if (stencilGroupRef.current) stencilGroupRef.current.visible = capping;
     requestRender();
-  }, [currentSlice, modelHeight, requestRender]);
+  }, [slicerActive, currentSlice, modelHeight, requestRender]);
 
   // ---------------------------------------------------------------------------------
   // 6. CALIPER MEASUREMENT MARKERS
@@ -861,6 +859,8 @@ export const ModelViewer3D: React.FC<ModelViewer3DProps> = ({
         handleCaptureThumbnail={handleCaptureThumbnail}
         currentSlice={currentSlice}
         handleSliceChange={handleSliceChange}
+        slicerActive={slicerActive}
+        onToggleSlicer={() => setSlicerActive((v) => !v)}
         transform={transform}
         modelHeight={modelHeight}
       />

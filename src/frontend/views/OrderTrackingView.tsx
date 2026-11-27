@@ -7,6 +7,7 @@ import { Icon, Button, Badge, Card, Field, Input, Skeleton } from '@frontend/ui'
 import { formatCurrency } from '../lib/format';
 import { safeImageUrl } from '../lib/productImage';
 import { TransferInstructionsCard } from '../components/orders/TransferInstructionsCard';
+import { isMockMarketplace } from '@backend/marketplace/mode';
 
 interface OrderTrackingViewProps {
   order?: Order;
@@ -27,6 +28,24 @@ const Unknown: React.FC<{ title?: string }> = ({ title = 'Chưa có dữ liệu'
   </span>
 );
 
+/**
+ * M1-04 — mock mode không có phiên khách vãng lai (4 vai trò demo) và KHÔNG cấp mã truy cập
+ * cho đơn khách, nên tra cứu bằng mã đơn + token không chạy. Nói đúng giới hạn, không gọi
+ * `get_order_by_guest_token` và không bịa kết quả.
+ */
+const MockGuestLookupNotice: React.FC = () => (
+  <div role="status" className="rounded-lg border border-line bg-surface-muted p-3 text-xs text-fg-muted space-y-1">
+    <p className="font-semibold text-fg">
+      Đơn khách vãng lai (demo) — cần mã truy cập, chưa hỗ trợ trong bản demo
+    </p>
+    <p>
+      Phiên demo chưa cấp mã truy cập cho đơn khách (ví dụ <code>demo-order-04</code>), nên
+      không tra cứu được tại đây. Đăng nhập vai trò <strong>Khách hàng</strong> để xem đơn demo
+      của mình; tra cứu bằng mã đơn + mã truy cập chỉ chạy với dữ liệu thật khi tắt chế độ demo.
+    </p>
+  </div>
+);
+
 export const OrderTrackingView: React.FC<OrderTrackingViewProps> = ({
   order: initialOrder,
   notFound = false,
@@ -35,6 +54,7 @@ export const OrderTrackingView: React.FC<OrderTrackingViewProps> = ({
   onOpenInvoice
 }) => {
   const location = useLocation();
+  const mockMode = isMockMarketplace();
   const [currentOrder, setCurrentOrder] = useState<Order | null>(initialOrder ?? null);
   // Cổng tra cứu khách: chỉ mở khi chưa có đơn nào để hiển thị.
   const [isGuestSearchMode, setIsGuestSearchMode] = useState<boolean>(!initialOrder);
@@ -83,6 +103,12 @@ export const OrderTrackingView: React.FC<OrderTrackingViewProps> = ({
   const handleGuestLookup = async (e: React.FormEvent) => {
     e.preventDefault();
     setLookupError('');
+    // M1-04: mock không có token/phiên khách ⇒ không gọi RPC, không bịa đơn.
+    if (mockMode) {
+      setLookupState('idle');
+      setLookupError('Tra cứu khách vãng lai chưa hỗ trợ trong bản demo.');
+      return;
+    }
     const cleanCode = lookupCode.trim();
     const cleanToken = lookupAuth.trim();
 
@@ -176,6 +202,9 @@ export const OrderTrackingView: React.FC<OrderTrackingViewProps> = ({
               `required` đặt trên Field (nhãn tự thêm dấu *) khớp với Input — trước đây nhãn ghi
               "(không bắt buộc)" trong khi Input chặn submit.
             */}
+            {mockMode ? (
+              <MockGuestLookupNotice />
+            ) : (
             <form id="guest-lookup-form" onSubmit={handleGuestLookup} noValidate className="grid grid-cols-1 sm:grid-cols-12 gap-3 text-xs">
               <Field id="lookup-code" label="Mã Đơn Hàng:" required className="sm:col-span-5">
                 {(control) => (
@@ -208,6 +237,7 @@ export const OrderTrackingView: React.FC<OrderTrackingViewProps> = ({
                 </Button>
               </div>
             </form>
+            )}
 
             {lookupError && (
               <div className="flex flex-wrap items-center gap-3 rounded-lg border border-danger/20 bg-danger-tint p-3" role="alert">
@@ -217,7 +247,7 @@ export const OrderTrackingView: React.FC<OrderTrackingViewProps> = ({
               </div>
             )}
 
-            {notFound && !lookupError && lookupState === 'idle' && (
+            {!mockMode && notFound && !lookupError && lookupState === 'idle' && (
               <p className="text-xs text-fg-muted">
                 Liên kết bạn mở không ứng với đơn hàng nào trong phiên làm việc này. Hãy tra cứu bằng mã đơn
                 và mã truy cập, hoặc đăng nhập để xem đơn của chính bạn.
@@ -341,6 +371,9 @@ export const OrderTrackingView: React.FC<OrderTrackingViewProps> = ({
               <span className="text-xs font-mono text-fg-subtle">Bắt buộc mã truy cập</span>
             </div>
 
+            {mockMode ? (
+              <MockGuestLookupNotice />
+            ) : (
             <form id="guest-lookup-form-2" onSubmit={handleGuestLookup} noValidate className="grid grid-cols-1 sm:grid-cols-12 gap-3 text-xs">
               <Field id="lookup-code-2" label="Mã Đơn Hàng:" required className="sm:col-span-5">
                 {(control) => (
@@ -369,6 +402,7 @@ export const OrderTrackingView: React.FC<OrderTrackingViewProps> = ({
                 </Button>
               </div>
             </form>
+            )}
 
             {lookupError && (
               <div className="flex flex-wrap items-center gap-3 rounded-lg border border-danger/20 bg-danger-tint p-3" role="alert">

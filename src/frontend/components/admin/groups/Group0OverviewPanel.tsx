@@ -13,6 +13,7 @@ import {
   StatCard, InfoTip } from '@frontend/ui';
 import { EMPTY_VALUE, formatPercent } from '@frontend/lib/format';
 import { buildAdminQueueCards, type AdminQueueId } from '@frontend/lib/adminQueues';
+import { isMockMarketplace } from '../../../../backend/marketplace/mode';
 
 interface Group0OverviewPanelProps {
   orders?: Order[];
@@ -36,9 +37,9 @@ type Timeframe = 'today' | 'week' | 'month' | 'quarter';
  * Dùng cho mọi thanh/phân đoạn biểu đồ trong panel này.
  */
 const CHART_SERIES = [
-  { key: 'printing', labelVi: 'Đang in', labelEn: 'Printing', color: 'var(--color-primary)' },
-  { key: 'idle', labelVi: 'Rảnh', labelEn: 'Idle', color: 'var(--color-positive)' },
-  { key: 'maintenance', labelVi: 'Bảo trì', labelEn: 'Maintenance', color: 'var(--color-warning)' }
+  { key: 'printing', label: 'Đang in', color: 'var(--color-primary)' },
+  { key: 'idle', label: 'Rảnh', color: 'var(--color-positive)' },
+  { key: 'maintenance', label: 'Bảo trì', color: 'var(--color-warning)' }
 ] as const;
 
 const PERIOD_DAYS: Record<Timeframe, number> = { today: 1, week: 7, month: 30, quarter: 90 };
@@ -112,11 +113,14 @@ export const Group0OverviewPanel: React.FC<Group0OverviewPanelProps> = ({
       ? lowStockMaterials.length + lowStockAccessories.length
       : null;
 
+    /** Bảng đơn đã tải xong (kể cả rỗng thật) — khác "chưa có dữ liệu" (đang tải/lỗi). */
+    const ordersKnown = (!ordersLoading && !ordersError) || orders.length > 0;
+
     return {
-      // `null` = chưa có dữ liệu đơn ⇒ UI “—”; số = đếm thật (0 là 0 thật).
-      ordersKnown: orders.length > 0,
+      // `ordersKnown` = đơn đã tải xong (kể cả rỗng thật ⇒ 0) — đang tải/lỗi ⇒ `—`.
+      ordersKnown,
       openOrdersCount: openOrders.length,
-      newOrdersInPeriod: orders.length > 0 ? currentRows.length : null,
+      newOrdersInPeriod: ordersKnown ? currentRows.length : null,
       inProduction,
       knownOrdersCount: knownOrders.length,
       totalPrinters,
@@ -129,7 +133,7 @@ export const Group0OverviewPanel: React.FC<Group0OverviewPanelProps> = ({
       lowStockTotal,
       inventoryKnown
     };
-  }, [orders, printers, materials, accessories, timeframe]);
+  }, [orders, ordersLoading, ordersError, printers, materials, accessories, timeframe]);
 
   // ---------------------------------------------------------------------------
   // 4 hàng đợi việc (A0): đếm bằng module thuần `adminQueues` — định nghĩa đã có unit test.
@@ -239,7 +243,6 @@ export const Group0OverviewPanel: React.FC<Group0OverviewPanelProps> = ({
           : metrics.maintenancePrinters;
     return {
       ...series,
-      label: series.labelVi,
       count,
       percent: metrics.totalPrinters > 0 ? (count / metrics.totalPrinters) * 100 : 0
     };
@@ -307,6 +310,9 @@ export const Group0OverviewPanel: React.FC<Group0OverviewPanelProps> = ({
               <InfoTip label="Bốn hàng đợi này đếm từ đâu?">
                 Đếm trực tiếp trên đơn đã nạp (không cộng tiền, không cộng đơn huỷ). Chưa có dữ liệu
                 đơn ⇒ hiển thị “—”; có dữ liệu mà không đơn nào khớp ⇒ hiển thị 0.
+                {isMockMarketplace()
+                  ? ' Chế độ DEMO: đơn đọc từ mock state trong tab — không gọi DB.'
+                  : null}
               </InfoTip>
             </span>
           </div>
@@ -387,12 +393,12 @@ export const Group0OverviewPanel: React.FC<Group0OverviewPanelProps> = ({
 
         <StatCard
           label="Đơn đang chế tác"
-          value={orders.length === 0 ? EMPTY_VALUE : metrics.inProduction}
+          value={metrics.ordersKnown ? metrics.inProduction : EMPTY_VALUE}
           icon={<Icon name="precision_manufacturing" size={20} />}
           hint={
-            orders.length === 0
-              ? 'Chưa có đơn hàng nào'
-              : `${orders.length} đơn trong hệ thống`
+            metrics.ordersKnown
+              ? `${orders.length} đơn trong hệ thống`
+              : 'Chưa tải được danh sách đơn'
           }
           actionLabel="Mở danh sách đơn hàng"
           onClick={() => onNavigateSection?.('orders')}

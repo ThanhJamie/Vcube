@@ -20,6 +20,8 @@ import {
   validateProductForPublish,
 } from '@frontend/lib/productPublish';
 import { reportError } from '@frontend/lib/reportError';
+import { getMarketplace } from '@backend/marketplace';
+import { isMockMarketplace } from '@backend/marketplace/mode';
 import { countDigitalAssets } from '../../../backend/supabase/digitalAssets';
 
 interface AdminProductsPanelProps {
@@ -30,9 +32,10 @@ interface AdminProductsPanelProps {
   error?: boolean | string;
   /** A9-F2: đọc lại catalog (`useCatalogData.loadProducts`). */
   onRetry?: () => void;
-  onAddProduct: (product: Product) => void;
-  onUpdateProduct: (product: Product) => void;
-  onDeleteProduct: (productId: string) => void;
+  /** Có thể trả Promise: panel chỉ báo thành công SAU khi handler commit (mock/DB). */
+  onAddProduct: (product: Product) => void | Promise<void>;
+  onUpdateProduct: (product: Product) => void | Promise<void>;
+  onDeleteProduct: (productId: string) => void | Promise<void>;
   onShowToast: (message: string) => void;
 }
 
@@ -66,6 +69,10 @@ export const AdminProductsPanel: React.FC<AdminProductsPanelProps> = ({
   onShowToast,
 }) => {
 
+  /** M4-02a: mock mode đọc/ghi `admin.catalog`; live giữ `dbService` nguyên vẹn. */
+  const mockMode = isMockMarketplace();
+  const committedMessage = (message: string) => (mockMode ? `DEMO — ${message}` : message);
+
   const [productSearch, setProductSearch] = useState('');
   const [productCategoryFilter, setProductCategoryFilter] = useState('all');
   const [readinessFilter, setReadinessFilter] = useState('all');
@@ -91,9 +98,9 @@ export const AdminProductsPanel: React.FC<AdminProductsPanelProps> = ({
 
   /**
    * A-3 — cổng kênh TỆP SỐ: `priceDigital > 0` chỉ được ĐĂNG BÁN khi sản phẩm có ≥1 tệp THẬT
-   * trong `digital_assets`. Trả `false` = ĐÃ CHẶN (kèm toast nêu lý do); admin vẫn lưu được
-   * bằng cách chuyển trạng thái sang nháp hoặc bỏ Giá Tệp STL. Sản phẩm CHỈ bán bản in
-   * (`priceDigital` = 0) đi qua cổng này mà không đếm gì.
+   * trong `digital_assets` (live) hoặc metadata tệp demo `cadFileUrl` (mock M4-02a). Trả
+   * `false` = ĐÃ CHẶN (kèm toast nêu lý do); admin vẫn lưu được bằng cách chuyển trạng thái
+   * sang nháp hoặc bỏ Giá Tệp STL. Sản phẩm CHỈ bán bản in đi qua cổng này mà không đếm gì.
    *
    * `knownAssetCount` dùng cho sản phẩm TẠO MỚI: id được sinh ngay trong handler (`prod-…`) và
    * hàng `products` CHƯA được ghi, nên `digital_assets` không thể đã có tệp cho id đó (luồng
@@ -109,7 +116,9 @@ export const AdminProductsPanel: React.FC<AdminProductsPanelProps> = ({
     let assetCount = knownAssetCount;
     if (assetCount === undefined) {
       try {
-        assetCount = await countDigitalAssets(product.id);
+        assetCount = mockMode
+          ? await getMarketplace().admin.catalog.countAssets(product.id) // metadata cadFileUrl — không DB
+          : await countDigitalAssets(product.id);
       } catch (err) {
         // Fail-closed nhưng KHÔNG báo sai "chưa có tệp": đây là "không kiểm được".
         reportError('AdminProductsPanel.digitalAssets', err);
@@ -120,7 +129,9 @@ export const AdminProductsPanel: React.FC<AdminProductsPanelProps> = ({
 
     if (assetCount > 0) return true;
     onShowToast(
-      'Chưa có tệp số trong digital_assets — không mở kênh bán tệp. Chuyển trạng thái sang nháp hoặc bỏ Giá Tệp STL rồi lưu.'
+      mockMode
+        ? 'Hồ sơ demo chưa có metadata tệp số (cadFileUrl) — không mở kênh bán tệp. Chuyển trạng thái sang nháp hoặc bỏ Giá Tệp STL rồi lưu.'
+        : 'Chưa có tệp số trong digital_assets — không mở kênh bán tệp. Chuyển trạng thái sang nháp hoặc bỏ Giá Tệp STL rồi lưu.'
     );
     return false;
   };
@@ -130,7 +141,11 @@ export const AdminProductsPanel: React.FC<AdminProductsPanelProps> = ({
     if (normalizeProductStatus(product.status) === 'published') {
       if (!(await ensureDigitalChannelReady(product))) return;
     }
-    onUpdateProduct(product);
+    try {
+      await onUpdateProduct(product);
+    } catch {
+      /* ignore: handler đã toast lỗi (mock) / rollback + toast (DB); panel không báo thành công */
+    }
   };
 
   const handleSaveNewProduct = async (e: React.FormEvent) => {
@@ -189,9 +204,13 @@ export const AdminProductsPanel: React.FC<AdminProductsPanelProps> = ({
       if (!(await ensureDigitalChannelReady(created, 0))) return;
     }
 
-    onAddProduct(created);
+    try {
+      await onAddProduct(created);
+    } catch {
+      return; // handler đã báo lỗi; KHÔNG đóng modal/toast thành công trước commit
+    }
     setIsNewProductModalOpen(false);
-    onShowToast(`Đã thêm sản phẩm "${created.name}" vào hệ thống`);
+    onShowToast(committedMessage(`Đã thêm sản phẩm "${created.name}" vào hệ thống`));
     setNewProductForm({ ...EMPTY_NEW_PRODUCT_FORM });
     setNewProductFeaturesText('');
   };
@@ -254,11 +273,15 @@ export const AdminProductsPanel: React.FC<AdminProductsPanelProps> = ({
         return;
       }
     }
-    // A-3: kênh bán TỆP SỐ cần tệp thật — đếm `digital_assets` của sản phẩm ĐÃ có trong DB.
+    // A-3: kênh bán TỆP SỐ cần tệp thật — mock đếm metadata `cadFileUrl`, live đếm `digital_assets`.
     if (willBePublished && !(await ensureDigitalChannelReady(updatedProduct))) return;
-    onUpdateProduct(updatedProduct);
+    try {
+      await onUpdateProduct(updatedProduct);
+    } catch {
+      return; // handler đã báo lỗi; KHÔNG đóng modal/toast thành công trước commit
+    }
     closeEditModal();
-    onShowToast(`Đã cập nhật sản phẩm "${editingProduct.name}"`);
+    onShowToast(committedMessage(`Đã cập nhật sản phẩm "${editingProduct.name}"`));
   };
 
   const [pendingDeleteProduct, setPendingDeleteProduct] = useState<Product | null>(null);
@@ -336,9 +359,16 @@ export const AdminProductsPanel: React.FC<AdminProductsPanelProps> = ({
         onCancel={() => setPendingDeleteProduct(null)}
         onConfirm={() => {
           if (!pendingDeleteProduct) return;
-          onDeleteProduct(pendingDeleteProduct.id);
-          onShowToast(`Đã xóa sản phẩm "${pendingDeleteProduct.name}"`);
+          const toDelete = pendingDeleteProduct;
           setPendingDeleteProduct(null);
+          void (async () => {
+            try {
+              await onDeleteProduct(toDelete.id);
+            } catch {
+              return; // handler đã báo lỗi; KHÔNG toast "đã xóa" trước commit
+            }
+            onShowToast(committedMessage(`Đã xóa sản phẩm "${toDelete.name}"`));
+          })();
         }}
       />
       {/* Header & Add Button Bar */}

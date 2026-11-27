@@ -1,0 +1,146 @@
+[
+  {
+    "surface": "Home hero 1440",
+    "check": "auto-rotate moves canvas",
+    "ok": true,
+    "detail": "58fd144416cd1c00 → fab8cda797a44e0a"
+  },
+  {
+    "surface": "Home hero 1440",
+    "check": "model switcher changes canvas",
+    "ok": true,
+    "detail": "fab8cda797a44e0a → 0c7db24e0bca1a3d"
+  },
+  {
+    "surface": "Home hero 1440",
+    "check": "no toolbar/HUD/duplicate buttons",
+    "ok": true,
+    "detail": "{\"cad\":0,\"rotate\":0,\"wire\":0,\"full\":0,\"hud\":false,\"webglChip\":false,\"disclosure\":true}"
+  },
+  {
+    "surface": "Home hero 1440",
+    "check": "proxy disclosure visible",
+    "ok": true,
+    "detail": "true"
+  },
+  {
+    "surface": "Home hero 1440",
+    "check": "0 pageerror/console error",
+    "ok": true,
+    "detail": "[]"
+  },
+  {
+    "surface": "Showcase main 1440",
+    "check": "auto-rotate moves canvas",
+    "ok": true,
+    "detail": "31d390751410a370 → 1c35062bba1cf6b7"
+  },
+  {
+    "surface": "Showcase main 1440",
+    "check": "color palette changes render",
+    "ok": true,
+    "detail": "{\"label\":\"Chọn màu #BE123C\",\"pressed\":\"true\",\"h1\":\"1c35062bba1cf6b7\",\"h2\":\"95d25f9fd085d53c\"}"
+  },
+  {
+    "surface": "Showcase main 1440",
+    "check": "no toolbar / wireframe / rotate pill",
+    "ok": true,
+    "detail": "{\"cad\":0,\"rotate\":0,\"wire\":0,\"full\":0}"
+  },
+  {
+    "surface": "Showcase main 1440",
+    "check": "0 pageerror/console error",
+    "ok": true,
+    "detail": "[]"
+  },
+  {
+    "surface": "Showcase modal 1440",
+    "check": "auto-rotate moves canvas",
+    "ok": true,
+    "detail": "846f26b4056eea89 → a96b7d2193cefe5b"
+  },
+  {
+    "surface": "Showcase modal 1440",
+    "check": "ambient: no toolbar/HUD/duplicate",
+    "ok": true,
+    "detail": "{\"cad\":0,\"rotate\":0,\"wire\":0,\"full\":0,\"hud\":false,\"disclosure\":true}"
+  },
+  {
+    "surface": "Showcase modal 1440",
+    "check": "disclosure visible in modal",
+    "ok": true,
+    "detail": "true"
+  },
+  {
+    "surface": "Showcase modal 1440",
+    "check": "0 pageerror/console error",
+    "ok": true,
+    "detail": "[]"
+  },
+  {
+    "surface": "Home hero reduced-motion",
+    "check": "auto-rotate disabled (static)",
+    "ok": true,
+    "detail": "60774f45fcdcb623 vs 60774f45fcdcb623"
+  },
+  {
+    "surface": "Showcase reduced-motion",
+    "check": "auto-rotate disabled (static)",
+    "ok": true,
+    "detail": "3f29e3e24e57e47b vs 3f29e3e24e57e47b"
+  },
+  {
+    "surface": "Reduced motion",
+    "check": "0 pageerror/console error",
+    "ok": true,
+    "detail": "[]"
+  },
+  {
+    "surface": "PDP honesty",
+    "check": "proxy disclosure visible",
+    "ok": true,
+    "detail": "true"
+  },
+  {
+    "surface": "PDP honesty",
+    "check": "no fake measurement value",
+    "ok": true,
+    "detail": "no caliper result"
+  },
+  {
+    "surface": "PDP honesty",
+    "check": "no “WebGL 360” chip",
+    "ok": true,
+    "detail": "absent"
+  },
+  {
+    "surface": "Quick view honesty",
+    "check": "proxy disclosure visible",
+    "ok": true,
+    "detail": "true"
+  },
+  {
+    "surface": "Quick view honesty",
+    "check": "no fake measurement value",
+    "ok": true,
+    "detail": "no caliper result"
+  },
+  {
+    "surface": "Quick view honesty",
+    "check": "no “WebGL 360” chip",
+    "ok": true,
+    "detail": "absent"
+  },
+  {
+    "surface": "Asset preview honesty",
+    "check": "proxy disclosure visible",
+    "ok": true,
+    "detail": "true"
+  },
+  {
+    "surface": "Asset preview honesty",
+    "check": "no fake measurement value",
+    "ok": true,
+    "detail": "no caliper result"
+  }
+]

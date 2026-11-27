@@ -21,6 +21,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Button, Field, Icon, InfoTip, Input } from '@frontend/ui';
 import { useAppSettings } from '../../hooks/useSettings';
+import { isMockMarketplace } from '@backend/marketplace/mode';
 import {
   isValidBankAccount,
   isValidEmail,
@@ -144,6 +145,8 @@ const TextAreaField: React.FC<TextAreaFieldProps> = ({ id, label, value, onChang
 export const AdminSettingsPanel: React.FC<AdminSettingsPanelProps> = ({ onShowToast }) => {
 
   const { data, loading, error } = useAppSettings();
+  // Mock (M5-01): `app_settings` chỉ có writer DB thật ⇒ DEMO chỉ ĐỌC fixture, không lưu.
+  const mockMode = isMockMarketplace();
 
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [dirty, setDirty] = useState(false);
@@ -156,7 +159,7 @@ export const AdminSettingsPanel: React.FC<AdminSettingsPanelProps> = ({ onShowTo
     setForm(toForm(data));
   }, [data, dirty]);
 
-  const clientErrors = useMemo(() => validate(form), [form]);
+  const clientErrors = useMemo(() => (mockMode ? {} : validate(form)), [form, mockMode]);
   const errors: FormErrors = { ...clientErrors, ...serverErrors };
 
   const update = (key: keyof FormState) => (value: string) => {
@@ -210,11 +213,13 @@ export const AdminSettingsPanel: React.FC<AdminSettingsPanelProps> = ({ onShowTo
     setDirty(false);
     setForm(toForm(result.data));
     onShowToast(
-      'Đã lưu cấu hình pháp lý vào Supabase (bảng app_settings).'
+      'Đã lưu cài đặt hệ thống / pháp lý vào Supabase (bảng app_settings).'
     );
   };
 
-  const statusText = loading
+  const statusText = mockMode
+    ? 'Chế độ DEMO — cài đặt đọc từ fixture [DEMO], không ghi cơ sở dữ liệu.'
+    : loading
     ? 'Đang nạp cấu hình từ bảng app_settings…'
     : error
       ? ('Lỗi khi đọc app_settings: ') + error
@@ -230,15 +235,15 @@ export const AdminSettingsPanel: React.FC<AdminSettingsPanelProps> = ({ onShowTo
         <div>
           <div className="flex items-center gap-2 flex-wrap">
             <span className="px-2.5 py-0.5 bg-primary-tint text-fg font-mono text-xs font-semibold rounded-sm border border-line uppercase tracking-wider">
-              CẤU HÌNH HỆ THỐNG // PHÁP LÝ
+              CÀI ĐẶT HỆ THỐNG / PHÁP LÝ
             </span>
             <span className="text-xs text-fg-subtle">
-              Nguồn dữ liệu: Supabase · bảng app_settings
+              {mockMode ? 'Nguồn dữ liệu: fixture DEMO' : 'Nguồn dữ liệu: Supabase · bảng app_settings'}
             </span>
           </div>
           <h2 className="text-2xl font-bold tracking-tight text-fg mt-2 flex items-center gap-2">
             <Icon name="settings" size={24} className="text-primary" />
-            {'Cài Đặt Pháp Lý & Định Danh'}
+            {'Cài Đặt Hệ Thống / Pháp Lý'}
           </h2>
           <div className="mt-0.5">
             <InfoTip label="Mục này gồm những trường nào?">
@@ -254,15 +259,25 @@ export const AdminSettingsPanel: React.FC<AdminSettingsPanelProps> = ({ onShowTo
           </p>
         </div>
 
-        <Button
-          variant="primary"
-          loading={saving}
-          loadingLabel="Đang lưu…"
-          leadingIcon={<Icon name="save" size={16} />}
-          onClick={handleSave}
-        >
-          {saving ? ('Đang lưu…') : 'Lưu Cài Đặt'}
-        </Button>
+        {mockMode ? (
+          <p
+            role="note"
+            className="max-w-xs rounded-md border border-info/20 bg-info-tint px-3 py-2 text-xs leading-relaxed text-fg-muted"
+          >
+            Chế độ DEMO: cài đặt pháp lý cần bảng <span className="font-mono">app_settings</span> thật.
+            Không có thao tác lưu nào được gọi, nên không có thông báo “đã lưu”.
+          </p>
+        ) : (
+          <Button
+            variant="primary"
+            loading={saving}
+            loadingLabel="Đang lưu…"
+            leadingIcon={<Icon name="save" size={16} />}
+            onClick={handleSave}
+          >
+            {saving ? ('Đang lưu…') : 'Lưu Cài Đặt'}
+          </Button>
+        )}
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">

@@ -15,6 +15,9 @@ import type { QuoteSaveDraft } from '../components/tool3d/QuoteSummaryPanel';
 import { useAuth } from '../context/AuthContext';
 import { useUIStore } from '@frontend/stores/useUIStore';
 import { dbService } from '@backend/supabase/database';
+import { getMarketplace } from '@backend/marketplace';
+import { actorForRole } from '@backend/marketplace/mock/fixtures';
+import { buildMockRfqInput, mockRfqIdempotencyKey } from '@backend/marketplace/mock/print';
 import { parse3DFile, autoRepairGeometry, analyzeMeshDefects } from '../../utils/meshParser';
 import { Button, Icon, PanelErrorBoundary } from '@frontend/ui';
 import { formatNumber } from '../lib/format';
@@ -147,12 +150,8 @@ export const Tool3DView: React.FC<Tool3DViewProps> = ({
   // không để mặc định cứng (25% / Gyroid / 0.16) áp đè lên cấu hình thật của khách.
   const applySlicerPresetDefaults = (preset?: SlicerPresetInfo) => {
     if (!preset) return;
-    if (typeof preset.layerHeight === 'number' && Number.isFinite(preset.layerHeight) && preset.layerHeight > 0) {
-      setLayerHeight(String(preset.layerHeight));
-    }
-    if (preset.infillPattern) {
-      setInfillPattern(preset.infillPattern);
-    }
+    if (typeof preset.layerHeight === 'number' && Number.isFinite(preset.layerHeight) && preset.layerHeight > 0) setLayerHeight(String(preset.layerHeight));
+    if (preset.infillPattern) setInfillPattern(preset.infillPattern);
     if (preset.infillDensity) {
       const pct = parseFloat(preset.infillDensity);
       if (Number.isFinite(pct) && pct > 0) setInfillDensity(Math.round(pct));
@@ -362,7 +361,6 @@ export const Tool3DView: React.FC<Tool3DViewProps> = ({
     }
   }, [searchParams, location.state]);
 
-
   /**
    * Input file ẩn của trạng thái rỗng. Dùng `useRef` + `<Button>` THAY cho `<label>` bọc input:
    * `<label>` là flex item của khối action nên bị bóp về đúng bề rộng padding (48px) và chữ
@@ -461,15 +459,17 @@ export const Tool3DView: React.FC<Tool3DViewProps> = ({
     }
   };
 
+  /** M3-01 (mock): RFQ chỉ metadata — không upload CAD/Supabase/đơn payable; khoá theo `file.id`. */
+  const handleCreateMockRfq = () =>
+    getMarketplace().print.createRfq(
+      buildMockRfqInput({ buyerId: actorForRole('buyer').id, file: selectedFile, idempotencyKey: mockRfqIdempotencyKey(selectedFile.id) })
+    );
+
   // Check if model exceeds current printer build volume.
   // A11: chưa có máy in ⇒ không có khổ bàn để so ⇒ không bật banner "vượt khổ" (không đoán).
   // Q (#2): khổ bàn in nay có thể `null` ⇒ không so được thì KHÔNG bật banner "vượt khổ".
   const printerBed = bedOf(currentPrinter);
-  const isOutOfBounds =
-    !!printerBed &&
-    (transformedDimensions.x > printerBed.x ||
-      transformedDimensions.y > printerBed.y ||
-      transformedDimensions.z > printerBed.z);
+  const isOutOfBounds = !!printerBed && (transformedDimensions.x > printerBed.x || transformedDimensions.y > printerBed.y || transformedDimensions.z > printerBed.z);
 
   // Đợt S (#2): nút "đổi sang máy khổ lớn hơn" KHÔNG còn hardcode ID MÁY của nền tảng mẫu
   // (id đó không tồn tại ở đây ⇒ luật cũ im lặng không chạy). Nay chọn theo SỐ ĐO: máy có khổ bàn
@@ -626,7 +626,6 @@ export const Tool3DView: React.FC<Tool3DViewProps> = ({
         : 'Đã tính lại vector pháp tuyến. Đo lại lưới: kín, 0 cạnh non-manifold.'
     );
   };
-
 
   const handleSelectSample = (file: AnalysisFile) => {
     setSelectedFile(file);
@@ -1009,6 +1008,7 @@ export const Tool3DView: React.FC<Tool3DViewProps> = ({
                 onDirectOrder={handleDirectOrder}
                 onShowToast={onShowToast}
                 onSaveQuote={handleSaveQuote}
+                onCreateRfq={handleCreateMockRfq}
               />
             </PanelErrorBoundary>
           </div>

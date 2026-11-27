@@ -12,6 +12,9 @@ import { usePricingGlobalSettings } from '../../hooks/useSettings';
 import { InternalCostBreakdownModal } from './InternalCostBreakdownModal';
 import { MachineComparisonModal } from './MachineComparisonModal';
 import { QuoteMobileOrderBar } from './QuoteMobileOrderBar';
+import { QuoteRfqDemoBlock } from './QuoteRfqDemoBlock';
+import { isMockMarketplace } from '@backend/marketplace/mode';
+import { DEMO_PRICING_GLOBAL } from '@backend/marketplace/mock/settings';
 import { Badge, Button, EmptyState, Icon, InfoTip } from '@frontend/ui';
 import { useAuth } from '../../context/AuthContext';
 import { useUIStore } from '@frontend/stores/useUIStore';
@@ -136,6 +139,7 @@ interface QuoteSummaryPanelProps {
    * ở nơi chưa có phiên đăng nhập). Promise reject ⇒ panel trở về trạng thái bấm lại được.
    */
   onSaveQuote?: (draft: QuoteSaveDraft) => Promise<void> | void;
+  onCreateRfq?: () => Promise<{ id: string }> | { id: string };
 }
 
 export const QuoteSummaryPanel: React.FC<QuoteSummaryPanelProps> = ({
@@ -163,7 +167,8 @@ export const QuoteSummaryPanel: React.FC<QuoteSummaryPanelProps> = ({
   onAddToCart,
   onDirectOrder,
   onShowToast,
-  onSaveQuote
+  onSaveQuote,
+  onCreateRfq
 }) => {
   const [selectedPackageTier, setSelectedPackageTier] = useState<'economy' | 'standard' | 'express'>('standard');
   const [isInternalModalOpen, setIsInternalModalOpen] = useState(false);
@@ -215,23 +220,14 @@ export const QuoteSummaryPanel: React.FC<QuoteSummaryPanelProps> = ({
   // khi cache cấu hình nạp xong (`bootstrapSettings()` ở main.tsx không `await`).
   const { data: pricingGlobal } = usePricingGlobalSettings();
   const vatRate = vatRateFromPercent(pricingGlobal?.vatPercent);
+  // Mock: engine không được đọc cache `pricing_global_settings` (0 request Supabase) — số demo bơm thẳng.
+  const mockMode = isMockMarketplace();
 
   // Mọi thay đổi cấu hình báo giá đều làm mất hiệu lực nhãn "Đã lưu" (bản đã lưu ứng với
   // cấu hình CŨ). Hook nằm trước early return bên dưới.
   useEffect(() => {
     setSaveQuoteState('idle');
-  }, [
-    file.id,
-    transformedVolume,
-    selectedPrinterId,
-    selectedMaterialId,
-    infillDensity,
-    infillPattern,
-    layerHeight,
-    supportsMode,
-    quantity,
-    selectedPackageTier
-  ]);
+  }, [file.id, transformedVolume, selectedPrinterId, selectedMaterialId, infillDensity, infillPattern, layerHeight, supportsMode, quantity, selectedPackageTier]);
 
   // A11 GUARD: nguồn thật của máy in/vật liệu là bảng DB (`materials`, `printer_fleet`);
   // fixture `MATERIALS_CATALOG` / `PRINTER_PROFILES` đã rỗng hoá ⇒ `printers[0]` là `undefined`
@@ -265,7 +261,8 @@ export const QuoteSummaryPanel: React.FC<QuoteSummaryPanelProps> = ({
         quantity,
         customPricingConfig: pricingConfig,
         customPrinters: printers,
-        customMaterials: materials
+        customMaterials: materials,
+        globalRates: mockMode ? DEMO_PRICING_GLOBAL : undefined
       });
     } catch (err) {
       pricingUnavailableReason =
@@ -294,6 +291,9 @@ export const QuoteSummaryPanel: React.FC<QuoteSummaryPanelProps> = ({
           description={`${pricingUnavailableReason ?? 'Thiếu dữ liệu máy in hoặc vật liệu thật để tính giá.'} ${pricingAdminHint}`}
           action={pricingConfigAction}
         />
+
+        {/* M3-01: auto-pricing fail vẫn gửi được RFQ demo (metadata only, không tạo order). */}
+        {onCreateRfq && mockMode && <QuoteRfqDemoBlock file={file} onCreateRfq={onCreateRfq} onShowToast={onShowToast} />}
       </div>
     );
   }
@@ -353,18 +353,10 @@ export const QuoteSummaryPanel: React.FC<QuoteSummaryPanelProps> = ({
   let machineComparisons: MachineComparisonItem[] | null = null;
   let machineComparisonUnavailableReason: string | null = null;
   try {
-    machineComparisons = comparePrintersForModel(
-      file,
-      transformedVolume,
-      selectedMaterialId,
-      infillDensity,
-      layerHeight,
-      supportsMode,
-      quantity,
-      pricingConfig,
-      printers,
-      materials
-    );
+    // Mock: `comparePrintersForModel` không nhận `globalRates` ⇒ sẽ đọc cache Supabase; demo bỏ qua.
+    if (mockMode) machineComparisonUnavailableReason = 'Chế độ demo chưa nối bảng so sánh máy in — tránh đọc cấu hình giá từ Supabase.';
+    else machineComparisons = comparePrintersForModel(file, transformedVolume, selectedMaterialId, infillDensity,
+      layerHeight, supportsMode, quantity, pricingConfig, printers, materials);
   } catch (err) {
     machineComparisonUnavailableReason =
       err instanceof Error ? err.message : 'Không so sánh được các máy in từ dữ liệu hiện có.';
@@ -527,6 +519,9 @@ export const QuoteSummaryPanel: React.FC<QuoteSummaryPanelProps> = ({
         </button>
       </div>
       )}
+
+      {/* M3-01 — MOCK MODE: khối CTA/trạng thái RFQ tách riêng; live không render. */}
+      {onCreateRfq && mockMode && <QuoteRfqDemoBlock file={file} onCreateRfq={onCreateRfq} onShowToast={onShowToast} />}
 
       {/* W2-Q2: thanh tổng + CTA cố định đáy, chỉ mobile — hiện sau khi đã có gói thật. */}
       {selectedPackage && (

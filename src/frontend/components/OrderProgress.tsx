@@ -21,6 +21,28 @@ export const MES_PIPELINE_STAGES: MESStage[] = [
   { id: 'shipping', step: 8, label: 'Xuất xưởng giao', shortLabel: 'Đang giao', icon: 'local_shipping', desc: 'Chưa có mã vận đơn' },
 ];
 
+/** Nấc theo id — MỘT nguồn cho mọi màn (khách/lab/admin) đọc nhãn pipeline. */
+export function mesStage(id: string): MESStage | null {
+  return MES_PIPELINE_STAGES.find((stage) => stage.id === id) ?? null;
+}
+
+/**
+ * Nấc suy từ trạng thái ĐÃ LƯU khi xưởng chưa báo `statusStageIndex` (null).
+ * Chỉ là ánh xạ trạng thái→nấc, KHÔNG bịa tiến độ lớp; trạng thái lạ ⇒ null (UI hiện `—`).
+ */
+export function stageIndexFromStatus(status: string): number | null {
+  switch (status) {
+    case 'pending_payment': return 0;
+    case 'processing': return 1;
+    case 'printing': return 4;
+    case 'post_processing': return 5;
+    case 'packaging': return 6;
+    case 'shipping':
+    case 'completed': return 7;
+    default: return null;
+  }
+}
+
 interface OrderProgressProps {
   /** null = xưởng chưa báo nấc nào. UI hiển thị "chưa có dữ liệu", KHÔNG mặc định nấc 4. */
   currentStageIndex: number | null;

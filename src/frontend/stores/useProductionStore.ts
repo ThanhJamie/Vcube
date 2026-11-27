@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type { Order } from '@/types';
 import { PRINTING_STAGE_INDEX } from '@/lib/printFileReadiness';
+import { MES_PIPELINE_STAGES, type MESStage } from '@frontend/components/OrderProgress';
 import {
   canAdvanceTo,
   canRollback,
@@ -10,35 +11,26 @@ import {
   isTerminalOrderStatus,
 } from '@frontend/lib/productionRules';
 
-export type ProductionStageKey =
-  | 'pending_payment'
-  | 'cad_prep'
-  | 'slicing'
-  | 'printing'
-  | 'post_processing'
-  | 'qc_inspection'
-  | 'packaging'
-  | 'delivering';
+/** Khoá nấc Kanban admin = id nấc MES (một nguồn với khách/xưởng), không tự đặt lại. */
+export type ProductionStageKey = MESStage['id'];
 
-/** Nấc Kanban → `orders.status` (enum THẬT của cột — xem `20260901_baseline_schema.sql`). */
-export const STATUS_BY_STAGE: Record<ProductionStageKey, Order['status']> = {
-  pending_payment: 'pending_payment',
-  cad_prep: 'processing',
-  slicing: 'processing',
-  printing: 'printing',
-  post_processing: 'post_processing',
-  qc_inspection: 'packaging',
-  packaging: 'packaging',
-  delivering: 'shipping',
-};
+/**
+ * Nấc MES 0..7 → `orders.status` THẬT. Nghịch đảo `stageIndexFromStatus` (OrderProgress) ở mọi
+ * trạng thái phân biệt được; `processing` gánh nấc 1–3 vì enum DB chỉ có một giá trị đó.
+ */
+export const STATUS_BY_STAGE_INDEX: readonly Order['status'][] = [
+  'pending_payment',
+  'processing',
+  'processing',
+  'processing',
+  'printing',
+  'post_processing',
+  'packaging',
+  'shipping',
+];
 
-export interface ProductionStageInfo {
+export interface ProductionStageInfo extends MESStage {
   index: number;
-  key: ProductionStageKey;
-  labelVi: string;
-  labelEn: string;
-  shortVi: string;
-  icon: string;
   color: string;
   bgColor: string;
   borderColor: string;
@@ -46,112 +38,24 @@ export interface ProductionStageInfo {
   avgDuration: string;
 }
 
-export const KANBAN_STAGES: ProductionStageInfo[] = [
-  {
-    index: 0,
-    key: 'pending_payment',
-    labelVi: '1. Chờ thanh toán & Tiếp nhận',
-    labelEn: '1. Awaiting Payment & Intake',
-    shortVi: 'Chờ thanh toán',
-    icon: 'hourglass_empty',
-    color: 'text-warning',
-    bgColor: 'bg-warning-tint',
-    borderColor: 'border-warning/30',
-    role: 'Kế toán / Sale Hub',
-    avgDuration: '15 phút'
-  },
-  {
-    index: 1,
-    key: 'cad_prep',
-    labelVi: '2. Chuẩn bị file CAD & Kiểm lỗi',
-    labelEn: '2. CAD Preparation & Healing',
-    shortVi: 'Chuẩn bị CAD',
-    icon: 'folder_open',
-    color: 'text-info',
-    bgColor: 'bg-info-tint',
-    borderColor: 'border-info/30',
-    role: 'Kỹ sư CAD / CAM',
-    avgDuration: '25 phút'
-  },
-  {
-    index: 2,
-    key: 'slicing',
-    labelVi: '3. Đang cắt lớp (Slicing G-code)',
-    labelEn: '3. Slicing & G-Code Generation',
-    shortVi: 'Đang cắt lớp',
-    icon: 'layers',
-    color: 'text-info',
-    bgColor: 'bg-info-tint',
-    borderColor: 'border-info/30',
-    role: 'Kỹ sư Slicing CAM',
-    avgDuration: '20 phút'
-  },
-  {
-    index: 3,
-    key: 'printing',
-    labelVi: '4. Đang in 3D (FDM / SLA)',
-    labelEn: '4. Active 3D Printing',
-    shortVi: 'Đang in',
-    icon: 'print',
-    color: 'text-positive',
-    bgColor: 'bg-positive-tint',
-    borderColor: 'border-positive/30',
-    role: 'Kỹ thuật viên Farm',
-    avgDuration: '3h - 12h'
-  },
-  {
-    index: 4,
-    key: 'post_processing',
-    labelVi: '5. Hậu kỳ, bóc support & UV',
-    labelEn: '5. Post-Processing & Curing',
-    shortVi: 'Hậu kỳ',
-    icon: 'handyman',
-    color: 'text-info',
-    bgColor: 'bg-info-tint',
-    borderColor: 'border-info/30',
-    role: 'Thợ hoàn thiện bề mặt',
-    avgDuration: '45 phút'
-  },
-  {
-    index: 5,
-    key: 'qc_inspection',
-    labelVi: '6. Kiểm định QC & Thước kẹp',
-    labelEn: '6. QC & Dimensional Check',
-    shortVi: 'Kiểm định QC',
-    icon: 'verified',
-    color: 'text-danger',
-    bgColor: 'bg-danger-tint',
-    borderColor: 'border-danger/30',
-    role: 'Giám sát chất lượng QC',
-    avgDuration: '20 phút'
-  },
-  {
-    index: 6,
-    key: 'packaging',
-    labelVi: '7. Đóng gói & Chống sốc xốp',
-    labelEn: '7. Protective Packaging',
-    shortVi: 'Đóng gói',
-    icon: 'inventory_2',
-    color: 'text-primary',
-    bgColor: 'bg-primary-tint',
-    borderColor: 'border-primary/30',
-    role: 'Nhân viên đóng gói',
-    avgDuration: '15 phút'
-  },
-  {
-    index: 7,
-    key: 'delivering',
-    labelVi: '8. Đang giao (VCUBE Express)',
-    labelEn: '8. Delivering & Logistics',
-    shortVi: 'Đang giao',
-    icon: 'local_shipping',
-    color: 'text-info',
-    bgColor: 'bg-info-tint',
-    borderColor: 'border-info/30',
-    role: 'Đối tác giao vận',
-    avgDuration: '1 - 2 ngày'
-  }
+/** Phần RIÊNG của bảng Kanban (màu/vai trò/thời lượng); nhãn/icon/nấc lấy từ MES. */
+const ADMIN_STAGE_META: readonly Omit<ProductionStageInfo, keyof MESStage | 'index'>[] = [
+  { color: 'text-warning', bgColor: 'bg-warning-tint', borderColor: 'border-warning/30', role: 'Kế toán / Tiếp nhận', avgDuration: '15 phút' },
+  { color: 'text-info', bgColor: 'bg-info-tint', borderColor: 'border-info/30', role: 'Kỹ sư CAD / CAM', avgDuration: '25 phút' },
+  { color: 'text-info', bgColor: 'bg-info-tint', borderColor: 'border-info/30', role: 'Kỹ sư Slicing CAM', avgDuration: '20 phút' },
+  { color: 'text-info', bgColor: 'bg-info-tint', borderColor: 'border-info/30', role: 'Kỹ thuật viên Farm', avgDuration: '30 phút' },
+  { color: 'text-positive', bgColor: 'bg-positive-tint', borderColor: 'border-positive/30', role: 'Kỹ thuật viên Farm', avgDuration: '3h - 12h' },
+  { color: 'text-info', bgColor: 'bg-info-tint', borderColor: 'border-info/30', role: 'Thợ hoàn thiện bề mặt', avgDuration: '45 phút' },
+  { color: 'text-danger', bgColor: 'bg-danger-tint', borderColor: 'border-danger/30', role: 'Giám sát chất lượng QC', avgDuration: '20 phút' },
+  { color: 'text-info', bgColor: 'bg-info-tint', borderColor: 'border-info/30', role: 'Đối tác giao vận', avgDuration: '1 - 2 ngày' },
 ];
+
+/** 8 cột Kanban admin — nhãn/nấc LẤY NGUYÊN từ `MES_PIPELINE_STAGES`, không tự đặt lại. */
+export const KANBAN_STAGES: ProductionStageInfo[] = MES_PIPELINE_STAGES.map((stage, index) => ({
+  ...stage,
+  index,
+  ...ADMIN_STAGE_META[index],
+}));
 
 /**
  * Vùng miền giao vận.

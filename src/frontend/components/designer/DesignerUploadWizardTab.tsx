@@ -1,8 +1,6 @@
 import React, { useState } from 'react';
 import { Product } from '../../../types';
-import { ThreeModelViewer } from '../LazyThreeModelViewer';
-import { Button, Field, Icon, Input, Select } from '@frontend/ui';
-import { EMPTY_VALUE, formatNumber } from '@frontend/lib/format';
+import { Icon } from '@frontend/ui';
 import { useAuth } from '@frontend/context/AuthContext';
 import { AssetService } from '@backend/services/assetService';
 import { useDesignerRoyaltyPercent } from '@frontend/hooks/useSettings';
@@ -10,7 +8,6 @@ import {
   removeProductImage,
   uploadProductImage,
 } from '@backend/services/productImageService';
-import { safeImageUrl } from '@frontend/lib/productImage';
 import {
   buildCadStoragePath,
   computeSha256Hex,
@@ -20,21 +17,15 @@ import {
   validateCadFile,
 } from '@backend/integrations/fileStorage';
 import { parse3DFile } from '../../../utils/meshParser';
-
-/** Nhãn VI cho `category` (slug kỹ thuật trong DB) — không render thô `mechanical`/`iot`… */
-const CATEGORY_LABELS: Record<string, string> = {
-  mechanical: 'Cơ khí',
-  iot: 'Vỏ hộp IoT',
-  robotics: 'Robot',
-  art: 'Nghệ thuật',
-  tools: 'Công cụ',
-};
+import { DesignerUploadForm } from './DesignerUploadForm';
 
 export interface DesignerUploadWizardTabProps {
   onAddNewProduct: (product: Product) => void | Promise<void>;
   onShowToast: (message: string) => void;
   currentDesignerName: string;
   designerAvatar?: string;
+  /** Mock mode: chỉ lưu metadata + tên tệp demo; KHÔNG upload Storage/CAD thật. */
+  mockMode?: boolean;
   onCancel?: () => void;
 }
 
@@ -43,6 +34,7 @@ export const DesignerUploadWizardTab: React.FC<DesignerUploadWizardTabProps> = (
   onShowToast,
   currentDesignerName,
   designerAvatar,
+  mockMode = false,
   onCancel,
 }) => {
   // Wizard state: 1: Upload, 2: Configure & 3D, 3: Pricing & Publish
@@ -104,8 +96,38 @@ export const DesignerUploadWizardTab: React.FC<DesignerUploadWizardTabProps> = (
   /**
    * Chọn tệp CAD: validate → giữ File thật → parse lưới (một lần) → checksum.
    * Không bịa thông số khi parser không đọc được: UI hiện "—" + cảnh báo.
+   *
+   * Mock mode (M2-01): CHỈ đọc tên/dung lượng để hiện metadata — không validate Storage,
+   * không parse lưới, không tính checksum, không upload.
    */
   const handleCadFileSelected = async (file: File) => {
+    if (mockMode) {
+      const extension = file.name.split('.').pop()?.toLowerCase() ?? '';
+      if (!['stl', 'step', 'stp', '3mf', 'obj', 'zip'].includes(extension)) {
+        setCadFile(null);
+        setFileError(`DEMO: định dạng ".${extension || '?'}" không được hỗ trợ.`);
+        onShowToast(`DEMO: định dạng ".${extension || '?'}" không được hỗ trợ.`);
+        return;
+      }
+      setFileError('');
+      setCadFile(file);
+      setFileFormat(extension === 'stp' ? 'STEP' : extension.toUpperCase());
+      setUploadedFileName(file.name);
+      setUploadedFileSize(
+        file.size < 1024
+          ? `${file.size} B`
+          : file.size < 1024 * 1024
+            ? `${(file.size / 1024).toFixed(1)} KB`
+            : `${(file.size / (1024 * 1024)).toFixed(2)} MB`
+      );
+      setModelName(file.name.replace(/\.[^/.]+$/, '').replace(/_/g, ' '));
+      setParseSummary(null);
+      setIsWatertight(undefined);
+      setChecksum(null);
+      setWizardStep(2);
+      return;
+    }
+
     const validation = validateCadFile(file);
     if (validation.ok === false) {
       setCadFile(null);
@@ -155,6 +177,10 @@ export const DesignerUploadWizardTab: React.FC<DesignerUploadWizardTabProps> = (
    * thấy preview THẬT; ảnh lỗi không được thêm vào danh sách (không báo thành công giả).
    */
   const handleImagesSelected = async (files: File[]) => {
+    if (mockMode) {
+      setImageError('DEMO — không upload ảnh thật. Ấn phẩm demo được tạo không kèm ảnh.');
+      return;
+    }
     if (!user?.id) {
       setImageError('Cần đăng nhập tài khoản Nhà thiết kế để tải ảnh lên.');
       return;
@@ -229,23 +255,25 @@ export const DesignerUploadWizardTab: React.FC<DesignerUploadWizardTabProps> = (
       onShowToast('Chưa chọn tệp CAD — không thể phát hành bản vẽ không có tệp.');
       return;
     }
-    const validation = validateCadFile(cadFile);
-    if (validation.ok === false) {
+    const validation = mockMode ? null : validateCadFile(cadFile);
+    if (validation && validation.ok === false) {
       setFileError(validation.message);
       onShowToast(validation.message);
       return;
     }
-    if (!user?.id) {
+    const liveFileFormat = validation && validation.ok ? validation.format : '';
+    if (!mockMode && !user?.id) {
       onShowToast('Cần đăng nhập tài khoản Nhà thiết kế để tải tệp lên kho riêng tư.');
       return;
     }
     // Gate publish cần ≥1 ảnh THẬT: chặn ngay tại wizard và chỉ rõ cách sửa (không bịa ảnh).
-    if (images.length === 0) {
+    // Mock mode không upload ảnh nên bỏ gate này (ấn phẩm demo không kèm ảnh).
+    if (!mockMode && images.length === 0) {
       setImageError('Cần ít nhất 1 ảnh sản phẩm để gửi duyệt — ảnh đầu tiên là ảnh chính.');
       onShowToast('Chưa có ảnh sản phẩm: tải lên ít nhất 1 ảnh (PNG/JPG/WEBP, tối đa 10 MB).');
       return;
     }
-    if (isUploadingImage) {
+    if (!mockMode && isUploadingImage) {
       onShowToast('Ảnh đang được tải lên — chờ hoàn tất rồi gửi duyệt.');
       return;
     }
@@ -270,8 +298,14 @@ export const DesignerUploadWizardTab: React.FC<DesignerUploadWizardTabProps> = (
       pricePhysical: Number(physicalPrice) || 0,
       priceDigital: Number(standardPrice) || 0,
       // B-5: ảnh THẬT vừa upload (ảnh đầu là ảnh chính) — không dùng ảnh mẫu bịa.
+      // Mock mode không upload ảnh nên danh sách rỗng.
       images,
-      description: modelDesc,
+      description:
+        mockMode && uploadedFileName
+          ? `${modelDesc}${modelDesc ? '\n' : ''}[DEMO] Tệp mô phỏng: ${uploadedFileName}${
+              uploadedFileSize ? ` (${uploadedFileSize})` : ''
+            } — chỉ metadata, không upload tệp thật.`
+          : modelDesc,
       // Chỉ nêu đúng giấy phép đã chọn; KHÔNG kèm tuyên bố dung sai/vật liệu bịa.
       features: [
         licenseType === 'Commercial'
@@ -297,41 +331,57 @@ export const DesignerUploadWizardTab: React.FC<DesignerUploadWizardTabProps> = (
       isCustomizable: true,
       licenseType,
       // Chờ kiểm duyệt thay vì tự xuất bản thẳng ra marketplace.
-      status: 'Under Review',
+      // Mock mode tạo bản nháp; tab Ấn phẩm có nút “Đăng bán (demo)”.
+      status: mockMode ? 'draft' : 'Under Review',
+      // Mock mode chỉ lưu metadata tệp (không có object trong Storage).
+      ...(mockMode && cadFile
+        ? {
+            ...(fileFormat === 'STL' || fileFormat === 'STEP' || fileFormat === '3MF'
+              ? { cadFormat: fileFormat as Product['cadFormat'] }
+              : {}),
+            fileSizeBytes: cadFile.size,
+          }
+        : {}),
     };
 
     try {
-      // (1) Upload file thật lên bucket private `cad-files`, path theo policy cad/<uid>/<uuid>/<file>.
-      uploadedPath = buildCadStoragePath(user.id, cadFile.name);
-      await getCadFileStorage().upload(uploadedPath, cadFile);
+      if (!mockMode) {
+        // (1) Upload file thật lên bucket private `cad-files`, path theo policy cad/<uid>/<uuid>/<file>.
+        uploadedPath = buildCadStoragePath(user.id, cadFile.name);
+        await getCadFileStorage().upload(uploadedPath, cadFile);
+      }
 
       // (2) Tạo sản phẩm — wrapper ở DesignerDashboardView trả promise và chỉ chuyển tab sau
-      //     khi DB ghi xong; `handleAddNewProduct` rollback + throw khi insert lỗi nên khối catch
-      //     bên dưới hiển thị lỗi thật, KHÔNG báo thành công giả.
+      //     khi DB đã ghi xong (mock mode: mock store). `handleAddNewProduct` rollback + throw
+      //     khi insert lỗi nên khối catch bên dưới hiển thị lỗi thật, KHÔNG báo thành công giả.
       setPublishPhase('saving');
       await onAddNewProduct(newProd);
       productSaved = true;
 
-      // (3) Ghi metadata file số. Hiện là 2 request riêng (client-side) — FL-7 sẽ gộp transaction
-      //     server-side; nếu (2) thất bại sau khi (3) xong có thể còn asset mồ côi (ghi rõ handoff).
-      await AssetService.createDigitalAsset({
-        productId: newProd.id,
-        designerId: user.id,
-        storagePath: uploadedPath,
-        fileFormat: validation.format,
-        fileSizeBytes: cadFile.size,
-        checksum,
-        licenseType,
-        downloadLimit: null,
-        watermarkRequired: true,
-      });
+      if (!mockMode) {
+        // (3) Ghi metadata file số. Hiện là 2 request riêng (client-side) — FL-7 sẽ gộp transaction
+        //     server-side; nếu (2) thất bại sau khi (3) xong có thể còn asset mồ côi (ghi rõ handoff).
+        await AssetService.createDigitalAsset({
+          productId: newProd.id,
+          designerId: user.id,
+          storagePath: uploadedPath,
+          fileFormat: liveFileFormat,
+          fileSizeBytes: cadFile.size,
+          checksum,
+          licenseType,
+          downloadLimit: null,
+          watermarkRequired: true,
+        });
+      }
 
       setPublishPhase('done');
       // Ảnh đã thuộc sản phẩm vừa ghi ⇒ xoá khỏi form để Huỷ lần sau không xoá nhầm ảnh thật.
       setImages([]);
       setImagePaths({});
       onShowToast(
-        `Đã tải tệp CAD lên kho riêng tư và tạo hồ sơ file số cho "${newProd.name}". Sản phẩm đang chờ duyệt.`
+        mockMode
+          ? `DEMO — đã lưu metadata ấn phẩm nháp "${newProd.name}" (không upload tệp CAD thật). Mở tab Ấn phẩm để đăng bán demo.`
+          : `Đã tải tệp CAD lên kho riêng tư và tạo hồ sơ file số cho "${newProd.name}". Sản phẩm đang chờ duyệt.`
       );
     } catch (err) {
       setPublishPhase('error');
@@ -351,6 +401,14 @@ export const DesignerUploadWizardTab: React.FC<DesignerUploadWizardTabProps> = (
   return (
     <div className="space-y-8">
       {/* Progress Stepper — §3.6: hoàn tất (đen đặc) · hiện tại (viền đen) · chưa tới (xám). */}
+      {mockMode ? (
+        <p
+          role="note"
+          className="mx-auto w-full max-w-2xl rounded-md border border-warning/20 bg-warning-tint px-3 py-2 text-sm font-medium text-warning"
+        >
+          DEMO — không upload file thật. Wizard chỉ lưu metadata + tên tệp mô phỏng vào mock store.
+        </p>
+      ) : null}
       <div className="mx-auto flex w-full max-w-2xl flex-wrap items-center gap-2 rounded-lg border border-line bg-surface p-4">
         {[
           { step: 1, label: '1. TẢI TỆP 3D' },
@@ -398,10 +456,14 @@ export const DesignerUploadWizardTab: React.FC<DesignerUploadWizardTabProps> = (
         <div className="mx-auto max-w-2xl space-y-6 rounded-xl border border-line bg-surface p-6 sm:p-8">
           <div className="space-y-1 text-center">
             <h2 className="text-lg font-bold tracking-tight text-fg">
-              Tải lên tệp bản vẽ 3D (STL, STEP, 3MF, OBJ)
+              {mockMode
+                ? 'Chọn tệp để mô phỏng (DEMO — không upload)'
+                : 'Tải lên tệp bản vẽ 3D (STL, STEP, 3MF, OBJ)'}
             </h2>
             <p className="text-sm text-fg-muted">
-              Hệ thống sẽ tự động quét lưới đa giác, kiểm tra độ kín nước và tính toán dung tích in.
+              {mockMode
+                ? 'Hệ thống đọc tên và dung lượng tệp để hiện metadata demo; không đọc lưới, không upload.'
+                : 'Hệ thống sẽ tự động quét lưới đa giác, kiểm tra độ kín nước và tính toán dung tích in.'}
             </p>
           </div>
 
@@ -443,346 +505,45 @@ export const DesignerUploadWizardTab: React.FC<DesignerUploadWizardTabProps> = (
 
       {/* STEP 2 & 3: FORM CONFIGURATION & PUBLISH */}
       {wizardStep >= 2 && (
-        <form onSubmit={handlePublishModel} className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          {/* Left: 3D Preview & Specs */}
-          <div className="space-y-4 lg:col-span-5">
-            <div className="space-y-3 rounded-lg border border-line bg-surface p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line-subtle pb-2">
-                <div className="flex items-center gap-2">
-                  <span className="rounded-sm border border-line bg-primary-tint px-2 py-0.5 font-mono text-xs uppercase text-fg">
-                    {CATEGORY_LABELS[selectedCategory] ?? selectedCategory}
-                  </span>
-                  <span className="rounded-sm bg-primary px-2 py-0.5 font-mono text-xs text-primary-fg">
-                    V1.0
-                  </span>
-                </div>
-                <span className="truncate font-mono text-xs text-fg-muted">
-                  {uploadedFileName ? `${uploadedFileName}${uploadedFileSize ? ` • ${uploadedFileSize}` : ''}` : 'Chưa chọn tệp'}
-                </span>
-              </div>
-              <div className="flex flex-wrap items-center gap-2 text-xs text-fg-subtle">
-                <Icon name="lock" size={14} aria-hidden="true" />
-                <span>Kho riêng tư cad-files · chỉ bạn và quản trị đọc được</span>
-                {isParsing ? <span>· Đang phân tích lưới…</span> : null}
-                {!isParsing && checksum ? (
-                  <span className="font-mono">· SHA-256 {checksum.slice(0, 12)}…</span>
-                ) : null}
-              </div>
-
-              <div className="rounded-lg border border-line bg-surface-muted p-2">
-                <ThreeModelViewer
-                  modelType={selectedModelType}
-                  color="#E0DDD5"
-                  className="h-[280px] w-full"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3 pt-2">
-                <div className="rounded-md border border-line-subtle bg-surface-muted p-2.5">
-                  <span className="block text-xs font-semibold uppercase tracking-wider text-fg-muted">THỂ TÍCH LƯỚI</span>
-                  <span className="font-mono text-sm font-semibold text-fg-subtle">
-                    {parseSummary ? `${parseSummary.volumeCm3.toFixed(2)} cm³` : isParsing ? 'Đang đo…' : '—'}
-                  </span>
-                </div>
-                <div className="rounded-md border border-line-subtle bg-surface-muted p-2.5">
-                  <span className="block text-xs font-semibold uppercase tracking-wider text-fg-muted">KÍCH THƯỚC (X,Y,Z)</span>
-                  <span className="font-mono text-sm font-semibold text-fg-subtle">
-                    {parseSummary ? parseSummary.dimensions : isParsing ? 'Đang đo…' : '—'}
-                  </span>
-                </div>
-                <div className="rounded-md border border-line-subtle bg-surface-muted p-2.5">
-                  <span className="block text-xs font-semibold uppercase tracking-wider text-fg-muted">
-                    ĐỘ KÍN NƯỚC
-                  </span>
-                  <span className="flex items-center gap-0.5 text-sm font-semibold text-fg-subtle">
-                    {isWatertight === true
-                      ? 'Kín (watertight)'
-                      : isWatertight === false
-                        ? 'Có lỗ hổng lưới'
-                        : isParsing
-                          ? 'Đang phân tích…'
-                          : '— Chưa phân tích'}
-                  </span>
-                </div>
-                <div className="rounded-md border border-line-subtle bg-surface-muted p-2.5">
-                  <span className="block text-xs font-semibold uppercase tracking-wider text-fg-muted">ĐỊNH DẠNG &amp; TAM GIÁC</span>
-                  <span className="font-mono text-sm font-semibold text-fg">
-                    {fileFormat || '—'}
-                    {parseSummary ? ` · ${formatNumber(parseSummary.triangles, { maximumFractionDigits: 0 })} tam giác` : ''}
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Right: Identity, Licensing, Pricing */}
-          <div className="space-y-5 lg:col-span-7">
-            {/* Section 0 — Ảnh listing (B-5): upload thật lên bucket public, ảnh đầu là ảnh chính */}
-            <div className="space-y-3 rounded-lg border border-line bg-surface p-6">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line-subtle pb-2">
-                <h3 className="text-base font-semibold tracking-tight text-fg">
-                  Ảnh sản phẩm <span className="text-xs font-normal text-fg-muted">· bắt buộc ≥1, ảnh đầu là ảnh chính</span>
-                </h3>
-                <label htmlFor="designer-product-images" className={`inline-flex min-h-10 cursor-pointer items-center justify-center gap-1.5 rounded-md bg-primary px-3 text-sm font-semibold text-primary-fg shadow-e1 transition-colors duration-200 focus-within:ring-2 focus-within:ring-ring ${isUploadingImage ? 'pointer-events-none opacity-60' : 'hover:bg-primary-hover'}`}>
-                  <Icon name="photo_library" size={16} />
-                  {isUploadingImage ? 'ĐANG TẢI ẢNH…' : 'THÊM ẢNH'}
-                </label>
-                <input id="designer-product-images" type="file" accept="image/png,image/jpeg,image/webp" multiple className="sr-only"
-                  onChange={(e) => { const files = Array.from(e.target.files ?? []); e.target.value = ''; if (files.length > 0) void handleImagesSelected(files); }} />
-              </div>
-
-              {images.length === 0 ? (
-                <p className="rounded-md border border-dashed border-line-control bg-surface-muted/40 px-3 py-6 text-center text-sm text-fg-muted">
-                  Chưa có ảnh — cần ít nhất 1 ảnh thật để gửi duyệt ấn phẩm.
-                </p>
-              ) : (
-                <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                  {images.map((url, index) => (
-                    <li key={url} className="min-w-0 overflow-hidden rounded-md border border-line bg-surface-muted">
-                      {safeImageUrl(url) ? (
-                        <img src={safeImageUrl(url)} alt={index === 0 ? `Ảnh chính: ${modelName || 'sản phẩm'}` : `Ảnh ${index + 1}`} className="aspect-square w-full object-cover" />
-                      ) : (
-                        <span className="grid aspect-square w-full place-items-center bg-surface-muted text-fg-muted"><Icon name="photo_library" size={20} /></span>
-                      )}
-                      <div className="flex items-center justify-between gap-1 p-1.5">
-                        {index === 0 ? (
-                          <span className="inline-flex items-center gap-1 rounded-sm bg-primary-tint px-1.5 py-0.5 text-xs font-semibold text-primary"><Icon name="star" size={12} /> ẢNH CHÍNH</span>
-                        ) : (
-                          <button type="button" onClick={() => handleMakePrimaryImage(url)} className="rounded-sm px-1 py-0.5 text-xs font-medium text-fg-muted transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Đặt làm chính</button>
-                        )}
-                        <button type="button" onClick={() => handleRemoveImage(url)} aria-label={`Xoá ảnh ${index + 1}`} className="grid size-7 shrink-0 place-items-center rounded-sm text-fg-muted transition-colors hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><Icon name="delete" size={14} /></button>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
-
-              {imageError ? <p role="alert" className="text-xs font-medium text-danger">{imageError}</p> : null}
-              <p className="text-xs text-fg-muted">PNG, JPG/JPEG, WEBP · tối đa 10 MB mỗi ảnh · lưu ở kho ảnh công khai của VCUBE.</p>
-            </div>
-
-            {/* Section 1: Identity */}
-            <div className="space-y-4 rounded-lg border border-line bg-surface p-6">
-              <h3 className="border-b border-line-subtle pb-2 text-base font-semibold tracking-tight text-fg">
-                1. Thông tin bản vẽ &amp; danh mục
-              </h3>
-
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <Field label="Tên Ấn Phẩm" required>
-                  {(control) => (
-                    <Input
-                      {...control}
-                      type="text"
-                      value={modelName}
-                      onChange={(e) => setModelName(e.target.value)}
-                    />
-                  )}
-                </Field>
-
-                <Field label="Danh Mục">
-                  {(control) => (
-                    <Select
-                      {...control}
-                      value={selectedCategory}
-                      onChange={(e) => setSelectedCategory(e.target.value)}
-                      options={[
-                        { value: 'mechanical', label: 'Cơ khí chính xác' },
-                        { value: 'iot', label: 'Vỏ hộp IoT & Thiết bị điện tử' },
-                        { value: 'robotics', label: 'Robot & Tự động hóa' },
-                        { value: 'art', label: 'Nghệ thuật & Điêu khắc' },
-                        { value: 'tools', label: 'Dụng cụ & Đồ gá kỹ thuật' },
-                      ]}
-                    />
-                  )}
-                </Field>
-              </div>
-
-              <Field label="Mô tả kỹ thuật &amp; hướng dẫn in">
-                {(control) => (
-                  <textarea
-                    {...control}
-                    rows={3}
-                    value={modelDesc}
-                    onChange={(e) => setModelDesc(e.target.value)}
-                    className="w-full rounded-md border border-line-control bg-surface px-3 py-2 text-sm text-fg placeholder:text-fg-subtle focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring"
-                  />
-                )}
-              </Field>
-
-              <div>
-                <span className="mb-1 block text-sm font-medium text-fg">
-                  Thẻ phân loại
-                </span>
-                <div className="flex min-h-11 flex-wrap items-center gap-1.5 rounded-md border border-line-control bg-surface p-2">
-                  {tags.map((tag) => (
-                    <span
-                      key={tag}
-                      className="inline-flex items-center gap-1 rounded-sm bg-primary-tint px-2 py-0.5 text-xs text-fg"
-                    >
-                      {tag}
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveTag(tag)}
-                        aria-label={`Xoá thẻ ${tag}`}
-                        className="rounded-sm text-fg-muted transition-colors hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                      >
-                        ×
-                      </button>
-                    </span>
-                  ))}
-                  <input
-                    type="text"
-                    placeholder="Thêm thẻ (nhấn Enter)…"
-                    aria-label="Thêm thẻ phân loại"
-                    value={newTagInput}
-                    onChange={(e) => setNewTagInput(e.target.value)}
-                    onKeyDown={handleAddTag}
-                    className="min-w-[100px] flex-1 border-none bg-transparent p-0 text-sm text-fg placeholder:text-fg-subtle rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Section 2: Licensing */}
-            <div className="space-y-3 rounded-lg border border-line bg-surface p-6">
-              <h3 className="border-b border-line-subtle pb-2 text-base font-semibold tracking-tight text-fg">
-                2. Giấy phép bản quyền
-              </h3>
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <label
-                  className={`cursor-pointer rounded-lg border p-4 transition-colors duration-200 ${
-                    licenseType === 'Standard'
-                      ? 'border-primary bg-primary-tint ring-1 ring-primary'
-                      : 'border-line hover:border-fg-subtle'
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    name="license_type"
-                    className="sr-only"
-                    checked={licenseType === 'Standard'}
-                    onChange={() => setLicenseType('Standard')}
-                  />
-                  <div className="mb-1 flex items-center justify-between">
-                    <span className="text-sm font-semibold text-fg">Tiêu chuẩn (cá nhân)</span>
-                    <Icon name="shield" size={16} className="text-fg-muted" />
-                  </div>
-                  <p className="text-sm leading-relaxed text-fg-muted">
-                    Chỉ dùng in cá nhân. Không được bán lại thành phẩm vật lý hoặc chia sẻ tệp nguồn.
-                  </p>
-                </label>
-
-                <label
-                  className={`cursor-pointer rounded-lg border p-4 transition-colors duration-200 ${
-                    licenseType === 'Commercial'
-                      ? 'border-primary bg-primary-tint ring-1 ring-primary'
-                      : 'border-line hover:border-fg-subtle'
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    name="license_type"
-                    className="sr-only"
-                    checked={licenseType === 'Commercial'}
-                    onChange={() => setLicenseType('Commercial')}
-                  />
-                  <div className="mb-1 flex items-center justify-between">
-                    <span className="text-sm font-semibold text-fg">Thương mại</span>
-                    <Icon name="verified" size={16} className="text-fg-muted" />
-                  </div>
-                  <p className="text-sm leading-relaxed text-fg-muted">
-                    Cho phép sản xuất và thương mại hóa thành phẩm vật lý. Tác giả nhận hoa hồng trọn
-                    đời.
-                  </p>
-                </label>
-              </div>
-            </div>
-
-            {/* Section 3: Pricing Strategy */}
-            <div className="space-y-4 rounded-lg border border-line bg-surface p-6">
-              <h3 className="border-b border-line-subtle pb-2 text-base font-semibold tracking-tight text-fg">
-                3. Chiến lược định giá (tệp số &amp; in vật lý)
-              </h3>
-
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div>
-                  <Field label="Giá tải tệp thiết kế số (STL/STEP)">
-                    {(control) => (
-                      <div className="relative">
-                        <Input
-                          {...control}
-                          type="number"
-                          numeric
-                          value={standardPrice}
-                          onChange={(e) => setStandardPrice(e.target.value)}
-                          className="pr-12 font-semibold"
-                        />
-                        <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 font-mono text-xs text-fg-muted">
-                          ₫
-                        </span>
-                      </div>
-                    )}
-                  </Field>
-                  {designerRoyaltyPercent !== null ? (
-                    <p className="mt-1 text-xs text-fg-muted">
-                      Tác giả thực nhận: <strong>{EMPTY_VALUE}</strong> — tỉ lệ bản quyền tệp số
-                      theo cấu hình giá: <strong>{designerRoyaltyPercent}%</strong>; số tiền quyết
-                      toán tính theo công thức giá của VCUBE.
-                    </p>
-                  ) : (
-                    <p className="mt-1 text-xs text-fg-muted">
-                      Tác giả thực nhận: <strong>{EMPTY_VALUE}</strong> — tỉ lệ bản quyền tệp số
-                      chưa được cấu hình trong giá, VCUBE công bố khi quyết toán.
-                    </p>
-                  )}
-                </div>
-
-                <div>
-                  <Field label="Giá in 3D vật lý thành phẩm">
-                    {(control) => (
-                      <div className="relative">
-                        <Input
-                          {...control}
-                          type="number"
-                          numeric
-                          value={physicalPrice}
-                          onChange={(e) => setPhysicalPrice(e.target.value)}
-                          className="pr-12 font-semibold"
-                        />
-                        <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 font-mono text-xs text-fg-muted">
-                          ₫
-                        </span>
-                      </div>
-                    )}
-                  </Field>
-                  <p className="mt-1 text-xs text-fg-muted">
-                    Kênh in: tỉ lệ/cách trả tác giả cho bản in chưa được PO chốt — tỉ lệ trên chỉ
-                    áp dụng cho tệp số.
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap justify-end gap-3 pt-2">
-              <Button type="button" variant="secondary" onClick={handleCancelWizard}>
-                Hủy Bỏ
-              </Button>
-              <Button
-                type="submit"
-                variant="primary"
-                disabled={isSubmitting}
-                leadingIcon={<Icon name="cloud_upload" size={16} />}
-              >
-                {isSubmitting
-                  ? publishPhase === 'uploading'
-                    ? 'ĐANG TẢI TỆP LÊN KHO…'
-                    : 'ĐANG LƯU HỒ SƠ FILE…'
-                  : 'XUẤT BẢN VÀO DANH MỤC'}
-              </Button>
-            </div>
-          </div>
-        </form>
+        <DesignerUploadForm
+          onSubmit={handlePublishModel}
+          mockMode={mockMode}
+          selectedCategory={selectedCategory}
+          setSelectedCategory={setSelectedCategory}
+          selectedModelType={selectedModelType}
+          uploadedFileName={uploadedFileName}
+          uploadedFileSize={uploadedFileSize}
+          isParsing={isParsing}
+          checksum={checksum}
+          parseSummary={parseSummary}
+          isWatertight={isWatertight}
+          fileFormat={fileFormat}
+          modelName={modelName}
+          setModelName={setModelName}
+          modelDesc={modelDesc}
+          setModelDesc={setModelDesc}
+          tags={tags}
+          newTagInput={newTagInput}
+          setNewTagInput={setNewTagInput}
+          handleAddTag={handleAddTag}
+          handleRemoveTag={handleRemoveTag}
+          licenseType={licenseType}
+          setLicenseType={setLicenseType}
+          standardPrice={standardPrice}
+          setStandardPrice={setStandardPrice}
+          physicalPrice={physicalPrice}
+          setPhysicalPrice={setPhysicalPrice}
+          images={images}
+          imageError={imageError}
+          isUploadingImage={isUploadingImage}
+          handleImagesSelected={handleImagesSelected}
+          handleMakePrimaryImage={handleMakePrimaryImage}
+          handleRemoveImage={handleRemoveImage}
+          isSubmitting={isSubmitting}
+          publishPhase={publishPhase}
+          handleCancelWizard={handleCancelWizard}
+          designerRoyaltyPercent={designerRoyaltyPercent}
+        />
       )}
     </div>
   );

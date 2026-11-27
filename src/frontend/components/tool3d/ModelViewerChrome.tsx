@@ -3,7 +3,9 @@ import * as THREE from 'three';
 import type { PlateInfo, TransformState } from '@/types';
 import { Icon } from '@frontend/ui';
 import type { WebGLRecoveryState } from './modelViewerHelpers';
-import { VIEW_ANGLE_LABEL, plateMetaText } from './modelViewerHelpers';
+import { slicerLabel } from './modelViewerHelpers';
+import { UnifiedCadToolbar } from './UnifiedCadToolbar';
+import { CAD_CAPABILITIES } from './viewerToolbarModel';
 
 /**
  * Toàn bộ chrome/HUD/toolbar/overlay bên trong khung 3D của ModelViewer3D — block-move từ
@@ -50,6 +52,8 @@ export interface ModelViewerChromeProps {
   handleCaptureThumbnail: () => void;
   currentSlice: number;
   handleSliceChange: (value: number) => void;
+  slicerActive: boolean;
+  onToggleSlicer: () => void;
   transform: TransformState;
   modelHeight: number;
 }
@@ -94,6 +98,8 @@ export const ModelViewerChrome: React.FC<ModelViewerChromeProps> = ({
   handleCaptureThumbnail,
   currentSlice,
   handleSliceChange,
+  slicerActive,
+  onToggleSlicer,
   transform,
   modelHeight
 }) => (
@@ -174,7 +180,7 @@ export const ModelViewerChrome: React.FC<ModelViewerChromeProps> = ({
           </span>
         </div>
 
-        {/* Top-Right: Dimension Chip + Fullscreen */}
+        {/* Top-Right: Dimension Chip (fullscreen nằm trong toolbar CAD) */}
         <div className="pointer-events-auto flex items-center gap-1.5">
           <div className="hidden sm:flex items-center gap-1.5 px-3 py-1 rounded-full border border-line bg-surface/90 text-fg-muted font-mono text-xs backdrop-blur-sm">
             <Icon name="straighten" size={16} className="text-fg-muted" />
@@ -184,187 +190,55 @@ export const ModelViewerChrome: React.FC<ModelViewerChromeProps> = ({
                 : '— chưa đo'}
             </span>
           </div>
-
-          <button
-            type="button"
-            onClick={handleToggleFullscreen}
-            title={isFullscreen ? 'Thoát toàn màn hình (phím ESC)' : 'Toàn màn hình xem CAD'}
-            aria-label={isFullscreen ? 'Thoát toàn màn hình xem CAD' : 'Mở toàn màn hình xem CAD'}
-            className={`inline-flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-md border px-2 text-xs font-mono font-bold transition-colors cursor-pointer max-md:h-11 max-md:min-w-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
-              isFullscreen
-                ? 'bg-primary text-primary-fg border-primary hover:bg-primary-hover'
-                : 'bg-surface/90 border-line text-fg-muted hover:text-fg hover:bg-surface-muted'
-            }`}
-          >
-            <Icon name={isFullscreen ? 'fullscreen_exit' : 'fullscreen'} size={18} />
-            {isFullscreen && (
-              <span className="text-xs text-primary-fg hidden sm:inline uppercase tracking-wider pr-1">
-                Thoát (ESC)
-              </span>
-            )}
-          </button>
         </div>
       </div>
 
-      {/* Floating CAD Control Row: tools left, view presets right — exactly one row at top-14 */}
-      <div className="absolute top-14 left-3 right-3 z-panel pointer-events-auto flex items-center justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-1.5 overflow-x-auto rounded-md border border-line bg-surface/95 p-1.5 text-fg shadow-e2 backdrop-blur-md">
-          {/* 360 Auto-Rotate */}
-          <button
-            type="button"
-            onClick={() => setIsRotating(!isRotating)}
-            title={isRotating ? 'Dừng xoay tự động 360°' : 'Bật xoay tự động 360°'}
-            aria-label={isRotating ? 'Dừng xoay tự động 360°' : 'Bật xoay tự động 360°'}
-            aria-pressed={isRotating}
-            className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md transition-colors cursor-pointer max-md:h-11 max-md:w-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
-              isRotating ? 'bg-primary text-primary-fg' : 'text-fg-muted hover:bg-surface-muted hover:text-fg'
-            }`}
-          >
-            <Icon name="360" size={18} />
-          </button>
-
-          {/* Wireframe / Solid */}
-          <button
-            type="button"
-            onClick={() => setWireframe(!wireframe)}
-            title={wireframe ? 'Chuyển sang chế độ đặc' : 'Chuyển sang chế độ khung dây'}
-            aria-label={wireframe ? 'Chuyển sang chế độ đặc' : 'Chuyển sang chế độ khung dây'}
-            aria-pressed={wireframe}
-            className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md transition-colors cursor-pointer max-md:h-11 max-md:w-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
-              wireframe ? 'bg-primary text-primary-fg' : 'text-fg-muted hover:bg-surface-muted hover:text-fg'
-            }`}
-          >
-            <Icon name="grid_4x4" size={18} />
-          </button>
-
-          {/* Camera Mode Toggle (Perspective / Ortho) */}
-          <button
-            type="button"
-            onClick={handleToggleCameraMode}
-            title={cameraMode === 'orthographic' ? 'Đang trực giao — bấm để chuyển phối cảnh' : 'Đang phối cảnh — bấm để chuyển trực giao'}
-            aria-label={cameraMode === 'orthographic' ? 'Chuyển sang phối cảnh' : 'Chuyển sang trực giao'}
-            aria-pressed={cameraMode === 'orthographic'}
-            className="inline-flex h-10 shrink-0 items-center gap-1 rounded-md px-2 text-xs font-mono font-bold text-fg-muted transition-colors hover:bg-surface-muted hover:text-fg cursor-pointer max-md:h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-          >
-            <Icon name="view_in_ar" size={18} />
-            <span>{cameraMode === 'orthographic' ? 'TRỰC GIAO' : 'PHỐI CẢNH'}</span>
-          </button>
-
-          <div className="w-px h-4 bg-line shrink-0" />
-
-          {/* Bounding Box Toggle */}
-          <button
-            type="button"
-            onClick={handleToggleBoundingBox}
-            title={isBoundingBoxActive ? 'Ẩn khung bao' : 'Hiện khung bao'}
-            aria-label={isBoundingBoxActive ? 'Ẩn khung bao' : 'Hiện khung bao'}
-            aria-pressed={isBoundingBoxActive}
-            className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md transition-colors cursor-pointer max-md:h-11 max-md:w-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
-              isBoundingBoxActive ? 'bg-primary text-primary-fg' : 'text-fg-muted hover:bg-surface-muted hover:text-fg'
-            }`}
-          >
-            <Icon name="square_foot" size={18} />
-          </button>
-
-          {/* Caliper 2-Point Measurement Toggle */}
-          <button
-            type="button"
-            onClick={handleToggleMeasurement}
-            title={isMeasurementActive ? 'Tắt thước cặp' : 'Bật thước cặp 2 điểm'}
-            aria-label={isMeasurementActive ? 'Tắt thước cặp' : 'Bật thước cặp 2 điểm'}
-            aria-pressed={isMeasurementActive}
-            className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md transition-colors cursor-pointer max-md:h-11 max-md:w-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
-              isMeasurementActive ? 'bg-warning-tint text-warning border border-warning/40' : 'text-fg-muted hover:bg-surface-muted hover:text-fg'
-            }`}
-          >
-            <Icon name="straighten" size={18} />
-          </button>
-        </div>
-
-        {/* View presets (Iso / Top / Front / Side) — segmented, top-right */}
-        <div className="flex shrink-0 items-center gap-0.5 rounded-md border border-line bg-surface/95 p-1 font-mono text-xs shadow-e2 backdrop-blur-md">
-          {(['iso', 'top', 'front', 'side'] as const).map((ang) => (
-            <button
-              key={ang}
-              type="button"
-              onClick={() => setCameraAngle(ang)}
-              title={`Góc nhìn ${VIEW_ANGLE_LABEL[ang]}`}
-              aria-label={`Góc nhìn ${VIEW_ANGLE_LABEL[ang]}`}
-              aria-pressed={activeAngle === ang}
-              className={`inline-flex h-8 min-w-8 items-center justify-center rounded-sm px-2 font-bold uppercase transition-colors cursor-pointer max-md:h-11 max-md:min-w-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
-                activeAngle === ang
-                  ? 'bg-primary text-primary-fg'
-                  : 'text-fg-muted hover:bg-surface-muted hover:text-fg'
-              }`}
-            >
-              {VIEW_ANGLE_LABEL[ang]}
-            </button>
-          ))}
-        </div>
+      {/* Floating toolbar dùng chung (góc nhìn + công cụ CAD); có thể xuống 2 hàng ở khung hẹp */}
+      <div className="absolute top-14 left-3 right-3 z-panel pointer-events-auto flex justify-end">
+        <UnifiedCadToolbar
+          isRotating={isRotating}
+          onToggleRotate={() => setIsRotating(!isRotating)}
+          wireframe={wireframe}
+          onToggleWireframe={() => setWireframe(!wireframe)}
+          onResetView={handleResetCamera}
+          isFullscreen={isFullscreen}
+          onToggleFullscreen={handleToggleFullscreen}
+          showAnglePresets={true}
+          activeAngle={activeAngle}
+          onSelectAngle={setCameraAngle}
+          cameraMode={cameraMode}
+          onToggleCameraMode={handleToggleCameraMode}
+          capabilities={CAD_CAPABILITIES}
+          disabledReasons={{}}
+          className="max-w-full flex-wrap justify-end"
+          cadTools={{
+            measure: { active: isMeasurementActive, onToggle: handleToggleMeasurement },
+            boundingBox: { active: isBoundingBoxActive, onToggle: handleToggleBoundingBox },
+            plates:
+              plates.length > 0
+                ? {
+                    count: plates.length,
+                    // Toolbar chọn theo VỊ TRÍ (0 = Tất cả) nhưng nhãn dùng id bàn thật của tệp
+                    // (`ids`, có thể không liên tục — ví dụ 1 và 3); `onSelect` đổi vị trí → id thật.
+                    ids: plates.map((p) => p.index),
+                    activeIndex: Math.max(0, plates.map((p) => p.index).indexOf(activePlateIndex) + 1),
+                    onSelect: (pos) => {
+                      const realPlateId = pos === 0 ? 0 : plates[pos - 1].index;
+                      if (onSelectPlate) onSelectPlate(realPlateId);
+                      handleAutoFit();
+                    }
+                  }
+                : undefined,
+            fit: { onRun: handleAutoFit },
+            capture: { onRun: handleCaptureThumbnail },
+            slicer: { active: slicerActive, onToggle: onToggleSlicer }
+          }}
+        />
       </div>
-
-      {/* Dedicated Multi-Plate Dock (Positioned at Bottom-Left above Slicer) */}
-      {plates && plates.length > 1 && (
-        <div className="absolute bottom-16 left-3 z-panel pointer-events-auto flex items-center gap-1.5 rounded-md border border-line bg-surface/95 p-1.5 font-mono text-xs shadow-e2 backdrop-blur-md max-w-[calc(100%-9rem)] overflow-x-auto">
-          <span className="px-2 py-1 text-xs text-fg-muted font-bold uppercase tracking-wider flex items-center gap-1 shrink-0">
-            <Icon name="layers" size={16} className="text-fg-muted" />
-            Bàn In:
-          </span>
-          <button
-            type="button"
-            onClick={() => {
-              if (onSelectPlate) onSelectPlate(0);
-              handleAutoFit();
-            }}
-            aria-pressed={activePlateIndex === 0}
-            className={`px-2.5 h-8 rounded-sm font-bold transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
-              activePlateIndex === 0
-                ? 'bg-primary text-primary-fg'
-                : 'text-fg-muted hover:text-fg hover:bg-surface-muted'
-            }`}
-            title="Hiển thị tất cả chi tiết đã lắp ráp"
-          >
-            Tất cả
-          </button>
-          {plates.map((plate) => {
-            const isActive = activePlateIndex === plate.index;
-            // F7: chỉ hiện gram/giờ khi CHÍNH tệp khai số cho bàn này.
-            const meta = plateMetaText(plate);
-            return (
-              <button
-                key={plate.index}
-                type="button"
-                onClick={() => {
-                  if (onSelectPlate) onSelectPlate(plate.index);
-                  handleAutoFit();
-                }}
-                aria-pressed={isActive}
-                className={`px-2.5 h-8 rounded-sm font-bold transition-colors cursor-pointer text-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
-                  isActive
-                    ? 'bg-primary text-primary-fg'
-                    : 'text-fg-muted hover:text-fg hover:bg-surface-muted'
-                }`}
-                title={`Chuyển sang Bàn ${plate.index}`}
-              >
-                <span className="block">Bàn {plate.index}</span>
-                {meta && (
-                  <span
-                    className={`block text-xs font-normal tabular-nums ${
-                      isActive ? 'text-primary-fg/80' : 'text-fg-subtle'
-                    }`}
-                  >
-                    {meta}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-      )}
 
       {/* Bed overflow warning banner when dimensions exceed build plate */}
       {isBedOverflow && (
-        <div className="absolute top-32 left-3 right-3 z-panel bg-danger-tint border border-danger/40 text-danger px-4 py-2.5 rounded-lg flex flex-wrap items-center justify-between gap-3 text-xs font-mono animate-pulse motion-reduce:animate-none">
+        <div className="absolute top-32 max-md:top-44 left-3 right-3 z-panel bg-danger-tint border border-danger/40 text-danger px-4 py-2.5 rounded-lg flex flex-wrap items-center justify-between gap-3 text-xs font-mono animate-pulse motion-reduce:animate-none">
           <div className="flex items-center gap-2.5">
             <Icon name="warning" size={24} className="text-danger shrink-0" />
             <div>
@@ -427,66 +301,37 @@ export const ModelViewerChrome: React.FC<ModelViewerChromeProps> = ({
         </div>
       )}
 
-      {/* Bottom-Right: fit / reset / capture toolbar */}
-      <div className="absolute bottom-16 right-3 z-panel flex items-center gap-1 rounded-md border border-line bg-surface/95 p-1.5 shadow-e2 backdrop-blur-md">
-        <button
-          type="button"
-          onClick={handleAutoFit}
-          title="Căn mô hình vừa khung nhìn"
-          aria-label="Căn mô hình vừa khung nhìn"
-          className="inline-flex h-10 w-10 items-center justify-center rounded-md text-fg-muted transition-colors hover:bg-surface-muted hover:text-fg cursor-pointer max-md:h-11 max-md:w-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-        >
-          <Icon name="fit_screen" size={18} />
-        </button>
-        <button
-          type="button"
-          onClick={handleResetCamera}
-          title="Đặt lại góc nhìn chuẩn"
-          aria-label="Đặt lại góc nhìn chuẩn"
-          className="inline-flex h-10 w-10 items-center justify-center rounded-md text-fg-muted transition-colors hover:bg-surface-muted hover:text-fg cursor-pointer max-md:h-11 max-md:w-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-        >
-          <Icon name="center_focus_strong" size={18} />
-        </button>
-        <button
-          type="button"
-          onClick={handleCaptureThumbnail}
-          title="Chụp ảnh mô hình 3D (PNG)"
-          aria-label="Chụp ảnh mô hình 3D (PNG)"
-          className="inline-flex h-10 w-10 items-center justify-center rounded-md text-fg-muted transition-colors hover:bg-surface-muted hover:text-fg cursor-pointer max-md:h-11 max-md:w-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-        >
-          <Icon name="photo_camera" size={18} />
-        </button>
-      </div>
-
       {/* Bottom: Unified Layer Slicer progress slider with percentage and clipping plane */}
-      <div className="absolute bottom-3 left-3 right-3 bg-surface/95 px-4 py-2.5 rounded-lg border border-line flex items-center justify-between gap-4 text-fg-muted font-mono z-panel shadow-e2 backdrop-blur-md">
-        <div className="flex items-center gap-2 shrink-0">
-          <Icon name="layers" size={18} className="text-fg-muted" />
-          <span className="text-xs text-fg-muted font-bold">LỚP IN: {currentSlice}%</span>
-          <span className="rounded-full border border-line bg-surface-muted px-2 py-0.5 text-xs font-mono text-fg-muted tabular-nums">
-            {transform.unit === 'inch' ? 'in' : 'mm'} · {transform.scaleUniform}%
-          </span>
+      {slicerActive && (
+        <div className="absolute bottom-3 left-3 right-3 bg-surface/95 px-4 py-2.5 rounded-lg border border-line flex items-center justify-between gap-4 text-fg-muted font-mono z-panel shadow-e2 backdrop-blur-md">
+          <div className="flex items-center gap-2 shrink-0">
+            <Icon name="layers" size={18} className="text-fg-muted" />
+            <span className="text-xs text-fg-muted font-bold">{slicerLabel({ isCad: true, percent: currentSlice })}</span>
+            <span className="rounded-full border border-line bg-surface-muted px-2 py-0.5 text-xs font-mono text-fg-muted tabular-nums">
+              {transform.unit === 'inch' ? 'in' : 'mm'} · {transform.scaleUniform}%
+            </span>
+          </div>
+          <input
+            type="range"
+            min="1"
+            max="100"
+            value={currentSlice}
+            aria-label="Cắt lớp mô hình theo chiều cao"
+            onChange={(e) => handleSliceChange(Number(e.target.value))}
+            className="w-full min-w-0 flex-1 h-1.5 bg-line-subtle rounded-full appearance-none cursor-pointer accent-primary"
+            title={`Cắt lớp 3D: ${currentSlice}%`}
+          />
+          <div className="hidden sm:flex items-center gap-2 text-xs text-fg-muted shrink-0">
+            <span className="text-fg font-bold tabular-nums">
+              {((modelHeight * currentSlice) / 100).toFixed(1)} mm
+            </span>
+            <span className="text-fg-muted">/</span>
+            <span className="text-fg-muted tabular-nums">{modelHeight.toFixed(1)} mm</span>
+            <span className="hidden sm:inline px-1.5 py-0.5 bg-surface-muted border border-line rounded-sm text-xs text-fg-muted tabular-nums">
+              Lớp in 0,16 mm
+            </span>
+          </div>
         </div>
-        <input
-          type="range"
-          min="1"
-          max="100"
-          value={currentSlice}
-          aria-label="Cắt lớp mô hình theo chiều cao"
-          onChange={(e) => handleSliceChange(Number(e.target.value))}
-          className="w-full min-w-0 flex-1 h-1.5 bg-line-subtle rounded-full appearance-none cursor-pointer accent-primary"
-          title={`Cắt lớp 3D: ${currentSlice}%`}
-        />
-        <div className="hidden sm:flex items-center gap-2 text-xs text-fg-muted shrink-0">
-          <span className="text-fg font-bold tabular-nums">
-            {((modelHeight * currentSlice) / 100).toFixed(1)} mm
-          </span>
-          <span className="text-fg-muted">/</span>
-          <span className="text-fg-muted tabular-nums">{modelHeight.toFixed(1)} mm</span>
-          <span className="hidden sm:inline px-1.5 py-0.5 bg-surface-muted border border-line rounded-sm text-xs text-fg-muted tabular-nums">
-            Lớp in 0,16 mm
-          </span>
-        </div>
-      </div>
+      )}
   </>
 );

@@ -1,0 +1,410 @@
+{
+  "version": 1,
+  "plan": "docs/superpowers/plans/2026-11-16-mock-first-marketplace.md",
+  "mode": "mock",
+  "createdAt": "2026-11-16",
+  "constraints": [
+    "No DB migration/RLS/Storage writes in this machine",
+    "No Supabase request in mock mode",
+    "No new dependency",
+    "No commit/push/deploy",
+    "Do not edit 7 owner WIP files: src/backend/services/orderService.ts, src/backend/services/orderMoney.ts, scripts/lint-rls-migration.mjs, supabase/migrations/20261010_harden_rls.sql, 20261013110000_storage_scheme.sql, 20261114_w21_containment.sql, tests/unit/orderMoney.test.ts"
+  ],
+  "forbiddenPaths": [
+    "supabase/",
+    "src/backend/supabase/",
+    "src/backend/services/orderService.ts",
+    "src/backend/services/orderMoney.ts",
+    "scripts/lint-rls-migration.mjs",
+    ".env"
+  ],
+  "tasks": [
+    {
+      "id": "M0-01",
+      "phase": "M0",
+      "title": "Mock mode + mock auth/role switch",
+      "agent": "task-implementer",
+      "depends": [],
+      "files": [
+        "src/backend/marketplace/mode.ts",
+        "src/frontend/context/AuthContext.tsx",
+        "src/frontend/components/demo/DemoRoleSwitcher.tsx",
+        "src/App.tsx",
+        ".env.example",
+        "tests/unit/marketplaceMode.test.ts"
+      ],
+      "tests": [
+        "npx tsx --test tests/unit/marketplaceMode.test.ts",
+        "npm run lint"
+      ],
+      "acceptance": "Flag true: 4 demo roles, 0 Supabase Auth request (data hooks may still REST until M1-01), live branch unchanged when false."
+    },
+    {
+      "id": "M0-02",
+      "phase": "M0",
+      "title": "Ports/types/fixtures/session store",
+      "agent": "task-implementer",
+      "depends": ["M0-01"],
+      "files": [
+        "src/backend/marketplace/ports.ts",
+        "src/backend/marketplace/index.ts",
+        "src/backend/marketplace/mock/fixtures.ts",
+        "src/backend/marketplace/mock/store.ts",
+        "src/types/marketplaceMock.ts",
+        "tests/unit/mockMarketplaceStore.test.ts"
+      ],
+      "tests": [
+        "npx tsx --test tests/unit/mockMarketplaceStore.test.ts",
+        "npm run lint"
+      ],
+      "acceptance": "Seed/reset deterministic; idempotent order/payment/refund; quote N+1 invalidates N; no Supabase import."
+    },
+    {
+      "id": "M0-03",
+      "phase": "M0",
+      "title": "Demo reset in existing banner",
+      "agent": "task-implementer",
+      "depends": ["M0-01", "M0-02"],
+      "files": [
+        "src/frontend/components/demo/DemoResetButton.tsx",
+        "src/frontend/components/demo/DemoRoleSwitcher.tsx"
+      ],
+      "tests": ["npm run lint"],
+      "acceptance": "Reset button integrated into existing DEMO switcher; reset mock state + reload; no duplicate banner; only when mock flag true."
+    },
+    {
+      "id": "M1-01",
+      "phase": "M1",
+      "title": "Mock catalog + published products",
+      "agent": "vcube-commerce",
+      "depends": ["M0-02"],
+      "files": [
+        "src/frontend/hooks/useCatalogData.ts",
+        "src/backend/marketplace/mock/catalog.ts",
+        "tests/unit/mockCatalog.test.ts"
+      ],
+      "tests": ["npx tsx --test tests/unit/mockCatalog.test.ts", "npm run lint"],
+      "acceptance": "Home/Explore/PDP show 6 published mock products; live branch unchanged."
+    },
+    {
+      "id": "M1-02",
+      "phase": "M1",
+      "title": "Digital PDP/cart/checkout mock",
+      "agent": "vcube-commerce",
+      "depends": ["M1-01"],
+      "files": [
+        "src/frontend/views/CheckoutView.tsx",
+        "src/frontend/views/CartView.tsx",
+        "src/frontend/views/ProductDetailView.tsx",
+        "src/backend/marketplace/mock/orders.ts",
+        "tests/unit/mockOrders.test.ts"
+      ],
+      "tests": ["npx tsx --test tests/unit/mockOrders.test.ts", "npm run lint"],
+      "acceptance": "Digital order mock paid; no address required; total from port; duplicate submit idempotent."
+    },
+    {
+      "id": "M1-03",
+      "phase": "M1",
+      "title": "Mock entitlement/library/download",
+      "agent": "vcube-commerce",
+      "depends": ["M1-02"],
+      "files": [
+        "src/frontend/views/AssetLibraryView.tsx",
+        "src/backend/services/deliveryService.ts",
+        "src/backend/marketplace/mock/entitlements.ts",
+        "tests/unit/mockEntitlements.test.ts"
+      ],
+      "tests": ["npx tsx --test tests/unit/mockEntitlements.test.ts", "npm run lint"],
+      "acceptance": "Buyer A can download demo license; B/unpaid/refunded deny; license/download limit displayed."
+    },
+    {
+      "id": "M1-04",
+      "phase": "M1",
+      "title": "Buyer orders/tracking/guest",
+      "agent": "vcube-commerce",
+      "depends": ["M1-02"],
+      "files": [
+        "src/frontend/views/MyOrdersView.tsx",
+        "src/frontend/views/OrderSuccessView.tsx",
+        "src/frontend/views/OrderTrackingView.tsx",
+        "src/frontend/hooks/useOrdersData.ts"
+      ],
+      "tests": ["npm run lint"],
+      "acceptance": "Buyer sees own mock orders from /orders/tracking RAM; guest login gate; deep-link/invoice residual handled by M1-06."
+    },
+    {
+      "id": "M1-06",
+      "phase": "M1",
+      "title": "Mock deep-link order lookup + invoice",
+      "agent": "vcube-commerce",
+      "depends": ["M1-04"],
+      "files": [
+        "src/frontend/routes/routeWrappers.tsx",
+        "src/frontend/components/InvoiceModal.tsx",
+        "src/backend/marketplace/mock/orders.ts",
+        "tests/unit/mockOrderLookup.test.ts"
+      ],
+      "tests": ["npx tsx --test tests/unit/mockOrderLookup.test.ts", "npm run lint"],
+      "acceptance": "Mock deep-link /order-success/:id and /tracking/:id resolve from mock store; invoice uses mock order; no /rest/v1/orders in mock; live unchanged."
+    },
+    {
+      "id": "M1-05",
+      "phase": "M1",
+      "title": "Mock site settings/pricing/material catalog",
+      "agent": "vcube-commerce",
+      "depends": ["M1-01"],
+      "files": [
+        "src/frontend/hooks/useSiteSettings.ts",
+        "src/frontend/hooks/useCatalogData.ts",
+        "src/frontend/hooks/useSettings.ts",
+        "src/frontend/components/InvoiceModal.tsx",
+        "src/frontend/views/CheckoutView.tsx",
+        "src/main.tsx",
+        "src/backend/marketplace/mock/settings.ts",
+        "tests/unit/mockSettings.test.ts"
+      ],
+      "tests": ["npx tsx --test tests/unit/mockSettings.test.ts", "npm run lint"],
+      "acceptance": "Mock site_content/app_settings/pricing/materials/printers/accessories; no Supabase REST for these in mock; live unchanged."
+    },
+    {
+      "id": "M2-01",
+      "phase": "M2",
+      "title": "Designer listing/publish/version/license",
+      "agent": "vcube-designer",
+      "depends": ["M0-02"],
+      "files": [
+        "src/frontend/views/DesignerDashboardView.tsx",
+        "src/frontend/components/designer/DesignerModelsManagerTab.tsx",
+        "src/frontend/components/designer/DesignerUploadWizardTab.tsx",
+        "src/frontend/components/designer/DesignerModelsTable.tsx",
+        "src/frontend/components/designer/DesignerUploadForm.tsx",
+        "src/backend/marketplace/mock/designer.ts",
+        "tests/unit/mockDesigner.test.ts"
+      ],
+      "tests": ["npx tsx --test tests/unit/mockDesigner.test.ts", "npm run lint"],
+      "acceptance": "Publish mock; owner/version/license; Designer A cannot edit B."
+    },
+    {
+      "id": "M2-02",
+      "phase": "M2",
+      "title": "Designer sales/royalty/payout",
+      "agent": "vcube-money",
+      "depends": ["M2-01"],
+      "files": [
+        "src/frontend/components/designer/DesignerOverviewTab.tsx",
+        "src/frontend/components/designer/DesignerPayoutsTab.tsx",
+        "src/backend/marketplace/mock/ledger.ts",
+        "tests/unit/mockLedgerDesigner.test.ts"
+      ],
+      "tests": ["npx tsx --test tests/unit/mockLedgerDesigner.test.ts", "npm run lint"],
+      "acceptance": "Sales/royalty from mock ledger; pending/available/paid labels; payout event required for paid."
+    },
+    {
+      "id": "M3-01",
+      "phase": "M3",
+      "title": "Print RFQ + mock file intake",
+      "agent": "vcube-commerce",
+      "depends": ["M0-02"],
+      "files": [
+        "src/frontend/views/Tool3DView.tsx",
+        "src/frontend/components/tool3d/QuoteSummaryPanel.tsx",
+        "src/frontend/components/tool3d/QuoteRfqDemoBlock.tsx",
+        "src/backend/marketplace/mock/print.ts",
+        "tests/unit/mockPrintRfq.test.ts"
+      ],
+      "tests": ["npx tsx --test tests/unit/mockPrintRfq.test.ts", "npm run lint"],
+      "acceptance": "Create RFQ metadata; reload keeps metadata; no real upload; no payable order."
+    },
+    {
+      "id": "M3-02",
+      "phase": "M3",
+      "title": "Workshop quote/accept/decline/SLA",
+      "agent": "vcube-workshop",
+      "depends": ["M3-01"],
+      "files": [
+        "src/frontend/views/WorkshopSettingsView.tsx",
+        "src/frontend/components/workshop/settings/QueueTab.tsx",
+        "src/frontend/components/workshop/settings/queueRowModel.ts",
+        "src/frontend/components/shell/LabRoute.tsx",
+        "src/backend/marketplace/mock/print.ts",
+        "tests/unit/mockPrintQuote.test.ts"
+      ],
+      "tests": ["npx tsx --test tests/unit/mockPrintQuote.test.ts", "npm run lint"],
+      "acceptance": "Quote N/N+1; expiry; accept/decline/reassign; Workshop A/B isolated."
+    },
+    {
+      "id": "M3-03",
+      "phase": "M3",
+      "title": "Print job/QC/proof/shipment",
+      "agent": "vcube-workshop",
+      "depends": ["M3-02"],
+      "files": [
+        "src/frontend/components/workshop/PrintJobDetail.tsx",
+        "src/frontend/components/workshop/settings/QueueTab.tsx",
+        "src/backend/marketplace/mock/qc.ts",
+        "tests/unit/mockQc.test.ts"
+      ],
+      "tests": ["npx tsx --test tests/unit/mockQc.test.ts", "npm run lint"],
+      "acceptance": "Stage gate paid+accepted+file verified; QC persist; ship only after QC; reload keeps QC."
+    },
+    {
+      "id": "M4-01",
+      "phase": "M4",
+      "title": "Admin queues/order detail mock",
+      "agent": "vcube-admin-ux",
+      "depends": ["M1-02", "M3-03"],
+      "files": [
+        "src/backend/marketplace/ports.ts",
+        "src/backend/marketplace/index.ts",
+        "src/backend/marketplace/mock/adminOrders.ts",
+        "src/frontend/views/AdminDashboardView.tsx",
+        "src/frontend/components/admin/groups/Group0OverviewPanel.tsx",
+        "src/frontend/components/admin/groups/Group5ProductionPanel.tsx",
+        "src/frontend/components/admin/orders/AdminOrderDetailPanel.tsx",
+        "tests/unit/mockAdminQueues.test.ts"
+      ],
+      "tests": ["npx tsx --test tests/unit/mockAdminQueues.test.ts", "npm run lint"],
+      "acceptance": "Admin list all/queues; confirm/refund/assign mock; QC read-only; toast after commit; no DB/Supabase."
+    },
+    {
+      "id": "M4-02a",
+      "phase": "M4",
+      "title": "Admin catalog mock (products/publish)",
+      "agent": "vcube-admin-ux",
+      "depends": ["M1-01", "M0-02"],
+      "files": [
+        "src/backend/marketplace/ports.ts",
+        "src/backend/marketplace/index.ts",
+        "src/types/marketplaceMock.ts",
+        "src/backend/marketplace/mock/fixtures.ts",
+        "src/backend/marketplace/mock/store.ts",
+        "src/backend/marketplace/mock/adminCatalog.ts",
+        "src/frontend/components/admin/AdminProductsPanel.tsx",
+        "src/frontend/hooks/useCatalogData.ts",
+        "tests/unit/mockAdminCatalog.test.ts"
+      ],
+      "tests": ["npx tsx --test tests/unit/mockAdminCatalog.test.ts", "npm run lint"],
+      "acceptance": "Mock admin list all statuses/publish/delete; published invariant 6 unchanged; no DB/Supabase; reset deterministic."
+    },
+    {
+      "id": "M4-02b",
+      "phase": "M4",
+      "title": "Admin designer/KYC mock",
+      "agent": "vcube-admin-ux",
+      "depends": ["M4-02a"],
+      "files": [
+        "src/backend/marketplace/ports.ts",
+        "src/backend/marketplace/index.ts",
+        "src/types/marketplaceMock.ts",
+        "src/backend/marketplace/mock/adminPeople.ts",
+        "src/frontend/stores/useDesignerAdminStore.ts",
+        "src/frontend/stores/useCustomerAdminStore.ts",
+        "src/frontend/components/admin/groups/Group2DesignersPanel.tsx",
+        "src/frontend/components/admin/groups/Group3CustomersPanel.tsx",
+        "tests/unit/mockAdminPeople.test.ts"
+      ],
+      "tests": ["npx tsx --test tests/unit/mockAdminPeople.test.ts", "npm run lint"],
+      "acceptance": "Mock list/update designer royalty, KYC approve/reject, NDA, promote; A/B; no DB/Supabase; no PII."
+    },
+    {
+      "id": "M4-03",
+      "phase": "M4",
+      "title": "Mock finance/ledger/payout/refund",
+      "agent": "vcube-money",
+      "depends": ["M2-02", "M4-01"],
+      "files": [
+        "src/backend/marketplace/mock/ledger.ts",
+        "src/frontend/components/admin/orders/AdminOrderDetailPanel.tsx",
+        "src/frontend/components/designer/DesignerPayoutsTab.tsx",
+        "tests/unit/mockLedgerFinance.test.ts"
+      ],
+      "tests": ["npx tsx --test tests/unit/mockLedgerFinance.test.ts", "npm run lint"],
+      "acceptance": "Full refund revokes; payout idempotent; ledger sums; partial/mixed disabled."
+    },
+    {
+      "id": "M4-04",
+      "phase": "M4",
+      "title": "Demo admin subroles",
+      "agent": "vcube-admin-ux",
+      "depends": ["M4-01"],
+      "files": [
+        "src/frontend/components/admin/AdminSidebar.tsx",
+        "src/frontend/views/AdminDashboardView.tsx",
+        "src/backend/marketplace/mock/roles.ts",
+        "tests/unit/mockAdminRoles.test.ts"
+      ],
+      "tests": ["npx tsx --test tests/unit/mockAdminRoles.test.ts", "npm run lint"],
+      "acceptance": "Ops/Catalog/Finance/Support mock claims; only allowed CTA; direct URL 403 mock."
+    },
+    {
+      "id": "M5-01",
+      "phase": "M5",
+      "title": "Data-honesty/UX fixes",
+      "agent": "vcube-admin-ux",
+      "depends": ["M1-02", "M1-04", "M4-01"],
+      "files": [
+        "src/frontend/views/CheckoutView.tsx",
+        "src/frontend/components/OrderProgress.tsx",
+        "src/frontend/components/admin/groups/Group0OverviewPanel.tsx",
+        "src/frontend/components/admin/AdminSettingsPanel.tsx",
+        "src/frontend/views/MyOrdersView.tsx",
+        "tests/unit/mockUx.test.ts"
+      ],
+      "tests": ["npx tsx --test tests/unit/mockUx.test.ts", "npm run lint"],
+      "acceptance": "Buyer/lab: digital no address; one MES pipeline; toast after commit; invoice/tracking only with writer; 0 vs —. Admin pipeline/nav in M5-01b."
+    },
+    {
+      "id": "M5-01b",
+      "phase": "M5",
+      "title": "Admin pipeline/nav single source",
+      "agent": "vcube-admin-ux",
+      "depends": ["M5-01", "M4-04"],
+      "files": [
+        "src/frontend/components/admin/groups/Group5ProductionPanel.tsx",
+        "src/frontend/stores/useProductionStore.ts",
+        "src/frontend/views/AdminDashboardView.tsx",
+        "tests/unit/mockPipeline.test.ts"
+      ],
+      "tests": ["npx tsx --test tests/unit/mockPipeline.test.ts", "npm run lint"],
+      "acceptance": "Admin 8-stage labels/navigation use MES_PIPELINE_STAGES; nav label Cài đặt hệ thống matches panel; live unchanged; guard-max-lines pass."
+    },
+    {
+      "id": "M5-01c",
+      "phase": "M5",
+      "title": "Status mapping convergence (mock/lab)",
+      "agent": "vcube-workshop",
+      "depends": ["M5-01b"],
+      "files": [
+        "src/backend/marketplace/mock/adminOrders.ts",
+        "src/backend/services/workshop/constants.ts",
+        "tests/unit/mockStatusMapping.test.ts"
+      ],
+      "tests": ["npx tsx --test tests/unit/mockStatusMapping.test.ts", "npm run lint"],
+      "acceptance": "Mock adminOrders + workshop constants use same stage→status map as STATUS_BY_STAGE_INDEX; nấc 3 processing, nấc 4 printing; no DB."
+    },
+    {
+      "id": "M5-02",
+      "phase": "M5",
+      "title": "Responsive/a11y QA (read-only)",
+      "agent": "vcube-qa",
+      "depends": ["M1-02", "M1-04", "M2-01", "M3-03", "M4-01"],
+      "files": [],
+      "readOnly": true,
+      "tests": ["npm run lint"],
+      "acceptance": "390/768/1440 for 4 roles; 0 overflow/pageerror; keyboard/focus/empty/error evidence."
+    },
+    {
+      "id": "M5-03",
+      "phase": "M5",
+      "title": "Demo script + QA evidence",
+      "agent": "task-implementer",
+      "depends": ["M5-01", "M5-02"],
+      "files": [
+        "docs/demo/MOCK-DEMO-SCRIPT.md",
+        "tests/unit/mockDemo.test.ts"
+      ],
+      "tests": ["npx tsx --test tests/unit/mockDemo.test.ts", "npm run lint"],
+      "acceptance": "4-actor demo script; reset; expected screens; LOCAL/MOCK evidence only."
+    }
+  ]
+}

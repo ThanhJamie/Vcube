@@ -1,6 +1,16 @@
 import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { Session, User as SupabaseUser } from '@supabase/supabase-js';
 import { supabase, isSupabaseConfigured } from '@backend/supabase/client';
+import {
+  DEMO_ROLE_LABELS,
+  getDemoRole,
+  isDemoRole,
+  isMockMarketplace,
+  setDemoRole,
+  toDemoRole,
+  toUserRole,
+  type DemoRole,
+} from '@backend/marketplace/mode';
 import { AppUserProfile, UserRole } from '@/types';
 
 export type AuthUser = SupabaseUser & {
@@ -31,7 +41,7 @@ interface AuthContextType {
     role?: 'customer' | 'designer'
   ) => Promise<SignUpResult>;
   signInWithGoogle: () => Promise<void>;
-  switchDemoRole: (role: UserRole) => Promise<void>;
+  switchDemoRole: (role: UserRole | DemoRole) => Promise<void>;
   updateUserProfile: (updates: Partial<AppUserProfile>) => Promise<void>;
   /** Đổi mật khẩu của phiên hiện tại. Ném lỗi thật để UI hiển thị. */
   changePassword: (newPassword: string) => Promise<void>;
@@ -68,6 +78,43 @@ function createProfileFromSupabaseUser(sbUser: SupabaseUser, defaultRole?: UserR
     createdAt: sbUser.created_at || new Date().toISOString(),
     lastLoginAt: sbUser.last_sign_in_at || new Date().toISOString(),
   };
+}
+
+// ---------------------------------------------------------------------------
+// Mock marketplace (Task M0-01): hồ sơ/phiên DEMO deterministic. Không có token thật,
+// không PII, không KYC; chỉ dùng khi `VITE_MOCK_MARKETPLACE=true`.
+// ---------------------------------------------------------------------------
+const DEMO_CREATED_AT = '2026-01-01T00:00:00.000Z';
+const MOCK_AUTH_DISABLED_MESSAGE =
+  'Chế độ DEMO không dùng đăng nhập Supabase. Hãy chọn vai trò ở thanh DEMO phía trên.';
+
+function buildDemoProfile(role: DemoRole): AppUserProfile {
+  // UID ỔN ĐỊNH cho mọi role: đổi role chỉ đổi góc nhìn UI, không đổi user id.
+  // Nếu id đổi, các hook realtime sẽ unsubscribe/join lại giữa chừng và Supabase
+  // realtime-js ném "tried to join multiple times" (đã gặp ở browser M0-01).
+  const uid = 'demo-user';
+  return {
+    uid,
+    email: `${uid}@demo.vcube.local`,
+    displayName: `[DEMO] ${DEMO_ROLE_LABELS[role]}`,
+    role: toUserRole(role),
+    company: 'VCUBE Marketplace Demo',
+    createdAt: DEMO_CREATED_AT,
+  };
+}
+
+/** `AuthUser` giả cho demo — KHÔNG có token thật, không được dùng để gọi Supabase. */
+function buildDemoAuthUser(role: DemoRole): AuthUser {
+  const uid = 'demo-user';
+  return {
+    id: uid,
+    uid,
+    email: `${uid}@demo.vcube.local`,
+    aud: 'demo',
+    created_at: DEMO_CREATED_AT,
+    app_metadata: { provider: 'demo' },
+    user_metadata: { display_name: `[DEMO] ${DEMO_ROLE_LABELS[role]}` },
+  } as AuthUser;
 }
 
 // Chỉ dùng cho tiện ích demo; quyền thật do DB quyết định.
@@ -118,6 +165,16 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const [loading, setLoading] = useState<boolean>(true);
 
   useEffect(() => {
+    // M0-01: mock mode dựng phiên DEMO deterministic rồi DỪNG — không gọi Supabase Auth
+    // (getSession/onAuthStateChange) và không đọc/ghi localStorage.
+    if (isMockMarketplace()) {
+      const demoRole = getDemoRole();
+      setUser(buildDemoAuthUser(demoRole));
+      setProfile(buildDemoProfile(demoRole));
+      setLoading(false);
+      return;
+    }
+
     // NGUỒN SỰ THẬT DUY NHẤT cho trạng thái đăng nhập = phiên Supabase Auth.
     //
     // AT-04 (docs/design/data-honesty.md): trước đây khối này còn khôi phục
@@ -185,6 +242,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
    * không cấp vai trò. Thông báo không tiết lộ email có tồn tại hay không.
    */
   const signInWithEmail = async (email: string, pass: string) => {
+    if (isMockMarketplace()) throw new Error(MOCK_AUTH_DISABLED_MESSAGE);
     setLoading(true);
     try {
       if (!isSupabaseConfigured) {
@@ -249,6 +307,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     name: string,
     role: 'customer' | 'designer' = 'customer'
   ): Promise<SignUpResult> => {
+    if (isMockMarketplace()) throw new Error(MOCK_AUTH_DISABLED_MESSAGE);
     setLoading(true);
     // Chỉ chấp nhận đúng 'designer'; mọi giá trị khác về 'customer' (fail-closed).
     const requestedRole: 'customer' | 'designer' = role === 'designer' ? 'designer' : 'customer';
@@ -316,6 +375,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
    * ─────────────────────────────────────────────────────────────────────────
    */
   const signInWithGoogle = async () => {
+    if (isMockMarketplace()) throw new Error(MOCK_AUTH_DISABLED_MESSAGE);
     setLoading(true);
     try {
       if (!isSupabaseConfigured) {
@@ -361,7 +421,18 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
    *   - không bịa email/tên/KYC, không ghi localStorage;
    *   - đây chỉ là "góc nhìn" giao diện: quyền dữ liệu vẫn do user_profiles.role + RLS.
    */
-  const switchDemoRole = async (targetRole: UserRole) => {
+  const switchDemoRole = async (role: UserRole | DemoRole) => {
+    // M0-01: trong mock mode CHỈ đổi góc nhìn demo — sessionStorage + state React.
+    // Không gọi Supabase, không ghi localStorage, không cấp quyền DB/live.
+    if (isMockMarketplace()) {
+      const nextDemoRole = toDemoRole(role);
+      setDemoRole(nextDemoRole);
+      setUser(buildDemoAuthUser(nextDemoRole));
+      setProfile(buildDemoProfile(nextDemoRole));
+      return;
+    }
+
+    const targetRole: UserRole = isDemoRole(role) ? toUserRole(role) : role;
     const activeUser = user;
     if (!activeUser || !session) {
       throw new Error('Cần đăng nhập bằng tài khoản thật trước khi đổi góc nhìn vai trò.');
@@ -400,6 +471,11 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
    */
   const updateUserProfile = async (updates: Partial<AppUserProfile>) => {
     if (!profile) return;
+    // M0-01: mock mode chỉ cập nhật state hiển thị — không gọi Supabase Auth.
+    if (isMockMarketplace()) {
+      setProfile((prev) => (prev ? { ...prev, ...updates } : prev));
+      return;
+    }
     const previousProfile = profile;
     const updated = { ...profile, ...updates };
     setProfile(updated);
@@ -444,6 +520,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
    * phải đăng xuất/đăng nhập lại rồi thử.
    */
   const changePassword = async (newPassword: string) => {
+    if (isMockMarketplace()) throw new Error(MOCK_AUTH_DISABLED_MESSAGE);
     if (!isSupabaseConfigured) {
       throw new Error('Hệ thống xác thực chưa được cấu hình nên không đổi được mật khẩu.');
     }
@@ -475,7 +552,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   };
 
   const logout = async () => {
-    if (isSupabaseConfigured) {
+    // M0-01: mock mode không có phiên Supabase để huỷ — chỉ xoá state DEMO.
+    if (!isMockMarketplace() && isSupabaseConfigured) {
       try {
         await supabase.auth.signOut();
       } catch (e) {
@@ -496,6 +574,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   };
 
   const sendPasswordReset = async (resetEmail: string) => {
+    if (isMockMarketplace()) throw new Error(MOCK_AUTH_DISABLED_MESSAGE);
     if (isSupabaseConfigured) {
       try {
         const { error } = await supabase.auth.resetPasswordForEmail(resetEmail.trim(), {
@@ -514,7 +593,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const currentRole: UserRole = profile?.role || 'customer';
   // Nguồn sự thật duy nhất: phiên Supabase Auth. Không còn suy ra từ localStorage
   // (AT-04) và không còn nhận `profile` mồ côi làm bằng chứng đã đăng nhập.
-  const isLoggedIn: boolean = Boolean(user && session);
+  // Mock mode: "phiên" là state trong bộ nhớ (không có token Supabase) — đủ cho demo 4 role.
+  const isLoggedIn: boolean = Boolean(user && (session || isMockMarketplace()));
 
   return (
     <AuthContext.Provider

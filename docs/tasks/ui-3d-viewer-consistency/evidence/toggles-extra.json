@@ -1,0 +1,36 @@
+[
+  {
+    "viewport": "390",
+    "locked": {
+      "measureDisabled": true,
+      "measureReason": "Cần tệp CAD thật để đo kích thước — mô hình này chỉ là minh hoạ.",
+      "bboxDisabled": true,
+      "bboxReason": "Cần tệp CAD thật để hiện khung bao — mô hình này chỉ là minh hoạ.",
+      "slicerDisabled": false,
+      "slicerBgInactive": "rgba(0, 0, 0, 0)"
+    },
+    "active": {
+      "pressed": "true",
+      "bg": "rgb(240, 239, 235)",
+      "border": "oklab(0.216114 0.00343135 0.00508514 / 0.4)"
+    },
+    "errors": []
+  },
+  {
+    "viewport": "1440",
+    "locked": {
+      "measureDisabled": true,
+      "measureReason": "Cần tệp CAD thật để đo kích thước — mô hình này chỉ là minh hoạ.",
+      "bboxDisabled": true,
+      "bboxReason": "Cần tệp CAD thật để hiện khung bao — mô hình này chỉ là minh hoạ.",
+      "slicerDisabled": false,
+      "slicerBgInactive": "rgba(0, 0, 0, 0)"
+    },
+    "active": {
+      "pressed": "true",
+      "bg": "rgb(240, 239, 235)",
+      "border": "oklab(0.216114 0.00343135 0.00508514 / 0.4)"
+    },
+    "errors": []
+  }
+]

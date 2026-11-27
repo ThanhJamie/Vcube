@@ -1,0 +1,569 @@
+[
+  {
+    "name": "QuickView",
+    "viewport": "390x844",
+    "checks": {
+      "below-panel row coverage (informational)": {
+        "ok": true,
+        "detail": "{\"belowPanel\":false,\"panelBottom\":828,\"captureCenter\":696.25,\"slicerCenter\":740.25}"
+      },
+      "capture downloads >5KB": {
+        "ok": true,
+        "detail": "36034B"
+      },
+      "modal stays open after capture": {
+        "ok": true,
+        "detail": "{\"modalOpen\":true}"
+      },
+      "slicer action fires": {
+        "ok": true,
+        "detail": "bar visible"
+      },
+      "modal stays open after slicer": {
+        "ok": true,
+        "detail": "{\"modalOpen\":true}"
+      },
+      "real backdrop click closes modal": {
+        "ok": true,
+        "detail": "{\"modalOpen\":false}"
+      }
+    },
+    "errors": [],
+    "geometry": {
+      "panelRect": {
+        "x": 16,
+        "y": 16,
+        "width": 358,
+        "height": 812,
+        "top": 16,
+        "right": 374,
+        "bottom": 828,
+        "left": 16
+      },
+      "capture": {
+        "x": 27,
+        "y": 674.25,
+        "width": 306,
+        "height": 44,
+        "top": 674.25,
+        "right": 333,
+        "bottom": 718.25,
+        "left": 27
+      },
+      "slicer": {
+        "x": 27,
+        "y": 718.25,
+        "width": 306,
+        "height": 44,
+        "top": 718.25,
+        "right": 333,
+        "bottom": 762.25,
+        "left": 27
+      }
+    }
+  },
+  {
+    "name": "Asset",
+    "viewport": "390x844",
+    "checks": {
+      "below-panel row coverage (informational)": {
+        "ok": true,
+        "detail": "{\"belowPanel\":true,\"panelBottom\":680.53125,\"captureCenter\":763,\"slicerCenter\":807}"
+      },
+      "capture downloads >5KB": {
+        "ok": true,
+        "detail": "33618B"
+      },
+      "modal stays open after capture": {
+        "ok": true,
+        "detail": "{\"modalOpen\":true}"
+      },
+      "slicer action fires": {
+        "ok": true,
+        "detail": "bar visible"
+      },
+      "modal stays open after slicer": {
+        "ok": true,
+        "detail": "{\"modalOpen\":true}"
+      },
+      "real backdrop click closes modal": {
+        "ok": true,
+        "detail": "{\"modalOpen\":false}"
+      }
+    },
+    "errors": [],
+    "geometry": {
+      "panelRect": {
+        "x": 16,
+        "y": 163.453125,
+        "width": 358,
+        "height": 517.078125,
+        "top": 163.453125,
+        "right": 374,
+        "bottom": 680.53125,
+        "left": 16
+      },
+      "capture": {
+        "x": 19,
+        "y": 741,
+        "width": 306,
+        "height": 44,
+        "top": 741,
+        "right": 325,
+        "bottom": 785,
+        "left": 19
+      },
+      "slicer": {
+        "x": 19,
+        "y": 785,
+        "width": 306,
+        "height": 44,
+        "top": 785,
+        "right": 325,
+        "bottom": 829,
+        "left": 19
+      }
+    }
+  },
+  {
+    "name": "DesignerModels",
+    "viewport": "390x844",
+    "checks": {
+      "below-panel row coverage (informational)": {
+        "ok": true,
+        "detail": "{\"belowPanel\":false,\"panelBottom\":805.28125,\"captureCenter\":668.59375,\"slicerCenter\":712.59375}"
+      },
+      "capture downloads >5KB": {
+        "ok": true,
+        "detail": "38871B"
+      },
+      "modal stays open after capture": {
+        "ok": true,
+        "detail": "{\"modalOpen\":true}"
+      },
+      "slicer action fires": {
+        "ok": true,
+        "detail": "bar visible"
+      },
+      "modal stays open after slicer": {
+        "ok": true,
+        "detail": "{\"modalOpen\":true}"
+      },
+      "real backdrop click closes modal": {
+        "ok": true,
+        "detail": "{\"modalOpen\":false}"
+      }
+    },
+    "errors": [],
+    "geometry": {
+      "panelRect": {
+        "x": 16,
+        "y": 38.71875,
+        "width": 358,
+        "height": 766.5625,
+        "top": 38.71875,
+        "right": 374,
+        "bottom": 805.28125,
+        "left": 16
+      },
+      "capture": {
+        "x": 19,
+        "y": 646.59375,
+        "width": 306,
+        "height": 44,
+        "top": 646.59375,
+        "right": 325,
+        "bottom": 690.59375,
+        "left": 19
+      },
+      "slicer": {
+        "x": 19,
+        "y": 690.59375,
+        "width": 306,
+        "height": 44,
+        "top": 690.59375,
+        "right": 325,
+        "bottom": 734.59375,
+        "left": 19
+      }
+    }
+  },
+  {
+    "name": "QuickView",
+    "viewport": "768x1024",
+    "checks": {
+      "below-panel row coverage (informational)": {
+        "ok": true,
+        "detail": "{\"belowPanel\":false,\"panelBottom\":989.6875,\"captureCenter\":593.796875,\"slicerCenter\":624.640625}"
+      },
+      "capture downloads >5KB": {
+        "ok": true,
+        "detail": "41945B"
+      },
+      "modal stays open after capture": {
+        "ok": true,
+        "detail": "{\"modalOpen\":true}"
+      },
+      "slicer action fires": {
+        "ok": true,
+        "detail": "bar visible"
+      },
+      "modal stays open after slicer": {
+        "ok": true,
+        "detail": "{\"modalOpen\":true}"
+      },
+      "real backdrop click closes modal": {
+        "ok": true,
+        "detail": "{\"modalOpen\":false}"
+      }
+    },
+    "errors": [],
+    "geometry": {
+      "panelRect": {
+        "x": 16,
+        "y": 34.3125,
+        "width": 736,
+        "height": 955.375,
+        "top": 34.3125,
+        "right": 752,
+        "bottom": 989.6875,
+        "left": 16
+      },
+      "capture": {
+        "x": 401,
+        "y": 578.375,
+        "width": 306,
+        "height": 30.84375,
+        "top": 578.375,
+        "right": 707,
+        "bottom": 609.21875,
+        "left": 401
+      },
+      "slicer": {
+        "x": 401,
+        "y": 609.21875,
+        "width": 306,
+        "height": 30.84375,
+        "top": 609.21875,
+        "right": 707,
+        "bottom": 640.0625,
+        "left": 401
+      }
+    }
+  },
+  {
+    "name": "Asset",
+    "viewport": "768x1024",
+    "checks": {
+      "below-panel row coverage (informational)": {
+        "ok": true,
+        "detail": "{\"belowPanel\":true,\"panelBottom\":773.109375,\"captureCenter\":823.59375,\"slicerCenter\":854.4375}"
+      },
+      "capture downloads >5KB": {
+        "ok": true,
+        "detail": "53028B"
+      },
+      "modal stays open after capture": {
+        "ok": true,
+        "detail": "{\"modalOpen\":true}"
+      },
+      "slicer action fires": {
+        "ok": true,
+        "detail": "bar visible"
+      },
+      "modal stays open after slicer": {
+        "ok": true,
+        "detail": "{\"modalOpen\":true}"
+      },
+      "real backdrop click closes modal": {
+        "ok": true,
+        "detail": "{\"modalOpen\":false}"
+      }
+    },
+    "errors": [],
+    "geometry": {
+      "panelRect": {
+        "x": 48,
+        "y": 250.875,
+        "width": 672,
+        "height": 522.234375,
+        "top": 250.875,
+        "right": 720,
+        "bottom": 773.109375,
+        "left": 48
+      },
+      "capture": {
+        "x": 361,
+        "y": 808.171875,
+        "width": 306,
+        "height": 30.84375,
+        "top": 808.171875,
+        "right": 667,
+        "bottom": 839.015625,
+        "left": 361
+      },
+      "slicer": {
+        "x": 361,
+        "y": 839.015625,
+        "width": 306,
+        "height": 30.84375,
+        "top": 839.015625,
+        "right": 667,
+        "bottom": 869.859375,
+        "left": 361
+      }
+    }
+  },
+  {
+    "name": "DesignerModels",
+    "viewport": "768x1024",
+    "checks": {
+      "below-panel row coverage (informational)": {
+        "ok": true,
+        "detail": "{\"belowPanel\":true,\"panelBottom\":810.953125,\"captureCenter\":785.75,\"slicerCenter\":816.59375}"
+      },
+      "capture downloads >5KB": {
+        "ok": true,
+        "detail": "47980B"
+      },
+      "modal stays open after capture": {
+        "ok": true,
+        "detail": "{\"modalOpen\":true}"
+      },
+      "slicer action fires": {
+        "ok": true,
+        "detail": "bar visible"
+      },
+      "modal stays open after slicer": {
+        "ok": true,
+        "detail": "{\"modalOpen\":true}"
+      },
+      "real backdrop click closes modal": {
+        "ok": true,
+        "detail": "{\"modalOpen\":false}"
+      }
+    },
+    "errors": [],
+    "geometry": {
+      "panelRect": {
+        "x": 48,
+        "y": 213.03125,
+        "width": 672,
+        "height": 597.921875,
+        "top": 213.03125,
+        "right": 720,
+        "bottom": 810.953125,
+        "left": 48
+      },
+      "capture": {
+        "x": 361,
+        "y": 770.328125,
+        "width": 306,
+        "height": 30.84375,
+        "top": 770.328125,
+        "right": 667,
+        "bottom": 801.171875,
+        "left": 361
+      },
+      "slicer": {
+        "x": 361,
+        "y": 801.171875,
+        "width": 306,
+        "height": 30.84375,
+        "top": 801.171875,
+        "right": 667,
+        "bottom": 832.015625,
+        "left": 361
+      }
+    }
+  },
+  {
+    "name": "QuickView",
+    "viewport": "1440x1000",
+    "checks": {
+      "below-panel row coverage (informational)": {
+        "ok": true,
+        "detail": "{\"belowPanel\":true,\"panelBottom\":777.5,\"captureCenter\":781.984375,\"slicerCenter\":812.828125}"
+      },
+      "capture downloads >5KB": {
+        "ok": true,
+        "detail": "40712B"
+      },
+      "modal stays open after capture": {
+        "ok": true,
+        "detail": "{\"modalOpen\":true}"
+      },
+      "slicer action fires": {
+        "ok": true,
+        "detail": "bar visible"
+      },
+      "modal stays open after slicer": {
+        "ok": true,
+        "detail": "{\"modalOpen\":true}"
+      },
+      "real backdrop click closes modal": {
+        "ok": true,
+        "detail": "{\"modalOpen\":false}"
+      }
+    },
+    "errors": [],
+    "geometry": {
+      "panelRect": {
+        "x": 272,
+        "y": 222.5,
+        "width": 896,
+        "height": 555,
+        "top": 222.5,
+        "right": 1168,
+        "bottom": 777.5,
+        "left": 272
+      },
+      "capture": {
+        "x": 443.5,
+        "y": 766.5625,
+        "width": 306,
+        "height": 30.84375,
+        "top": 766.5625,
+        "right": 749.5,
+        "bottom": 797.40625,
+        "left": 443.5
+      },
+      "slicer": {
+        "x": 443.5,
+        "y": 797.40625,
+        "width": 306,
+        "height": 30.84375,
+        "top": 797.40625,
+        "right": 749.5,
+        "bottom": 828.25,
+        "left": 443.5
+      }
+    }
+  },
+  {
+    "name": "Asset",
+    "viewport": "1440x1000",
+    "checks": {
+      "below-panel row coverage (informational)": {
+        "ok": true,
+        "detail": "{\"belowPanel\":true,\"panelBottom\":771.109375,\"captureCenter\":801.59375,\"slicerCenter\":832.4375}"
+      },
+      "capture downloads >5KB": {
+        "ok": true,
+        "detail": "57687B"
+      },
+      "modal stays open after capture": {
+        "ok": true,
+        "detail": "{\"modalOpen\":true}"
+      },
+      "slicer action fires": {
+        "ok": true,
+        "detail": "bar visible"
+      },
+      "modal stays open after slicer": {
+        "ok": true,
+        "detail": "{\"modalOpen\":true}"
+      },
+      "real backdrop click closes modal": {
+        "ok": true,
+        "detail": "{\"modalOpen\":false}"
+      }
+    },
+    "errors": [],
+    "geometry": {
+      "panelRect": {
+        "x": 384,
+        "y": 228.875,
+        "width": 672,
+        "height": 542.234375,
+        "top": 228.875,
+        "right": 1056,
+        "bottom": 771.109375,
+        "left": 384
+      },
+      "capture": {
+        "x": 697,
+        "y": 786.171875,
+        "width": 306,
+        "height": 30.84375,
+        "top": 786.171875,
+        "right": 1003,
+        "bottom": 817.015625,
+        "left": 697
+      },
+      "slicer": {
+        "x": 697,
+        "y": 817.015625,
+        "width": 306,
+        "height": 30.84375,
+        "top": 817.015625,
+        "right": 1003,
+        "bottom": 847.859375,
+        "left": 697
+      }
+    }
+  },
+  {
+    "name": "DesignerModels",
+    "viewport": "1440x1000",
+    "checks": {
+      "below-panel row coverage (informational)": {
+        "ok": true,
+        "detail": "{\"belowPanel\":true,\"panelBottom\":798.953125,\"captureCenter\":773.75,\"slicerCenter\":804.59375}"
+      },
+      "capture downloads >5KB": {
+        "ok": true,
+        "detail": "47976B"
+      },
+      "modal stays open after capture": {
+        "ok": true,
+        "detail": "{\"modalOpen\":true}"
+      },
+      "slicer action fires": {
+        "ok": true,
+        "detail": "bar visible"
+      },
+      "modal stays open after slicer": {
+        "ok": true,
+        "detail": "{\"modalOpen\":true}"
+      },
+      "real backdrop click closes modal": {
+        "ok": true,
+        "detail": "{\"modalOpen\":false}"
+      }
+    },
+    "errors": [],
+    "geometry": {
+      "panelRect": {
+        "x": 384,
+        "y": 201.03125,
+        "width": 672,
+        "height": 597.921875,
+        "top": 201.03125,
+        "right": 1056,
+        "bottom": 798.953125,
+        "left": 384
+      },
+      "capture": {
+        "x": 697,
+        "y": 758.328125,
+        "width": 306,
+        "height": 30.84375,
+        "top": 758.328125,
+        "right": 1003,
+        "bottom": 789.171875,
+        "left": 697
+      },
+      "slicer": {
+        "x": 697,
+        "y": 789.171875,
+        "width": 306,
+        "height": 30.84375,
+        "top": 789.171875,
+        "right": 1003,
+        "bottom": 820.015625,
+        "left": 697
+      }
+    }
+  }
+]

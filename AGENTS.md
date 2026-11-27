@@ -154,6 +154,20 @@ Máy tự quyết định hướng tối ưu theo hợp đồng PO, có reviewer
 - Duyệt task cần người: `node scripts/machine-next.mjs --approve <id>`; ghi nhận: `--complete` / `--block`.
 - Chi tiết & quy tắc an toàn: `docs/po/CODE-MACHINE.md`, `docs/po/ACCEPTANCE.md`.
 
+## Task Machine (mock-first implementation)
+
+Máy thi hành plan mock-first 24 task, không phụ thuộc DB hiện tại; DB/data thật ở phase D riêng:
+
+- Plan: `docs/superpowers/plans/2026-11-16-mock-first-marketplace.md`; manifest:
+  `docs/superpowers/plans/2026-11-16-mock-first-marketplace.tasks.json`.
+- Chọn task: `npm run task:next` hoặc `node scripts/task-machine-next.mjs --pretty`;
+  trạng thái: `npm run task:status`; gate/evidence: `npm run task:verify -- --task <id>`.
+- Chạy trong OpenCode: `/task-machine <N> [phase]` (agent `task-machine` + `task-implementer` /
+  `task-reviewer` / `task-verifier`; domain agent theo manifest).
+- Chỉ complete khi evidence `verdict=pass` + browser pass; không sửa `supabase/**`,
+  `orderService.ts`, `orderMoney.ts` hay 7 file WIP. Chi tiết: `docs/po/TASK-MACHINE.md`,
+  `.opencode/skills/task-machine/SKILL.md`.
+
 ## Tài liệu — nguồn chuẩn
 
 Điểm vào: `docs/README.md` → `docs/architecture/`, `docs/pages/`, `docs/database/`, `docs/security/`, `docs/tasks/`, `docs/SETUP_RUNBOOK.md`.

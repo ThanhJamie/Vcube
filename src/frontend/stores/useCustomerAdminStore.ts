@@ -1,5 +1,8 @@
 import { create } from 'zustand';
 import { supabase } from '../../backend/supabase/client';
+import { getMarketplace } from '../../backend/marketplace';
+import { isMockMarketplace } from '../../backend/marketplace/mode';
+import type { MockCustomerProfile } from '../../types/marketplaceMock';
 
 /* ============================================================================
  * KHÁCH HÀNG — ĐỌC/GHI BẢNG THẬT `customer_profiles`
@@ -63,6 +66,39 @@ export interface CustomerAdminStats {
   signedNDACount: number;
 }
 
+/**
+ * M4-02b: cột UI biết được từ hồ sơ mock (khớp tên cột live để nhánh ghi dùng chung logic).
+ */
+const MOCK_CUSTOMER_COLUMNS = [
+  'id',
+  'user_id',
+  'display_name',
+  'company',
+  'tax_id',
+  'billing_email',
+  'phone',
+  'nda_signed',
+  'nda_signed_at',
+  'created_at'
+];
+
+/** Hồ sơ khách mock → `CustomerRow`; cột không có (địa chỉ/thanh toán) để `null`. */
+const mockCustomerToRow = (c: MockCustomerProfile): CustomerRow => ({
+  id: c.profileId,
+  userId: c.uid,
+  profileName: c.displayName || null,
+  companyName: c.company || null,
+  taxId: c.taxId || null,
+  billingEmail: c.email || null,
+  phone: c.phone || null,
+  businessAddress: null,
+  preferredPaymentMethod: null,
+  shippingAddress: null,
+  ndaSigned: c.ndaSigned === true,
+  ndaSignedAt: c.ndaSignedAt ?? null,
+  createdAt: c.createdAt ?? null
+});
+
 export interface CustomerAdminState {
   customers: CustomerRow[];
   /** Tên cột THẬT của `customer_profiles` (lấy từ dòng đầu tiên đọc được). */
@@ -89,6 +125,10 @@ const strOrNull = (v: unknown): string | null => {
   const s = String(v).trim();
   return s === '' ? null : s;
 };
+
+/** Thông điệp lỗi an toàn cho nhánh mock — không dùng `any`, giữ câu gốc khi có. */
+const errorText = (error: unknown, fallback: string): string =>
+  error instanceof Error && error.message ? error.message : fallback;
 
 /** Dòng `customer_profiles` (cột nào có thì đọc cột đó) → `CustomerRow`. Không bịa mặc định. */
 export const rowToCustomerRow = (d: Record<string, any>): CustomerRow => ({
@@ -135,6 +175,25 @@ export const useCustomerAdminStore = create<CustomerAdminState>((set, get) => ({
 
   loadCustomers: async () => {
     set({ isLoading: true, error: null });
+    if (isMockMarketplace()) {
+      try {
+        const rows = await getMarketplace().admin.people.listCustomers();
+        set({
+          customers: rows.map(mockCustomerToRow),
+          customerColumns: [...MOCK_CUSTOMER_COLUMNS],
+          isLoading: false,
+          error: null
+        });
+      } catch (e: unknown) {
+        set({
+          customers: [],
+          customerColumns: [],
+          isLoading: false,
+          error: errorText(e, 'Lỗi không xác định khi đọc khách hàng demo.')
+        });
+      }
+      return;
+    }
     try {
       const { data, error } = await supabase
         .from('customer_profiles')
@@ -162,6 +221,15 @@ export const useCustomerAdminStore = create<CustomerAdminState>((set, get) => ({
   },
 
   setNdaSigned: async (customerId, signed) => {
+    if (isMockMarketplace()) {
+      try {
+        await getMarketplace().admin.people.setNda(customerId, signed);
+        await get().loadCustomers();
+        return { success: true };
+      } catch (e: unknown) {
+        return { success: false, error: errorText(e, 'Lỗi khi ghi trạng thái NDA demo.') };
+      }
+    }
     const columns = get().customerColumns;
     if (columns.length > 0 && !columns.includes('nda_signed')) {
       return {

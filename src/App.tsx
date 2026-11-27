@@ -11,6 +11,7 @@ import { useUIStore } from '@frontend/stores/useUIStore';
 import type { CartItem, Order } from './types';
 import { CHROMELESS_SCREENS } from '@frontend/components/shell/screens';
 import { AppOverlays } from '@frontend/components/shell/AppOverlays';
+import { DemoRoleSwitcher } from '@frontend/components/demo/DemoRoleSwitcher';
 import { AppRoutes } from '@frontend/routes/AppRoutes';
 import { useCatalogData } from '@frontend/hooks/useCatalogData';
 import { useSiteSettings } from '@frontend/hooks/useSiteSettings';
@@ -235,6 +236,8 @@ function MainApp() {
 
   return (
     <div className="min-h-dvh flex flex-col bg-canvas text-fg">
+      {/* M0-01: thanh đổi vai trò DEMO — tự trả `null` khi flag mock tắt. */}
+      <DemoRoleSwitcher />
       {/*
         P1 §3: /admin* có khung riêng (breadcrumb + avatar + nút "Xem Cửa Hàng"
         trong AdminDashboardView) nên KHÔNG render thanh storefront — trước đây 2 tầng khung

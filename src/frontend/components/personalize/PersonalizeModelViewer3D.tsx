@@ -2,6 +2,13 @@ import React, { useEffect, useRef, useState, useCallback } from 'react';
 import * as THREE from 'three';
 import { disposeHierarchy } from '../../three/dispose';
 import { UnifiedCadToolbar } from '../tool3d/UnifiedCadToolbar';
+import { useModelViewerFullscreen } from '../tool3d/useModelViewerFullscreen';
+import {
+  PROXY_CAPABILITIES,
+  PROXY_DISABLED_REASONS,
+  SLICE_PLANE_OFF, personalizeDock, slicePlaneConstant
+} from '../tool3d/viewerToolbarModel';
+import { slicerLabel, viewerHudText } from '../tool3d/modelViewerHelpers';
 import { Icon } from '@frontend/ui';
 
 export interface PersonalizeModelViewer3DProps {
@@ -18,6 +25,7 @@ export interface PersonalizeModelViewer3DProps {
   className?: string;
   dimensions?: { x: number; y: number; z: number };
   onLidExplodeChange?: (distance: number) => void;
+  displayName?: string;
 }
 
 export const PersonalizeModelViewer3D: React.FC<PersonalizeModelViewer3DProps> = ({
@@ -33,17 +41,20 @@ export const PersonalizeModelViewer3D: React.FC<PersonalizeModelViewer3DProps> =
   lidExplodeDistance = 0,
   className = 'w-full h-full min-h-[420px]',
   dimensions = { x: 120.0, y: 85.5, z: 45.2 },
-  onLidExplodeChange
+  onLidExplodeChange,
+  displayName
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const rootWrapperRef = useRef<HTMLDivElement>(null);
 
   // 3D Engine Viewport Controls State
   const [cameraMode, setCameraMode] = useState<'perspective' | 'orthographic'>('perspective');
-  const [renderMode, setRenderMode] = useState<'solid' | 'wireframe' | 'xray'>('solid');
+  const [wireframe, setWireframe] = useState<boolean>(false);
   const [isRotating, setIsRotating] = useState<boolean>(false);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
   const [activePreset, setActivePreset] = useState<'iso' | 'top' | 'front' | 'side'>('iso');
+  const [slicerActive, setSlicerActive] = useState<boolean>(false);
+  const [slicePercent, setSlicePercent] = useState<number>(100);
 
   // Local Lid lift slider state (0 to 40 mm)
   const [localLidLift, setLocalLidLift] = useState<number>(lidExplodeDistance);
@@ -63,23 +74,29 @@ export const PersonalizeModelViewer3D: React.FC<PersonalizeModelViewer3DProps> =
   const activeCameraRef = useRef<THREE.Camera | null>(null);
   const textTextureRef = useRef<THREE.CanvasTexture | null>(null);
 
+  // Mặt phẳng cắt lớp: normal hướng xuống, giữ phần y < constant. Tắt ⇒ constant xa (không cắt).
+  const clipPlaneRef = useRef<THREE.Plane>(new THREE.Plane(new THREE.Vector3(0, -1, 0), SLICE_PLANE_OFF));
+
   // Materials References
   const baseMaterialRef = useRef<THREE.MeshStandardMaterial>(new THREE.MeshStandardMaterial({
     color: colorHex,
     roughness: 0.3,
-    metalness: 0.15
+    metalness: 0.15,
+    clippingPlanes: [clipPlaneRef.current], clipShadows: true
   }));
 
   const lidTopMaterialRef = useRef<THREE.MeshStandardMaterial>(new THREE.MeshStandardMaterial({
     color: colorHex,
     roughness: 0.3,
-    metalness: 0.15
+    metalness: 0.15,
+    clippingPlanes: [clipPlaneRef.current], clipShadows: true
   }));
 
   const accentMaterialRef = useRef<THREE.MeshStandardMaterial>(new THREE.MeshStandardMaterial({
     color: 0x1e293b,
     roughness: 0.6,
-    metalness: 0.2
+    metalness: 0.2,
+    clippingPlanes: [clipPlaneRef.current], clipShadows: true
   }));
 
   // On-demand rendering control refs
@@ -111,71 +128,12 @@ export const PersonalizeModelViewer3D: React.FC<PersonalizeModelViewer3DProps> =
     });
   }, []);
 
-  // Fullscreen Management with HTML5 Fullscreen API + Fallback + Body Lock
-  const handleToggleFullscreen = useCallback(async () => {
-    try {
-      const isCurrentlyFs = !!document.fullscreenElement || isFullscreen;
-      if (!isCurrentlyFs) {
-        if (rootWrapperRef.current?.requestFullscreen) {
-          await rootWrapperRef.current.requestFullscreen();
-        } else if ((rootWrapperRef.current as any)?.webkitRequestFullscreen) {
-          await (rootWrapperRef.current as any).webkitRequestFullscreen();
-        } else {
-          setIsFullscreen(true);
-        }
-      } else {
-        if (document.fullscreenElement) {
-          if (document.exitFullscreen) {
-            await document.exitFullscreen();
-          } else if ((document as any).webkitExitFullscreen) {
-            await (document as any).webkitExitFullscreen();
-          }
-        }
-        setIsFullscreen(false);
-      }
-    } catch (err) {
-      console.warn('Native requestFullscreen failed, fallback to CSS fullscreen:', err);
-      setIsFullscreen(prev => !prev);
-    }
-  }, [isFullscreen]);
-
-  // Synchronize fullscreen state with browser events and ESC key
-  useEffect(() => {
-    const handleFsChange = () => {
-      const isFs = !!document.fullscreenElement;
-      setIsFullscreen(isFs);
-    };
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && (isFullscreen || !!document.fullscreenElement)) {
-        if (document.fullscreenElement) {
-          document.exitFullscreen().catch(() => {});
-        }
-        setIsFullscreen(false);
-      }
-    };
-
-    document.addEventListener('fullscreenchange', handleFsChange);
-    document.addEventListener('webkitfullscreenchange', handleFsChange);
-    window.addEventListener('keydown', handleKeyDown);
-
-    return () => {
-      document.removeEventListener('fullscreenchange', handleFsChange);
-      document.removeEventListener('webkitfullscreenchange', handleFsChange);
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [isFullscreen]);
-
-  // Lock body scroll when in fullscreen
-  useEffect(() => {
-    if (isFullscreen) {
-      const prevOverflow = document.body.style.overflow;
-      document.body.style.overflow = 'hidden';
-      return () => {
-        document.body.style.overflow = prevOverflow;
-      };
-    }
-  }, [isFullscreen]);
+  // Fullscreen Management — hook chung của khung xem 3D (Fullscreen API + fallback + ESC + body lock)
+  const handleToggleFullscreen = useModelViewerFullscreen({
+    isFullscreen,
+    setIsFullscreen,
+    rootWrapperRef
+  });
 
   // Force resize on fullscreen transition
   useEffect(() => {
@@ -488,6 +446,7 @@ export const PersonalizeModelViewer3D: React.FC<PersonalizeModelViewer3DProps> =
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;
+    renderer.localClippingEnabled = true;
     rendererRef.current = renderer;
 
     renderer.domElement.style.display = 'block';
@@ -641,8 +600,7 @@ export const PersonalizeModelViewer3D: React.FC<PersonalizeModelViewer3DProps> =
 
   // Live Materials & CanvasTexture updates
   useEffect(() => {
-    const isWireframe = renderMode === 'wireframe';
-    const isXray = renderMode === 'xray';
+    const isWireframe = wireframe;
 
     let roughness = 0.3;
     let metalness = 0.15;
@@ -662,8 +620,6 @@ export const PersonalizeModelViewer3D: React.FC<PersonalizeModelViewer3DProps> =
     baseMaterialRef.current.roughness = roughness;
     baseMaterialRef.current.metalness = metalness;
     baseMaterialRef.current.wireframe = isWireframe;
-    baseMaterialRef.current.transparent = isXray;
-    baseMaterialRef.current.opacity = isXray ? 0.45 : 1.0;
     baseMaterialRef.current.needsUpdate = true;
 
     // Generate and attach updated CanvasTexture
@@ -679,17 +635,13 @@ export const PersonalizeModelViewer3D: React.FC<PersonalizeModelViewer3DProps> =
     lidTopMaterialRef.current.roughness = roughness;
     lidTopMaterialRef.current.metalness = metalness;
     lidTopMaterialRef.current.wireframe = isWireframe;
-    lidTopMaterialRef.current.transparent = isXray;
-    lidTopMaterialRef.current.opacity = isXray ? 0.45 : 1.0;
     lidTopMaterialRef.current.needsUpdate = true;
 
     accentMaterialRef.current.wireframe = isWireframe;
-    accentMaterialRef.current.transparent = isXray;
-    accentMaterialRef.current.opacity = isXray ? 0.45 : 1.0;
     accentMaterialRef.current.needsUpdate = true;
 
     requestRender();
-  }, [colorHex, generateTextCanvasTexture, materialName, renderMode, requestRender]);
+  }, [colorHex, generateTextCanvasTexture, materialName, wireframe, requestRender]);
 
   // Explode Lid distance update
   useEffect(() => {
@@ -698,6 +650,48 @@ export const PersonalizeModelViewer3D: React.FC<PersonalizeModelViewer3DProps> =
       requestRender();
     }
   }, [localLidLift, requestRender]);
+
+  // Cắt lớp: mặt phẳng theo % chiều cao bbox; tắt ⇒ constant xa (không cắt dù group xoay)
+  useEffect(() => {
+    const group = meshGroupRef.current;
+    const plane = clipPlaneRef.current;
+    if (!group || !plane) return;
+    const box = new THREE.Box3().setFromObject(group);
+    if (box.isEmpty()) return;
+    plane.constant = slicePlaneConstant({
+      active: slicerActive, percent: slicePercent, minY: box.min.y, maxY: box.max.y
+    });
+    requestRender();
+  }, [
+    slicerActive,
+    slicePercent,
+    localLidLift,
+    modelType,
+    dimensions.x,
+    dimensions.y,
+    dimensions.z,
+    requestRender
+  ]);
+
+  const hudName =
+    displayName?.trim() || (modelType === 'arduino-case' ? 'HỘP ARDUINO' : modelType || 'MÔ HÌNH 3D');
+  const hud = viewerHudText({ variant: 'review', displayName: hudName });
+  const dock = personalizeDock({ slicerActive });
+
+  // Capture PNG: render đúng frame hiện tại rồi xuất ảnh
+  const handleCapture = useCallback(() => {
+    const renderer = rendererRef.current;
+    const scene = sceneRef.current;
+    const cam = cameraMode === 'orthographic' ? orthoCameraRef.current : perspectiveCameraRef.current;
+    if (!renderer || !scene || !cam) return;
+    renderer.render(scene, cam);
+    const dataUrl = renderer.domElement.toDataURL('image/png');
+    const name = hudName.replace(/[^\p{L}\p{N}._-]+/gu, '_') || 'mo-hinh-3d';
+    const link = document.createElement('a');
+    link.download = `VCUBE_3D_${name}.png`;
+    link.href = dataUrl;
+    link.click();
+  }, [cameraMode, hudName]);
 
   return (
     <div
@@ -718,57 +712,87 @@ export const PersonalizeModelViewer3D: React.FC<PersonalizeModelViewer3DProps> =
         className="w-full flex-1 bg-surface-inverse cursor-grab active:cursor-grabbing"
       />
 
-      {/* TOP-LEFT MINIMAL PRODUCT BADGE — HUD chip §3.8 */}
-      <div className="absolute top-3 left-3 z-panel pointer-events-auto hidden items-center gap-2 rounded-full border border-line bg-surface/90 px-3 py-1 text-xs font-mono text-fg-muted backdrop-blur-sm shadow-soft sm:inline-flex">
-        <span className="w-2 h-2 rounded-full bg-primary animate-pulse motion-reduce:animate-none" aria-hidden="true"></span>
-        <span className="font-mono text-xs font-bold text-fg uppercase">
-          {/* UI-035: fallback VI — không hiện mã model tiếng Anh thô khi thiếu modelType. */}
-          {modelType === 'arduino-case' ? 'HỘP ARDUINO' : modelType || 'MÔ HÌNH 3D'}
-        </span>
+      {/* HÀNG TRÊN: HUD trái + toolbar phải — cùng một hàng, HUD tự cắt chữ thay vì chui dưới toolbar */}
+      <div className="pointer-events-none absolute top-3 left-3 right-3 z-panel flex items-start justify-between gap-2">
+        {hud && (
+          <div className="hidden min-w-0 items-center gap-2 overflow-hidden rounded-full border border-line bg-surface/90 px-3 py-1 text-xs font-mono text-fg-muted backdrop-blur-sm shadow-soft sm:inline-flex">
+            <span className="w-2 h-2 shrink-0 rounded-full bg-primary animate-pulse motion-reduce:animate-none" aria-hidden="true"></span>
+            <span className="min-w-0 shrink-0 truncate font-mono text-xs font-semibold uppercase tracking-wider text-fg-muted">
+              {hud.badge}
+            </span>
+            <span className="min-w-0 truncate font-mono text-xs font-bold text-fg uppercase">
+              {hud.name}
+            </span>
+          </div>
+        )}
+
+        <div className="pointer-events-auto ml-auto shrink-0">
+          <UnifiedCadToolbar
+            isRotating={isRotating}
+            onToggleRotate={() => setIsRotating(!isRotating)}
+            wireframe={wireframe}
+            onToggleWireframe={() => setWireframe(!wireframe)}
+            onResetView={handleResetCamera}
+            isFullscreen={isFullscreen}
+            onToggleFullscreen={handleToggleFullscreen}
+            showAnglePresets={true}
+            activeAngle={activePreset}
+            onSelectAngle={(ang) => setViewPreset(ang)}
+            cameraMode={cameraMode}
+            onToggleCameraMode={() => setCameraMode(cameraMode === 'perspective' ? 'orthographic' : 'perspective')}
+            capabilities={PROXY_CAPABILITIES}
+            disabledReasons={PROXY_DISABLED_REASONS}
+            cadTools={{
+              capture: { onRun: handleCapture },
+              slicer: { active: slicerActive, onToggle: () => setSlicerActive((v) => !v) }
+            }}
+          />
+        </div>
       </div>
 
-      {/* TOP-RIGHT UNIFIED CAD TOOLBAR */}
-      <div className="absolute top-3 right-3 z-panel pointer-events-auto">
-        <UnifiedCadToolbar
-          isRotating={isRotating}
-          onToggleRotate={() => setIsRotating(!isRotating)}
-          wireframe={renderMode === 'wireframe'}
-          onToggleWireframe={() => setRenderMode(renderMode === 'wireframe' ? 'solid' : 'wireframe')}
-          onResetView={handleResetCamera}
-          isFullscreen={isFullscreen}
-          onToggleFullscreen={handleToggleFullscreen}
-          showAnglePresets={true}
-          activeAngle={activePreset}
-          onSelectAngle={(ang) => setViewPreset(ang)}
-          cameraMode={cameraMode}
-          onToggleCameraMode={() => setCameraMode(cameraMode === 'perspective' ? 'orthographic' : 'perspective')}
-        />
-      </div>
-
-      {/* BOTTOM CENTER: COMPACT EXPLODE LID CONTROLLER — dock §3.8 */}
-      <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-panel pointer-events-auto flex items-center gap-3 rounded-lg border border-line bg-surface/95 shadow-e2 backdrop-blur-md px-4 py-2 text-xs text-fg-muted">
-        <Icon name="vertical_align_top" size={18} className="text-primary" aria-hidden="true" />
-        <span className="font-mono text-xs uppercase text-fg-muted font-bold hidden sm:inline">
-          TÁCH NẮP HỘP:
-        </span>
-        <input
-          type="range"
-          min={0}
-          max={40}
-          value={localLidLift}
-          onChange={(e) => {
-            const val = Number(e.target.value);
-            setLocalLidLift(val);
-            onLidExplodeChange?.(val);
-          }}
-          className="w-28 sm:w-36"
-          aria-label="Kéo trượt để mở nắp hộp kiểm tra chân cắm bên trong"
-          title="Kéo trượt để mở nắp hộp kiểm tra chân cắm bên trong"
-        />
-        <span className="font-mono text-xs text-fg font-bold w-12 text-right tabular-nums">
-          +{localLidLift}mm
-        </span>
-      </div>
+      {/* BOTTOM CENTER DOCK — slicer thay chỗ thanh tách nắp, không bao giờ cả hai */}
+      {dock === 'slicer' ? (
+        <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-panel pointer-events-auto flex items-center gap-3 rounded-lg border border-line bg-surface/95 shadow-e2 backdrop-blur-md px-4 py-2 text-xs text-fg">
+          <Icon name="layers" size={18} className="text-primary" aria-hidden="true" />
+          <span className="font-mono text-xs font-semibold text-fg tabular-nums whitespace-nowrap">
+            {slicerLabel({ isCad: false, percent: slicePercent })}
+          </span>
+          <input
+            type="range"
+            min={1}
+            max={100}
+            value={slicePercent}
+            onChange={(e) => setSlicePercent(Number(e.target.value))}
+            className="w-28 sm:w-36"
+            aria-label="Tỉ lệ cắt lớp mô phỏng (%)"
+            title="Tỉ lệ cắt lớp mô phỏng (%)"
+          />
+        </div>
+      ) : (
+        <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-panel pointer-events-auto flex items-center gap-3 rounded-lg border border-line bg-surface/95 shadow-e2 backdrop-blur-md px-4 py-2 text-xs text-fg-muted">
+          <Icon name="vertical_align_top" size={18} className="text-primary" aria-hidden="true" />
+          <span className="font-mono text-xs uppercase text-fg-muted font-bold hidden sm:inline">
+            TÁCH NẮP HỘP:
+          </span>
+          <input
+            type="range"
+            min={0}
+            max={40}
+            value={localLidLift}
+            onChange={(e) => {
+              const val = Number(e.target.value);
+              setLocalLidLift(val);
+              onLidExplodeChange?.(val);
+            }}
+            className="w-28 sm:w-36"
+            aria-label="Kéo trượt để mở nắp hộp kiểm tra chân cắm bên trong"
+            title="Kéo trượt để mở nắp hộp kiểm tra chân cắm bên trong"
+          />
+          <span className="font-mono text-xs text-fg font-bold w-12 text-right tabular-nums">
+            +{localLidLift}mm
+          </span>
+        </div>
+      )}
     </div>
   );
 };

@@ -1,0 +1,36 @@
+{
+  "viewport": "390x844",
+  "ambientBefore": {
+    "found": true,
+    "cls": "w-full h-[300px] sm:h-[340px] lg:h-[360px] relative bg-surface-inverse",
+    "fixed": false,
+    "rect": {
+      "w": 324,
+      "h": 300
+    }
+  },
+  "ambientDuring": {
+    "found": true,
+    "cls": "w-full h-[300px] sm:h-[340px] lg:h-[360px] relative bg-surface-inverse",
+    "fixed": false,
+    "rect": {
+      "w": 324,
+      "h": 300
+    }
+  },
+  "ambientAfter": {
+    "found": true,
+    "cls": "w-full h-[300px] sm:h-[340px] lg:h-[360px] relative bg-surface-inverse",
+    "fixed": false,
+    "rect": {
+      "w": 324,
+      "h": 300
+    }
+  },
+  "fullscreen": {
+    "native": true,
+    "fsInDialog": true,
+    "fixedViewerWrappers": 1
+  },
+  "errors": []
+}

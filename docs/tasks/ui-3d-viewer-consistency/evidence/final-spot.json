@@ -1,0 +1,322 @@
+[
+  {
+    "area": "QuickView keyboard",
+    "viewport": "390",
+    "check": "focus lands on first focusable in CAD dialog",
+    "ok": true,
+    "detail": "{\"inside\":true,\"isFirst\":true,\"label\":\"Đóng công cụ CAD\"}"
+  },
+  {
+    "area": "QuickView toggles",
+    "viewport": "390",
+    "check": "slicer aria-pressed + active style",
+    "ok": true,
+    "detail": "{\"pressed\":\"true\",\"cls\":\"flex w-full items-start gap-2 rounded-sm px-2 py-1.5 max-md:min-h-11 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 cursor-pointer border border-primary/40 bg-primary-tint text-fg\",\"disabled\":false}"
+  },
+  {
+    "area": "QuickView keyboard",
+    "viewport": "390",
+    "check": "Esc closes + returns focus to trigger",
+    "ok": true,
+    "detail": "{\"focusAfterEsc\":\"Mở công cụ CAD\"}"
+  },
+  {
+    "area": "QuickView keyboard",
+    "viewport": "390",
+    "check": "close button returns focus to trigger",
+    "ok": true
+  },
+  {
+    "area": "QuickView regression",
+    "viewport": "390",
+    "check": "0 pageerror/console error",
+    "ok": true,
+    "detail": "[]"
+  },
+  {
+    "area": "Quote toggles",
+    "viewport": "390",
+    "check": "Thước cặp aria-pressed + active style",
+    "ok": true,
+    "detail": "{\"pressed\":\"true\",\"cls\":\"flex w-full items-start gap-2 rounded-sm px-2 py-1.5 max-md:min-h-11 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 cursor-pointer border border-primary/40 bg-primary-tint text-fg\",\"disabled\":false}"
+  },
+  {
+    "area": "Quote toggles",
+    "viewport": "390",
+    "check": "Khung bao aria-pressed + active style",
+    "ok": true,
+    "detail": "{\"pressed\":\"true\",\"cls\":\"flex w-full items-start gap-2 rounded-sm px-2 py-1.5 max-md:min-h-11 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 cursor-pointer border border-primary/40 bg-primary-tint text-fg\",\"disabled\":false}"
+  },
+  {
+    "area": "Quote toggles",
+    "viewport": "390",
+    "check": "0 pageerror",
+    "ok": true,
+    "detail": "[]"
+  },
+  {
+    "area": "Fullscreen scope",
+    "viewport": "390",
+    "check": "only Quick view wrapper fullscreen",
+    "ok": true,
+    "detail": "{\"scopeBefore\":{\"canvases\":1,\"dialogCanvases\":1,\"outsideCanvases\":0,\"outsideFixed\":0},\"scopeAfter\":{\"native\":true,\"fsInDialog\":true,\"fsClass\":\"fixed inset-0 z-modal bg-surface flex flex-col font-sans select-none\",\"fixedCount\":1,\"fixedInDialog\":1,\"fixedOutside\":0,\"outsideRects\":[]}}"
+  },
+  {
+    "area": "Fullscreen scope",
+    "viewport": "390",
+    "check": "Home hero/ambient wrapper not fixed",
+    "ok": true,
+    "detail": "{\"outsideRects\":[]}"
+  },
+  {
+    "area": "Fullscreen scope",
+    "viewport": "390",
+    "check": "exit works, modal stays open",
+    "ok": true,
+    "detail": "{\"native\":false,\"dialogOpen\":true}"
+  },
+  {
+    "area": "Fullscreen scope",
+    "viewport": "390",
+    "check": "0 pageerror/console error",
+    "ok": true,
+    "detail": "[]"
+  },
+  {
+    "area": "Quote banner 390",
+    "viewport": "390",
+    "check": "bed-overflow banner visible",
+    "ok": true,
+    "detail": "CẢNH BÁO: KÍCH THƯỚC VƯỢT KHỔ BÀN IN (256 × 256 × 256 mm)\nMô hình (300.0 × 300.0"
+  },
+  {
+    "area": "Quote banner 390",
+    "viewport": "390",
+    "check": "banner starts below toolbar",
+    "ok": true,
+    "detail": "{\"bannerTop\":462.5625,\"barBottom\":450.5625}"
+  },
+  {
+    "area": "Quote banner 390",
+    "viewport": "390",
+    "check": "banner does not overlap/intercept CAD trigger",
+    "ok": true,
+    "detail": "{\"overlap\":false,\"hit\":{\"tag\":\"svg\",\"closestTrigger\":true}}"
+  },
+  {
+    "area": "Quote banner 390",
+    "viewport": "390",
+    "check": "0 pageerror/console error",
+    "ok": true,
+    "detail": "[]"
+  },
+  {
+    "area": "Designer upload disclosure",
+    "viewport": "390",
+    "check": "visible under canvas (prod build)",
+    "ok": true,
+    "detail": "{\"found\":true,\"visible\":true,\"underCanvas\":true,\"rect\":{\"x\":33,\"y\":583.125,\"width\":324,\"height\":39,\"top\":583.125,\"right\":357,\"bottom\":622.125,\"left\":33},\"canvasBottom\":561.125}"
+  },
+  {
+    "area": "Designer upload disclosure",
+    "viewport": "390",
+    "check": "0 pageerror/console error",
+    "ok": true,
+    "detail": "[]"
+  },
+  {
+    "area": "Designer models disclosure",
+    "viewport": "390",
+    "check": "visible under canvas in modal (prod build)",
+    "ok": true,
+    "detail": "{\"found\":true,\"visible\":true,\"underCanvas\":true,\"rect\":{\"x\":33,\"y\":482.71875,\"width\":324,\"height\":39,\"top\":482.71875,\"right\":357,\"bottom\":521.71875,\"left\":33},\"canvasBottom\":464.71875}"
+  },
+  {
+    "area": "Designer models disclosure",
+    "viewport": "390",
+    "check": "0 pageerror/console error",
+    "ok": true,
+    "detail": "[]"
+  },
+  {
+    "area": "Plate ids",
+    "viewport": "390",
+    "check": "labels are Bàn 1 / Bàn 3 (real ids)",
+    "ok": true,
+    "detail": "Tất cả,Bàn 1,Bàn 3"
+  },
+  {
+    "area": "Plate ids",
+    "viewport": "390",
+    "check": "select Bàn 3 → aria-pressed + render change",
+    "ok": true,
+    "detail": "{\"pressed\":\"true\",\"h0\":\"b78fe91dca0d\",\"h1\":\"210b86f248a3\"}"
+  },
+  {
+    "area": "Plate ids",
+    "viewport": "390",
+    "check": "0 pageerror/console error",
+    "ok": true,
+    "detail": "[]"
+  },
+  {
+    "area": "QuickView keyboard",
+    "viewport": "1440",
+    "check": "focus lands on first focusable in CAD dialog",
+    "ok": true,
+    "detail": "{\"inside\":true,\"isFirst\":true,\"label\":\"Đóng công cụ CAD\"}"
+  },
+  {
+    "area": "QuickView toggles",
+    "viewport": "1440",
+    "check": "slicer aria-pressed + active style",
+    "ok": true,
+    "detail": "{\"pressed\":\"true\",\"cls\":\"flex w-full items-start gap-2 rounded-sm px-2 py-1.5 max-md:min-h-11 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 cursor-pointer border border-primary/40 bg-primary-tint text-fg\",\"disabled\":false}"
+  },
+  {
+    "area": "QuickView keyboard",
+    "viewport": "1440",
+    "check": "Esc closes + returns focus to trigger",
+    "ok": true,
+    "detail": "{\"focusAfterEsc\":\"Mở công cụ CAD\"}"
+  },
+  {
+    "area": "QuickView keyboard",
+    "viewport": "1440",
+    "check": "close button returns focus to trigger",
+    "ok": true
+  },
+  {
+    "area": "QuickView regression",
+    "viewport": "1440",
+    "check": "0 pageerror/console error",
+    "ok": true,
+    "detail": "[]"
+  },
+  {
+    "area": "Quote toggles",
+    "viewport": "1440",
+    "check": "Thước cặp aria-pressed + active style",
+    "ok": true,
+    "detail": "{\"pressed\":\"true\",\"cls\":\"flex w-full items-start gap-2 rounded-sm px-2 py-1.5 max-md:min-h-11 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 cursor-pointer border border-primary/40 bg-primary-tint text-fg\",\"disabled\":false}"
+  },
+  {
+    "area": "Quote toggles",
+    "viewport": "1440",
+    "check": "Khung bao aria-pressed + active style",
+    "ok": true,
+    "detail": "{\"pressed\":\"true\",\"cls\":\"flex w-full items-start gap-2 rounded-sm px-2 py-1.5 max-md:min-h-11 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 cursor-pointer border border-primary/40 bg-primary-tint text-fg\",\"disabled\":false}"
+  },
+  {
+    "area": "Quote toggles",
+    "viewport": "1440",
+    "check": "0 pageerror",
+    "ok": true,
+    "detail": "[]"
+  },
+  {
+    "area": "Fullscreen scope",
+    "viewport": "1440",
+    "check": "only Quick view wrapper fullscreen",
+    "ok": true,
+    "detail": "{\"scopeBefore\":{\"canvases\":2,\"dialogCanvases\":1,\"outsideCanvases\":1,\"outsideFixed\":0},\"scopeAfter\":{\"native\":true,\"fsInDialog\":true,\"fsClass\":\"fixed inset-0 z-modal bg-surface flex flex-col font-sans select-none\",\"fixedCount\":1,\"fixedInDialog\":1,\"fixedOutside\":0,\"outsideRects\":[{\"w\":481,\"h\":360}]}}"
+  },
+  {
+    "area": "Fullscreen scope",
+    "viewport": "1440",
+    "check": "Home hero/ambient wrapper not fixed",
+    "ok": true,
+    "detail": "{\"outsideRects\":[{\"w\":481,\"h\":360}]}"
+  },
+  {
+    "area": "Fullscreen scope",
+    "viewport": "1440",
+    "check": "exit works, modal stays open",
+    "ok": true,
+    "detail": "{\"native\":false,\"dialogOpen\":true}"
+  },
+  {
+    "area": "Fullscreen scope",
+    "viewport": "1440",
+    "check": "0 pageerror/console error",
+    "ok": true,
+    "detail": "[]"
+  },
+  {
+    "area": "Quote banner 390",
+    "viewport": "1440",
+    "check": "bed-overflow banner visible",
+    "ok": true,
+    "detail": "CẢNH BÁO: KÍCH THƯỚC VƯỢT KHỔ BÀN IN (256 × 256 × 256 mm)Mô hình (300.0 × 300.0 "
+  },
+  {
+    "area": "Quote banner 390",
+    "viewport": "1440",
+    "check": "banner starts below toolbar",
+    "ok": true,
+    "detail": "{\"bannerTop\":745.46875,\"barBottom\":727.46875}"
+  },
+  {
+    "area": "Quote banner 390",
+    "viewport": "1440",
+    "check": "banner does not overlap/intercept CAD trigger",
+    "ok": true,
+    "detail": "{\"overlap\":false,\"hit\":{\"tag\":\"svg\",\"closestTrigger\":true}}"
+  },
+  {
+    "area": "Quote banner 390",
+    "viewport": "1440",
+    "check": "0 pageerror/console error",
+    "ok": true,
+    "detail": "[]"
+  },
+  {
+    "area": "Designer upload disclosure",
+    "viewport": "1440",
+    "check": "visible under canvas (prod build)",
+    "ok": true,
+    "detail": "{\"found\":true,\"visible\":true,\"underCanvas\":true,\"rect\":{\"x\":289,\"y\":853.0625,\"width\":425.328125,\"height\":19.5,\"top\":853.0625,\"right\":714.328125,\"bottom\":872.5625,\"left\":289},\"canvasBottom\":831.0625}"
+  },
+  {
+    "area": "Designer upload disclosure",
+    "viewport": "1440",
+    "check": "0 pageerror/console error",
+    "ok": true,
+    "detail": "[]"
+  },
+  {
+    "area": "Designer models disclosure",
+    "viewport": "1440",
+    "check": "visible under canvas in modal (prod build)",
+    "ok": true,
+    "detail": "{\"found\":true,\"visible\":true,\"underCanvas\":true,\"rect\":{\"x\":401,\"y\":642.265625,\"width\":638,\"height\":19.5,\"top\":642.265625,\"right\":1039,\"bottom\":661.765625,\"left\":401},\"canvasBottom\":624.265625}"
+  },
+  {
+    "area": "Designer models disclosure",
+    "viewport": "1440",
+    "check": "0 pageerror/console error",
+    "ok": true,
+    "detail": "[]"
+  },
+  {
+    "area": "Plate ids",
+    "viewport": "1440",
+    "check": "labels are Bàn 1 / Bàn 3 (real ids)",
+    "ok": true,
+    "detail": "Tất cả,Bàn 1,Bàn 3"
+  },
+  {
+    "area": "Plate ids",
+    "viewport": "1440",
+    "check": "select Bàn 3 → aria-pressed + render change",
+    "ok": true,
+    "detail": "{\"pressed\":\"true\",\"h0\":\"072388fc2090\",\"h1\":\"38e84845ad50\"}"
+  },
+  {
+    "area": "Plate ids",
+    "viewport": "1440",
+    "check": "0 pageerror/console error",
+    "ok": true,
+    "detail": "[]"
+  }
+]

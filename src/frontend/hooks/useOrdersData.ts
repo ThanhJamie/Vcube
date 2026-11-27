@@ -9,11 +9,15 @@
  * - `handleUpdateOrderStatus` cập nhật stage/status/progress và đồng bộ `activeOrder`.
  * - Realtime `orders:me` chỉ MERGE các cột trạng thái vào đơn đã có trong RAM (không thay
  *   nguyên object từ payload) và sinh `notifications` — state RAM của phiên, không localStorage.
+ * - Mock mode (M1-04): đơn + quyền tải đọc từ `MarketplacePort` (sessionStorage trong tab);
+ *   KHÔNG gọi dbService/realtime/warranty. Live branch giữ nguyên.
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 import type { DigitalAsset, Order } from '@/types';
+import { getMarketplace } from '@backend/marketplace';
+import { isMockMarketplace } from '@backend/marketplace/mode';
 import { dbService } from '@backend/supabase/database';
 import { isSupabaseConfigured } from '@backend/supabase/client';
 import { MY_ORDER_STATUS_LABELS } from '@backend/services/workshop/constants';
@@ -74,6 +78,7 @@ const MAX_NOTIFICATIONS = 20;
 export function useOrdersData(): OrdersData {
   const { role, isLoggedIn, user, loading: authLoading } = useAuth();
   const clearCartStore = useCartStore((s) => s.clearCart);
+  const mockMode = isMockMarketplace();
 
   // Đơn hàng KHÔNG được seed từ fixture: chỉ chứa đơn thật do người dùng tạo
   // trong phiên, hoặc đơn đọc từ Supabase (xem effect bên dưới).
@@ -81,8 +86,9 @@ export function useOrdersData(): OrdersData {
   /**
    * OPS-35 — trạng thái nạp danh sách. Khởi tạo `true` khi phiên còn đang khôi phục hoặc
    * đã đăng nhập: lần render đầu của `/orders` là skeleton, không nháy "Bạn chưa có đơn hàng".
+   * Mock: store trong tab trả ngay trong effect ⇒ không bật skeleton.
    */
-  const [ordersLoading, setOrdersLoading] = useState(authLoading || isLoggedIn);
+  const [ordersLoading, setOrdersLoading] = useState(mockMode ? false : authLoading || isLoggedIn);
   /** OPS-35 — cờ boolean (không lộ `err.message`), view tự phân biệt lỗi-khi-rỗng/lỗi-khi-có-list. */
   const [ordersError, setOrdersError] = useState(false);
   /** Tick để effect nạp đơn chạy lại khi người dùng bấm "Thử lại". */
@@ -125,6 +131,30 @@ export function useOrdersData(): OrdersData {
    * nút "Thử lại" của view.
    */
   useEffect(() => {
+    // M1-04 — MOCK: đơn + quyền tải đọc từ port (sessionStorage của tab), không REST/realtime.
+    // Promise mock resolve ngay; throw ⇒ báo lỗi thật + `reloadOrders` thử lại.
+    if (mockMode) {
+      let alive = true;
+      setOrdersError(false);
+      Promise.all([
+        getMarketplace().orders.listBuyerOrders(),
+        getMarketplace().digital.listEntitlements(),
+      ])
+        .then(([orderList, entitlements]) => {
+          if (!alive) return;
+          setOrders(Array.isArray(orderList) ? orderList : []);
+          setAssets(Array.isArray(entitlements) ? entitlements : []);
+        })
+        .catch((err) => {
+          if (!alive) return;
+          console.warn('Could not load mock orders:', err);
+          setOrdersError(true);
+        });
+      return () => {
+        alive = false;
+      };
+    }
+
     // Đang khôi phục phiên ⇒ chưa biết có đơn để nạp hay không: giữ loading, chưa kết luận.
     if (authLoading) return;
     if (!isLoggedIn) {
@@ -154,7 +184,7 @@ export function useOrdersData(): OrdersData {
     return () => {
       alive = false;
     };
-  }, [authLoading, isLoggedIn, role, ordersReloadTick]);
+  }, [mockMode, authLoading, isLoggedIn, role, ordersReloadTick]);
 
   /**
    * Đổi người dùng / đăng xuất ⇒ thông báo của phiên trước phải biến mất: chúng chứa mã đơn
@@ -181,7 +211,8 @@ export function useOrdersData(): OrdersData {
    * trong RAM thì bỏ qua: không đủ dữ kiện (orderNumber/items…) để dựng một đơn đầy đủ.
    */
   useEffect(() => {
-    if (!userId) return;
+    // Mock: không có realtime — mọi cập nhật đi qua port + `reloadOrders`.
+    if (mockMode || !userId) return;
 
     return subscribeOrders((payload) => {
       const row = payload.new;
@@ -240,7 +271,7 @@ export function useOrdersData(): OrdersData {
         });
       }
     });
-  }, [userId]);
+  }, [mockMode, userId]);
 
   /**
    * Lưới an toàn khi realtime rớt (tab ngủ, mạng chập chờn): quay lại tab ⇒ đồng bộ lại
@@ -250,7 +281,8 @@ export function useOrdersData(): OrdersData {
    * `ordersLoading` khi trong RAM chưa có danh sách (tránh nháy skeleton khi quay lại tab).
    */
   useEffect(() => {
-    if (!isLoggedIn || !isSupabaseConfigured) return;
+    // Mock: store trong tab, không có "DB bị lệch" để đồng bộ lại khi quay lại tab.
+    if (mockMode || !isLoggedIn || !isSupabaseConfigured) return;
     let alive = true;
 
     const syncWhenVisible = () => {
@@ -277,7 +309,7 @@ export function useOrdersData(): OrdersData {
       alive = false;
       document.removeEventListener('visibilitychange', syncWhenVisible);
     };
-  }, [isLoggedIn]);
+  }, [mockMode, isLoggedIn]);
 
   /**
    * Đơn VỪA TẠO (chỉ trên RAM) — thêm vào Thư viện file CAD đúng những gì ĐÃ BIẾT từ chính
@@ -298,8 +330,17 @@ export function useOrdersData(): OrdersData {
    * buộc phải ép kiểu để mang được giá trị trung thực `—`; nới type nằm ngoài phạm vi file này.
    */
   const handleOrderCompleted = (newOrder: Order) => {
-    setOrders((prev) => [newOrder, ...prev]);
     setActiveOrder(newOrder);
+    clearCartStore();
+
+    // Mock: đơn + quyền tải đã nằm trong mock store (confirmPayment tạo entitlement) ⇒ đọc
+    // lại từ port thay vì dựng asset suy diễn như live.
+    if (mockMode) {
+      setOrdersReloadTick((tick) => tick + 1);
+      return;
+    }
+
+    setOrders((prev) => [newOrder, ...prev]);
 
     // Add digital files to user's Digital Asset Library
     const newAssets: DigitalAsset[] = newOrder.items
@@ -324,8 +365,6 @@ export function useOrdersData(): OrdersData {
     if (newAssets.length > 0) {
       setAssets((prev) => [...newAssets, ...prev]);
     }
-
-    clearCartStore();
   };
 
   const handleUpdateOrderStatus = (orderId: string, newStageIndex: number, newStatus: Order['status'], progress?: number) => {

@@ -84,7 +84,6 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
   const [quantity, setQuantity] = useState(1);
   const [activeTab, setActiveTab] = useState<'desc' | 'specs' | 'reviews' | 'slicing'>('desc');
   const [isAdding, setIsAdding] = useState(false);
-  const [isWireframe, setIsWireframe] = useState(false);
   const [isBookmarked, setIsBookmarked] = useState(false);
 
   // ---- Đánh giá sản phẩm (tab "Đánh giá") ----
@@ -537,16 +536,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
                     </button>
                   </div>
 
-                  {viewMode === '3d' ? (
-                    <Button
-                      size="sm"
-                      variant={isWireframe ? 'primary' : 'secondary'}
-                      onClick={() => setIsWireframe(!isWireframe)}
-                      aria-pressed={isWireframe}
-                    >
-                      Lưới khung
-                    </Button>
-                  ) : (
+                  {viewMode === 'image' && (
                     <span className="font-mono text-xs text-fg-muted">
                       {imageList.length} góc chụp thực tế
                     </span>
@@ -562,18 +552,12 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
                           <ThreeModelViewer
                             modelType={modelGeometryType}
                             color={selectedColor?.hex}
-                            wireframe={isWireframe}
+                            variant="review"
+                            displayName={product.name}
                             className="h-full w-full rounded-none border-0"
                           />
                         </CanvasErrorBoundary>
                       </div>
-
-                      {/* HUD chip §3.8 — MỘT chip góc trái; không đè toolbar CAD của viewer
-                          (toolbar nằm góc phải trong component ThreeModelViewer). */}
-                      <span className="pointer-events-none absolute left-3 top-3 z-panel inline-flex max-w-[55%] items-center gap-2 rounded-full border border-line bg-surface/90 px-3 py-1 font-mono text-xs shadow-soft backdrop-blur-sm">
-                        <span className="size-2 shrink-0 rounded-full bg-primary animate-pulse motion-reduce:animate-none" aria-hidden="true" />
-                        <span className="truncate font-bold text-fg">WebGL 360°</span>
-                      </span>
                     </div>
 
                     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-line-subtle px-3 py-2.5 font-mono text-xs text-fg-muted sm:px-4">

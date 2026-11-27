@@ -9,7 +9,7 @@
  *   2. a policy CREATED on a public table but missing from the step-9 keep list
  *      -> the sweep drops it again right after (silent policy loss)
  *   3. a keep-list entry that is never created (dead allowlist entry)
- *   4. a storage policy created but missing from the storage allowlist
+ *   4. a storage policy (in this file or a later migration) missing from the storage allowlist
  *   5. references to tables outside the declared target list
  *   6. begin; without commit;
  *
@@ -18,7 +18,7 @@
  *
  * Usage: node scripts/lint-rls-migration.mjs [path]     Exit 1 on any problem.
  */
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -85,6 +85,18 @@ for (const m of sql.matchAll(/create policy\s+([a-z0-9_]+)\s+on\s+(storage\.obje
   else createdPublic.set(name, target.split('.')[1]);
 }
 
+// 2d. storage policy do các migration SAU tạo (#14, #16…) cũng phải nằm trong `v_ok`, nếu không
+// lần chạy lại harden (bước 8.2) sẽ dọn mất chúng. Quét mọi file .sql cùng thư mục.
+const createdStorageHere = createdStorage.size;
+for (const sib of readdirSync(dirname(file))) {
+  if (!sib.endsWith('.sql') || resolve(dirname(file), sib) === file) continue;
+  for (const m of readFileSync(resolve(dirname(file), sib), 'utf8').matchAll(
+    /create policy\s+([a-z0-9_]+)\s+on\s+storage\.objects/gi
+  )) {
+    createdStorage.add(m[1]);
+  }
+}
+
 /* ------------------------------------------------------------ 3. keep lists */
 const keepBlock = sql.match(/v_keep text\[\] := array\[([\s\S]*?)\];/);
 if (!keepBlock) {
@@ -112,7 +124,9 @@ if (storageKeep) {
   for (const name of ok) {
     if (!createdStorage.has(name)) problems.push(`policy storage "${name}" trong v_ok nhưng không được tạo`);
   }
-  notes.push(`policy storage: tạo ${createdStorage.size}, allowlist ${ok.size}`);
+  notes.push(
+    `policy storage: tạo ${createdStorage.size} (file này ${createdStorageHere}), allowlist ${ok.size}`
+  );
 } else if (createdStorage.size) {
   problems.push('có policy storage nhưng không tìm thấy allowlist v_ok');
 }

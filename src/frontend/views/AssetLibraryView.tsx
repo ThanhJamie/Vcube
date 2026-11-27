@@ -3,6 +3,9 @@ import { DigitalAsset, Order } from '@/types';
 import { ThreeModelViewer } from '../components/LazyThreeModelViewer';
 import { AssetService, SIGNED_URL_TTL_SECONDS } from '../../backend/services/assetService';
 import { getMyOrderFiles, type OrderFileDelivery } from '../../backend/services/deliveryService';
+import { getMarketplace } from '../../backend/marketplace';
+import { isMockMarketplace } from '../../backend/marketplace/mode';
+import { DEMO_LICENSE_FILE_NAME } from '../../backend/marketplace/mock/entitlements';
 import { dbService } from '../../backend/supabase/database';
 import { formatCadFileSize } from '../../backend/integrations/fileStorage';
 import { useAuth } from '../context/AuthContext';
@@ -68,7 +71,10 @@ export const AssetLibraryView: React.FC<AssetLibraryViewProps> = ({
   onNavigate,
   onShowToast
 }) => {
-  const { user, isLoggedIn } = useAuth();
+  const { user, isLoggedIn, role } = useAuth();
+  const mockMode = isMockMarketplace();
+  /** Mock giữ user id cố định khi đổi vai trò ⇒ phải theo dõi `role` để nạp lại quyền tải. */
+  const mockRole = mockMode ? role : null;
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedFormat, setSelectedFormat] = useState('all');
   const [previewAsset, setPreviewAsset] = useState<DigitalAsset | null>(null);
@@ -87,8 +93,37 @@ export const AssetLibraryView: React.FC<AssetLibraryViewProps> = ({
    * `dbService.getOrders()` (RLS: chỉ đơn của mình) → `getMyOrderFiles(order.id)` cho từng đơn.
    * Một đơn lỗi KHÔNG xoá kết quả của đơn khác; lỗi được gom lại và hiển thị trung thực.
    * Không ghi cache DB vào localStorage.
+   * MOCK (M1-03): nhánh đầu đọc `getMarketplace().digital.listEntitlements()` thay vì DB.
    */
   useEffect(() => {
+    // M1-03 — MOCK: thư viện đọc từ MarketplacePort (sessionStorage của tab). KHÔNG
+    // `dbService.getOrders`/`getMyOrderFiles`/Supabase; loading/error là trạng thái THẬT của port.
+    if (mockMode) {
+      let alive = true;
+      setFilesLoading(true);
+      setFilesError(null);
+
+      getMarketplace()
+        .digital.listEntitlements()
+        .then((list) => {
+          if (!alive) return;
+          setOwnedAssets(Array.isArray(list) ? list : []);
+          setDigitalOrderCount(0);
+        })
+        .catch((err) => {
+          if (!alive) return;
+          setOwnedAssets([]);
+          setFilesError(`Không đọc được thư viện demo: ${describeError(err)}`);
+        })
+        .finally(() => {
+          if (alive) setFilesLoading(false);
+        });
+
+      return () => {
+        alive = false;
+      };
+    }
+
     if (!isLoggedIn) {
       setOwnedAssets([]);
       setFilesError(null);
@@ -151,25 +186,38 @@ export const AssetLibraryView: React.FC<AssetLibraryViewProps> = ({
     return () => {
       alive = false;
     };
-  }, [isLoggedIn, user?.id, reloadKey]);
+  }, [mockMode, mockRole, isLoggedIn, user?.id, reloadKey]);
 
-  /** Gộp file DB + `assets` phiên, KHÔNG trùng `id`. DB đứng trước để ưu tiên dữ liệu thật. */
+  /** Gộp file DB + `assets` phiên, KHÔNG trùng `id`. Mock: port là nguồn duy nhất. */
   const libraryAssets = useMemo(() => {
     const seen = new Set<string>();
     const merged: DigitalAsset[] = [];
-    for (const asset of [...ownedAssets, ...assets]) {
+    for (const asset of mockMode ? ownedAssets : [...ownedAssets, ...assets]) {
       if (!asset?.id || seen.has(asset.id)) continue;
       seen.add(asset.id);
       merged.push(asset);
     }
     return merged;
-  }, [ownedAssets, assets]);
+  }, [mockMode, ownedAssets, assets]);
 
-  /** true khi có đường dẫn Storage thật để cấp signed URL. */
+  /** true khi có đường dẫn Storage thật để cấp signed URL (mock: port tự kiểm quyền). */
   const canDownload = (asset: DigitalAsset): boolean =>
-    typeof asset.storagePath === 'string' && asset.storagePath.trim().length > 0;
+    mockMode || (typeof asset.storagePath === 'string' && asset.storagePath.trim().length > 0);
+
+  /** Mock giới hạn lượt tải; `maxDownloads` là chuỗi (live có thể là '—') nên chỉ chặn khi là số. */
+  const isDownloadExhausted = (asset: DigitalAsset): boolean => {
+    if (!mockMode) return false;
+    const max = Number(asset.maxDownloads);
+    return Number.isFinite(max) && asset.downloadsCount >= max;
+  };
 
   const downloadableCount = libraryAssets.filter(canDownload).length;
+
+  /** Mock lưu ISO trong `createdAt`; hiển thị như live (dd/mm/yyyy), không in chuỗi ISO thô. */
+  const formatPurchaseDate = (asset: DigitalAsset): string =>
+    mockMode && !Number.isNaN(Date.parse(asset.purchaseDate))
+      ? new Date(asset.purchaseDate).toLocaleDateString('vi-VN')
+      : asset.purchaseDate;
 
   const filteredAssets = libraryAssets.filter((asset) => {
     if (selectedFormat !== 'all' && asset.format !== selectedFormat) return false;
@@ -193,6 +241,31 @@ export const AssetLibraryView: React.FC<AssetLibraryViewProps> = ({
 
     setDownloadingId(asset.id);
     try {
+      // M1-03 — MOCK: port kiểm đúng chủ/thu hồi/lượt tải rồi trả data URL giấy phép demo.
+      // KHÔNG gọi Storage/Supabase; tệp tải về KHÔNG phải CAD thật.
+      if (mockMode) {
+        const signed = await getMarketplace().digital.signDownload(asset.id);
+
+        const link = document.createElement('a');
+        link.href = signed.url;
+        link.rel = 'noopener';
+        link.download = DEMO_LICENSE_FILE_NAME;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+
+        // Port đã +1 lượt khi ký xong ⇒ cập nhật đúng bộ đếm đang hiển thị.
+        setOwnedAssets((prev) =>
+          prev.map((item) =>
+            item.id === asset.id ? { ...item, downloadsCount: item.downloadsCount + 1 } : item
+          )
+        );
+        onShowToast(
+          `[DEMO] Đã tải ${DEMO_LICENSE_FILE_NAME} cho "${asset.name}" — giấy phép mẫu, không phải tệp CAD thật.`
+        );
+        return;
+      }
+
       const signedUrl = await AssetService.createSignedUrl(asset.storagePath as string);
 
       const link = document.createElement('a');
@@ -204,7 +277,11 @@ export const AssetLibraryView: React.FC<AssetLibraryViewProps> = ({
       document.body.removeChild(link);
       onShowToast(`Đã tạo liên kết tải (hiệu lực ${SIGNED_URL_TTL_SECONDS}s) cho "${asset.name}".`);
     } catch (err: any) {
-      onShowToast(`Lỗi khi tải "${asset.name}": ${err?.message || 'không rõ nguyên nhân'}`);
+      onShowToast(
+        mockMode
+          ? `[DEMO] Không tải được "${asset.name}": ${err?.message || 'không rõ nguyên nhân'}`
+          : `Lỗi khi tải "${asset.name}": ${err?.message || 'không rõ nguyên nhân'}`
+      );
     } finally {
       setDownloadingId(null);
     }
@@ -259,7 +336,9 @@ export const AssetLibraryView: React.FC<AssetLibraryViewProps> = ({
             <div className="space-y-1">
               <p className="font-semibold text-fg">Đang đọc thư viện tệp…</p>
               <p className="text-fg-muted leading-relaxed">
-                Hệ thống đang đối chiếu đơn hàng của bạn với kho tệp đã cấp.
+                {mockMode
+                  ? 'Đang đọc quyền tải từ dữ liệu DEMO trong tab này.'
+                  : 'Hệ thống đang đối chiếu đơn hàng của bạn với kho tệp đã cấp.'}
               </p>
             </div>
           </div>
@@ -290,16 +369,19 @@ export const AssetLibraryView: React.FC<AssetLibraryViewProps> = ({
           <div className="rounded-lg border border-positive/20 bg-positive-tint p-4 flex items-start gap-3 text-xs">
             <Icon name="check_circle" size={20} className="text-positive shrink-0 mt-0.5" />
             <div className="space-y-1">
-              <p className="font-semibold text-positive">Đã kết nối kho tệp</p>
+              <p className="font-semibold text-positive">
+                {mockMode ? 'Thư viện DEMO đang hoạt động' : 'Đã kết nối kho tệp'}
+              </p>
               <p className="text-positive leading-relaxed">
-                {downloadableCount} tệp có vị trí trong kho lưu trữ và có thể cấp liên kết tải có chữ ký.
-                Liên kết chỉ có hiệu lực {SIGNED_URL_TTL_SECONDS} giây sau khi bấm.
+                {mockMode
+                  ? `${downloadableCount} bản ghi quyền tải từ dữ liệu DEMO. Tệp tải về là ${DEMO_LICENSE_FILE_NAME} (giấy phép mẫu), không phải tệp CAD thật.`
+                  : `${downloadableCount} tệp có vị trí trong kho lưu trữ và có thể cấp liên kết tải có chữ ký. Liên kết chỉ có hiệu lực ${SIGNED_URL_TTL_SECONDS} giây sau khi bấm.`}
               </p>
             </div>
           </div>
         )}
 
-        {!filesLoading && !filesError && libraryAssets.length > 0 && downloadableCount === 0 && (
+        {!mockMode && !filesLoading && !filesError && libraryAssets.length > 0 && downloadableCount === 0 && (
           <div className="rounded-lg border border-warning/20 bg-warning-tint p-4 flex items-start gap-3 text-xs">
             <Icon name="info" size={20} className="text-warning shrink-0 mt-0.5" />
             <div className="space-y-1">
@@ -320,9 +402,11 @@ export const AssetLibraryView: React.FC<AssetLibraryViewProps> = ({
             icon={<Icon name="folder_off" size={20} />}
             title={libraryAssets.length === 0 ? 'Bạn chưa sở hữu tệp CAD nào' : 'Không tìm thấy tệp phù hợp'}
             description={libraryAssets.length === 0
-              ? (digitalOrderCount > 0
-                  ? 'Đơn của bạn có tệp số đang chờ VCUBE xác nhận thanh toán — tệp sẽ xuất hiện tại đây sau khi được cấp.'
-                  : 'Mua bản quyền tệp CAD trên sàn VCUBE, tệp sẽ xuất hiện tại đây.')
+              ? (mockMode
+                  ? 'Chế độ DEMO: vai trò hiện tại không có quyền tải mẫu nào. Đổi vai trò Khách hàng ở thanh DEMO để xem thư viện mẫu.'
+                  : digitalOrderCount > 0
+                    ? 'Đơn của bạn có tệp số đang chờ VCUBE xác nhận thanh toán — tệp sẽ xuất hiện tại đây sau khi được cấp.'
+                    : 'Mua bản quyền tệp CAD trên sàn VCUBE, tệp sẽ xuất hiện tại đây.')
               : 'Thử đổi bộ lọc định dạng hoặc từ khoá tìm kiếm.'}
             action={(
               <Button
@@ -389,29 +473,23 @@ export const AssetLibraryView: React.FC<AssetLibraryViewProps> = ({
                       </div>
                       <div className="flex items-center justify-between">
                         <span>Mua ngày:</span>
-                        <span className="text-fg tabular-nums">{asset.purchaseDate}</span>
+                        <span className="text-fg tabular-nums">{formatPurchaseDate(asset)}</span>
                       </div>
                       <div className="flex items-center justify-between">
                         <span>Dung lượng:</span>
                         <span className="text-fg tabular-nums">{asset.fileSize}</span>
                       </div>
+                      {mockMode && (
+                        <div className="flex items-center justify-between">
+                          <span>Lượt tải:</span>
+                          <span className="text-fg tabular-nums">{asset.downloadsCount}/{asset.maxDownloads}</span>
+                        </div>
+                      )}
                     </div>
                   </div>
 
                   <div className="space-y-2 pt-3 border-t border-line-subtle font-sans">
-                    {downloadable ? (
-                      <Button
-                        size="md"
-                        variant="primary"
-                        fullWidth
-                        loading={downloadingId === asset.id}
-                        loadingLabel="Đang tạo liên kết..."
-                        onClick={() => handleDownloadFile(asset)}
-                        leadingIcon={<Icon name="download" size={18} />}
-                      >
-                        {downloadingId === asset.id ? 'Đang tạo liên kết...' : 'Tải Về Ngay'}
-                      </Button>
-                    ) : (
+                    {!downloadable ? (
                       <div className="w-full rounded-md border border-dashed border-line bg-surface-muted px-2 py-3 text-fg-muted text-xs font-medium flex flex-col items-center justify-center gap-1 text-center">
                         <span className="flex items-center gap-1.5">
                           <Icon name="link_off" size={16} />
@@ -421,6 +499,32 @@ export const AssetLibraryView: React.FC<AssetLibraryViewProps> = ({
                           Liên kết tải sẽ có khi hệ thống lưu vị trí từng tệp
                         </span>
                       </div>
+                    ) : isDownloadExhausted(asset) ? (
+                      <div className="w-full rounded-md border border-dashed border-warning/40 bg-warning-tint px-2 py-3 text-warning text-xs font-medium flex flex-col items-center justify-center gap-1 text-center">
+                        <span className="flex items-center gap-1.5">
+                          <Icon name="link_off" size={16} />
+                          Đã hết lượt tải
+                        </span>
+                        <span className="text-xs normal-case tracking-normal font-normal">
+                          Bản demo giới hạn {asset.maxDownloads} lượt tải
+                        </span>
+                      </div>
+                    ) : (
+                      <Button
+                        size="md"
+                        variant="primary"
+                        fullWidth
+                        loading={downloadingId === asset.id}
+                        loadingLabel="Đang tạo liên kết..."
+                        onClick={() => handleDownloadFile(asset)}
+                        leadingIcon={<Icon name="download" size={18} />}
+                      >
+                        {downloadingId === asset.id
+                          ? 'Đang tạo liên kết...'
+                          : mockMode
+                            ? 'Tải Giấy Phép DEMO'
+                            : 'Tải Về Ngay'}
+                      </Button>
                     )}
 
                     <Button
@@ -452,6 +556,8 @@ export const AssetLibraryView: React.FC<AssetLibraryViewProps> = ({
                 <ThreeModelViewer
                   modelType={previewAsset.model3DType || 'gear'}
                   color="#00687a"
+                  variant="review"
+                  displayName={previewAsset.name}
                   className="h-[260px] sm:h-[340px] lg:h-[360px] w-full"
                 />
               </div>
@@ -467,16 +573,28 @@ export const AssetLibraryView: React.FC<AssetLibraryViewProps> = ({
                 <Button
                   variant="primary"
                   size="md"
-                  disabled={!canDownload(previewAsset)}
-                  title={!canDownload(previewAsset) ? 'Kho tệp chưa hỗ trợ tải trực tiếp cho tệp này.' : undefined}
+                  disabled={!canDownload(previewAsset) || isDownloadExhausted(previewAsset)}
+                  title={
+                    !canDownload(previewAsset)
+                      ? 'Kho tệp chưa hỗ trợ tải trực tiếp cho tệp này.'
+                      : isDownloadExhausted(previewAsset)
+                        ? 'Đã hết lượt tải của bản demo này.'
+                        : undefined
+                  }
                   onClick={() => {
-                    if (!canDownload(previewAsset)) return;
+                    if (!canDownload(previewAsset) || isDownloadExhausted(previewAsset)) return;
                     void handleDownloadFile(previewAsset);
                     setPreviewAsset(null);
                   }}
                   leadingIcon={<Icon name="download" size={18} />}
                 >
-                  {canDownload(previewAsset) ? `Tải Tập Tin ${previewAsset.format}` : 'Chưa hỗ trợ tải trực tiếp'}
+                  {!canDownload(previewAsset)
+                    ? 'Chưa hỗ trợ tải trực tiếp'
+                    : isDownloadExhausted(previewAsset)
+                      ? 'Đã hết lượt tải'
+                      : mockMode
+                        ? 'Tải Giấy Phép DEMO'
+                        : `Tải Tập Tin ${previewAsset.format}`}
                 </Button>
               </div>
           </Modal>

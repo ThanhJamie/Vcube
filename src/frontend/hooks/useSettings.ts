@@ -17,8 +17,17 @@
  *     nhưng chưa cấu hình).
  *   * Lỗi đọc DB trả nguyên trong `error`, KHÔNG nuốt im lặng.
  *   * Không gọi DB trong lúc render: đọc cache trước, chỉ nạp khi cache rỗng.
+ *   * Mock mode (`VITE_MOCK_MARKETPLACE=true`, task M1-05): trả fixture `[DEMO]` từ
+ *     `mock/settings.ts`, `loading=false`, `error=null`; KHÔNG gọi settingsService/DB/realtime.
  */
 import { useCallback, useEffect, useState } from 'react';
+import { isMockMarketplace } from '@backend/marketplace/mode';
+import {
+  DEMO_APP_SETTINGS,
+  DEMO_PRICING_CONFIG,
+  DEMO_PRICING_GLOBAL,
+  DEMO_SITE_CONTENT,
+} from '@backend/marketplace/mock/settings';
 import {
   getStore,
   peekSettings,
@@ -56,15 +65,27 @@ interface SettingsState<T> {
 /**
  * Đọc MỘT kho. `accessor` là hàm đọc cache đồng bộ của `settingsService`
  * (`settingsAccessors.*`) nên phải là tham chiếu ổn định — không tạo closure mới mỗi render.
+ * `mockValue` là fixture `[DEMO]` dùng THAY cache khi mock mode bật (không đọc service).
  */
-function useSettingsStore<T>(store: SettingsStore, accessor: () => T | null): UseSettingsResult<T> {
-  const [state, setState] = useState<SettingsState<T>>(() => ({
-    data: accessor(),
-    loading: peekSettings(store) === undefined,
-    error: null,
-  }));
+function useSettingsStore<T>(
+  store: SettingsStore,
+  accessor: () => T | null,
+  mockValue: T | null
+): UseSettingsResult<T> {
+  const mockMode = isMockMarketplace();
+  const [state, setState] = useState<SettingsState<T>>(() =>
+    mockMode
+      ? { data: mockValue, loading: false, error: null }
+      : {
+          data: accessor(),
+          loading: peekSettings(store) === undefined,
+          error: null,
+        }
+  );
 
   useEffect(() => {
+    // Mock mode: fixture tĩnh — không subscribe cache, không realtime, không REST.
+    if (mockMode) return;
     let alive = true;
 
     const syncFromCache = () => {
@@ -92,24 +113,29 @@ function useSettingsStore<T>(store: SettingsStore, accessor: () => T | null): Us
       alive = false;
       unsubscribe();
     };
-  }, [store, accessor]);
+  }, [store, accessor, mockMode]);
 
+  if (mockMode) return { data: mockValue, loading: false, error: null };
   return state;
 }
 
 /** `app_settings` — pháp lý & định danh. `data === null` ⇒ chưa có hàng cấu hình. */
 export function useAppSettings(): UseSettingsResult<AppSettings> {
-  return useSettingsStore<AppSettings>('app_settings', settingsAccessors.appSettings);
+  return useSettingsStore<AppSettings>('app_settings', settingsAccessors.appSettings, DEMO_APP_SETTINGS);
 }
 
 /** `pricing_global_settings` — VAT/điện/nhân công. TỪNG field có thể là `null`. */
 export function usePricingGlobalSettings(): UseSettingsResult<PricingGlobalSettings> {
-  return useSettingsStore<PricingGlobalSettings>('pricing_global_settings', settingsAccessors.pricingGlobal);
+  return useSettingsStore<PricingGlobalSettings>(
+    'pricing_global_settings',
+    settingsAccessors.pricingGlobal,
+    DEMO_PRICING_GLOBAL
+  );
 }
 
 /** `site_content` — nội dung storefront. `null` ⇒ hàng chưa tồn tại. */
 export function useSiteContent(): UseSettingsResult<SiteContentConfig> {
-  return useSettingsStore<SiteContentConfig>('site_content', settingsAccessors.siteContent);
+  return useSettingsStore<SiteContentConfig>('site_content', settingsAccessors.siteContent, DEMO_SITE_CONTENT);
 }
 
 export interface UseAuditLogOptions {
@@ -136,12 +162,20 @@ export function useAuditLog(options: UseAuditLogOptions = {}): UseAuditLogResult
   const store = options.store ?? '';
   const search = options.search ?? '';
   const limit = options.limit ?? AUDIT_LOG_LIMIT;
+  const mockMode = isMockMarketplace();
 
   const [entries, setEntries] = useState<AuditLogEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const reload = useCallback(async () => {
+    // Mock mode: không có bảng `setting_audit` trong demo — báo rõ, không gọi DB.
+    if (mockMode) {
+      setEntries([]);
+      setError('Bản demo không có nhật ký thay đổi (DEMO read-only).');
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
@@ -157,7 +191,7 @@ export function useAuditLog(options: UseAuditLogOptions = {}): UseAuditLogResult
     } finally {
       setLoading(false);
     }
-  }, [store, search, limit]);
+  }, [store, search, limit, mockMode]);
 
   useEffect(() => {
     void reload();
@@ -173,13 +207,19 @@ export function useAuditLog(options: UseAuditLogOptions = {}): UseAuditLogResult
  * (`check-import-boundaries`) — hook dùng chung cho nhiều tab designer, không chép 2 bản.
  */
 export const readDesignerRoyaltyPercent = (): number | null => {
-  const v = settingsAccessors.pricingConfig()?.designerRoyaltyPercent;
+  // Mock mode: đọc fixture công thức `[DEMO]`, không đọc cache service.
+  const v = (isMockMarketplace() ? DEMO_PRICING_CONFIG : settingsAccessors.pricingConfig())
+    ?.designerRoyaltyPercent;
   return typeof v === 'number' && Number.isFinite(v) ? v : null;
 };
 
 /** Hook đồng bộ tỉ lệ bản quyền designer khi admin đổi cấu hình giá. */
 export function useDesignerRoyaltyPercent(): number | null {
   const [percent, setPercent] = useState<number | null>(readDesignerRoyaltyPercent);
-  useEffect(() => subscribeSettings(() => setPercent(readDesignerRoyaltyPercent())), []);
+  useEffect(() => {
+    // Mock mode: fixture tĩnh — không subscribe realtime/cache Supabase.
+    if (isMockMarketplace()) return;
+    return subscribeSettings(() => setPercent(readDesignerRoyaltyPercent()));
+  }, []);
   return percent;
 }

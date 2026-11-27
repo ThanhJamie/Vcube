@@ -1,0 +1,58 @@
+[
+  {
+    "surface": "Quick view Esc",
+    "check": "modal open with viewer",
+    "ok": true
+  },
+  {
+    "surface": "Quick view Esc",
+    "check": "enter fullscreen",
+    "ok": true
+  },
+  {
+    "surface": "Quick view Esc",
+    "check": "Esc #1 exits fullscreen only, modal open",
+    "ok": true,
+    "detail": "{\"native\":false,\"stillOpen\":1}"
+  },
+  {
+    "surface": "Quick view Esc",
+    "check": "Esc #2 closes modal",
+    "ok": true,
+    "detail": "{\"dialogs\":0}"
+  },
+  {
+    "surface": "Quick view Esc",
+    "check": "0 pageerror/console error",
+    "ok": true,
+    "detail": "[]"
+  },
+  {
+    "surface": "Asset modal Esc",
+    "check": "modal open with viewer",
+    "ok": true
+  },
+  {
+    "surface": "Asset modal Esc",
+    "check": "enter fullscreen",
+    "ok": true
+  },
+  {
+    "surface": "Asset modal Esc",
+    "check": "Esc #1 exits fullscreen only, modal open",
+    "ok": true,
+    "detail": "{\"native\":false,\"stillOpen\":1}"
+  },
+  {
+    "surface": "Asset modal Esc",
+    "check": "Esc #2 closes modal",
+    "ok": true,
+    "detail": "{\"dialogs\":0}"
+  },
+  {
+    "surface": "Asset modal Esc",
+    "check": "0 pageerror/console error",
+    "ok": true,
+    "detail": "[]"
+  }
+]

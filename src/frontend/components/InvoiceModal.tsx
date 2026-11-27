@@ -2,6 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { Order } from '@/types';
 import { vatLabel, vatNotConfiguredLabel, vatRateFromPercent } from '../lib/vat';
 import { Button, Icon, Modal } from '@frontend/ui';
+import { isMockMarketplace } from '@backend/marketplace/mode';
+import { DEMO_APP_SETTINGS } from '@backend/marketplace/mock/settings';
+import { findMockOrderById } from '@backend/marketplace/mock/orders';
 import { settingsAccessors, subscribeSettings, getAppSettings } from '../../backend/services/settingsService';
 import { usePricingGlobalSettings } from '../hooks/useSettings';
 import { EMPTY_VALUE, formatCurrency, formatDateTime } from '../lib/format';
@@ -50,7 +53,11 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ order, isOpen, onClo
   // sớm, `<Modal>` mount sẵn nên hook không bị đổi thứ tự.
   // `subscribeSettings` gọi listener NGAY với snapshot hiện tại ⇒ có cache lập tức; nếu cache
   // còn rỗng (bootstrap chưa chạy xong) thì nạp một lần rồi để service lo phần realtime.
-  const [legal, setLegal] = useState<InvoiceLegalSettings | null>(() => settingsAccessors.appSettings());
+  // Mock mode (task M1-05): fixture `[DEMO]` tĩnh — không đọc cache/service.
+  const mockMode = isMockMarketplace();
+  const [legal, setLegal] = useState<InvoiceLegalSettings | null>(() =>
+    isMockMarketplace() ? DEMO_APP_SETTINGS : settingsAccessors.appSettings()
+  );
 
   // Đợt 9 (R1): hoá đơn cần biết `vat_percent` HIỆN TẠI chỉ để phân biệt "đơn không ghi
   // nhận VAT" với "VAT chưa được cấu hình" — số tiền in ra vẫn là số ĐÃ GHI trên đơn.
@@ -58,6 +65,8 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ order, isOpen, onClo
   const { data: pricingGlobal, loading: pricingLoading, error: pricingError } = usePricingGlobalSettings();
 
   useEffect(() => {
+    // Mock mode: không subscribe realtime, không gọi `getAppSettings` (0 REST app_settings).
+    if (isMockMarketplace()) return;
     const unsubscribe = subscribeSettings((snap) => setLegal(snap.app_settings));
     if (!settingsAccessors.appSettings()) {
       void getAppSettings().then(({ data }) => { if (data) setLegal(data); });
@@ -79,6 +88,13 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ order, isOpen, onClo
       setDetail(null);
       return;
     }
+    // M1-06 — MOCK: hoá đơn in từ `order` prop / mock store của tab; KHÔNG gọi `OrderService`
+    // (`0 request /rest/v1/orders`). Live giữ nguyên đường đọc DB + token.
+    if (mockMode) {
+      setDetail(null);
+      setDetailLoading(false);
+      return;
+    }
     let alive = true;
     setDetailLoading(true);
     OrderService.getOrderDetail(orderId, { token: orderToken })
@@ -96,10 +112,16 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ order, isOpen, onClo
     return () => {
       alive = false;
     };
-  }, [isOpen, orderId, orderToken]);
+  }, [mockMode, isOpen, orderId, orderToken]);
 
-  /** Bản ghi ưu tiên: DB mới nhất (nếu đọc được) → object đơn đang có. */
-  const effectiveOrder = detail?.order ?? order;
+  /** M1-06 — mock: bản ghi trong mock store (nguồn của tab), không có thì dùng `order` prop. */
+  const mockResolved = React.useMemo(
+    () => (mockMode && orderId ? findMockOrderById(orderId) : null),
+    [mockMode, orderId]
+  );
+
+  /** Bản ghi ưu tiên: live = DB mới nhất → object đơn; mock = mock store → object đơn. */
+  const effectiveOrder = mockMode ? (mockResolved ?? order) : (detail?.order ?? order);
 
   // CC-01 (B) — BẪY StrictMode: trước đây `if (!isOpen || !order) return null;` khiến `<Modal>`
   // chỉ mount lúc mở; cleanup ở lần mount đầu gọi `dialog.close()`, sự kiện `close` bắn BẤT ĐỒNG BỘ

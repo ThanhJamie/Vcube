@@ -21,9 +21,13 @@ import { PageSkeleton } from '@frontend/components/PageSkeleton';
 import { Button, EmptyState, Icon } from '@frontend/ui';
 import { ExploreView } from '@frontend/views/ExploreView';
 import { OrderService } from '@backend/services/orderService';
+import { isMockMarketplace } from '@backend/marketplace/mode';
+import { loadMockState, type MarketplaceMockState } from '@backend/marketplace/mock/store';
+import { resolveMockOrderById } from '@backend/marketplace/mock/orders';
 import { OrderDetailError } from '@/types/orderRecords';
 import { ProductDetailView } from '@frontend/views/ProductDetailView';
 import { buildLoginHref } from '@frontend/lib/authRedirect';
+import type { AppNavigate } from '@frontend/hooks/useAppNavigation';
 
 // View chỉ dùng bởi các wrapper dưới đây ⇒ lazy declaration đặt tại đây (cùng pattern
 // `import().then(m => ({ default: m.X }))` như App.tsx, không đổi cách code-split).
@@ -321,6 +325,19 @@ export function resolveOrderById(orders: Order[], orderId?: string): Order | nul
   return orders.find((o) => o.id === orderId) ?? null;
 }
 
+/**
+ * M1-06 — state mock của TAB (sessionStorage) cho deep-link/F5. Selector trong
+ * `mock/orders.ts` là hàm thuần nhận state từ ngoài; `loadMockState()` không tham số chỉ
+ * trả seed nên route đọc hộ để đơn tạo trong phiên demo vẫn mở được qua URL.
+ */
+function readMockLookupState(): MarketplaceMockState | undefined {
+  try {
+    return loadMockState(typeof window === 'undefined' ? null : window.sessionStorage);
+  } catch {
+    return undefined;
+  }
+}
+
 export const OrderSuccessRoute: React.FC<{
   orders: Order[];
   onNavigate: (screen: string, payload?: any) => void;
@@ -329,7 +346,11 @@ export const OrderSuccessRoute: React.FC<{
   const { orderId } = useParams<{ orderId?: string }>();
   const [searchParams] = useSearchParams();
   const token = searchParams.get('token') ?? undefined;
-  const fromRam = resolveOrderById(orders, orderId);
+  const mockMode = isMockMarketplace();
+  // M1-06 — MOCK: prop `orders` trước, thiếu thì state mock của tab. Live: đúng như cũ.
+  const fromRam = mockMode
+    ? resolveMockOrderById(orders, orderId, readMockLookupState())
+    : resolveOrderById(orders, orderId);
 
   // FL-1 — HOÁ ĐƠN BỀN qua F5: nếu đơn không còn trên RAM (reload/tab mới) thì đọc lại từ DB.
   //   * Chủ đơn đã đăng nhập: RLS `vcube_orders_owner_read` cho đọc theo id.
@@ -341,13 +362,19 @@ export const OrderSuccessRoute: React.FC<{
   // W1.3: `not_found` (không có đơn) TÁCH khỏi `error` (không đọc được) — chỉ `error` mới có
   // nút "Thử lại"; `not_found` dùng màn không tìm thấy (không retry vô ích).
   const [loadState, setLoadState] = React.useState<'idle' | 'loading' | 'not_found' | 'error'>(() =>
-    orderId && !fromRam ? 'loading' : 'idle'
+    orderId && !fromRam && !mockMode ? 'loading' : 'idle'
   );
   // A11Y-W1.2: lỗi đọc đơn (mạng/DB) phải tách khỏi "không tìm thấy". Mỗi lần bấm
   // "Thử lại" tăng tick ⇒ effect chạy lại; KHÔNG đổi logic đọc DB.
   const [retryTick, setRetryTick] = React.useState(0);
 
   React.useEffect(() => {
+    // M1-06 — MOCK: không gọi `OrderService.getOrderDetail` (0 request `/rest/v1/orders`).
+    if (mockMode) {
+      setDbOrder(null);
+      setLoadState('idle');
+      return;
+    }
     if (!orderId || fromRam) {
       setDbOrder(null);
       setLoadState('idle');
@@ -371,9 +398,15 @@ export const OrderSuccessRoute: React.FC<{
     return () => {
       alive = false;
     };
-  }, [orderId, fromRam, token, retryTick]);
+  }, [mockMode, orderId, fromRam, token, retryTick]);
 
   const order = fromRam ?? dbOrder;
+
+  // M1-06 — đơn khách demo (`demo-order-04`) cần mã truy cập; mock không cấp token nên
+  // KHÔNG render đơn, chỉ báo đúng giới hạn (không fake, không fallback đơn khác).
+  if (mockMode && order?.customerType === 'guest') {
+    return <MockGuestOrderNotice onNavigate={onNavigate} />;
+  }
 
   if (!order) {
     if (loadState === 'loading') return <PageSkeleton heading="Xác nhận đơn hàng" />;
@@ -407,7 +440,11 @@ export const OrderTrackingRoute: React.FC<{
 }> = ({ orders, onNavigate, onOpenChat, onOpenInvoice }) => {
   const { orderId } = useParams<{ orderId?: string }>();
   const location = useLocation();
-  const fromRam = resolveOrderById(orders, orderId);
+  const mockMode = isMockMarketplace();
+  // M1-06 — MOCK: prop `orders` trước, thiếu thì state mock của tab. Live: đúng như cũ.
+  const fromRam = mockMode
+    ? resolveMockOrderById(orders, orderId, readMockLookupState())
+    : resolveOrderById(orders, orderId);
   /**
    * OPS-05 — guest từ `/order-success` sang đây mang `secureAccessToken` qua ROUTER STATE
    * (không nằm trên URL). Có token + đơn không còn trên RAM (F5/tab mới) ⇒ đọc lại đơn từ DB
@@ -420,11 +457,17 @@ export const OrderTrackingRoute: React.FC<{
   // 'loading' ngay từ lần render đầu khi CHẮC CHẮN sẽ đọc DB — tránh 1 frame hiện nhầm
   // cổng tra cứu ("không tìm thấy đơn") trước khi effect kịp chạy.
   const [loadState, setLoadState] = React.useState<'idle' | 'loading' | 'not_found' | 'error'>(() =>
-    orderId && !fromRam && token ? 'loading' : 'idle'
+    orderId && !fromRam && token && !mockMode ? 'loading' : 'idle'
   );
   const [retryTick, setRetryTick] = React.useState(0);
 
   React.useEffect(() => {
+    // M1-06 — MOCK: không gọi `OrderService.getOrderDetail` (0 request `/rest/v1/orders`).
+    if (mockMode) {
+      setDbOrder(null);
+      setLoadState('idle');
+      return;
+    }
     // Không có id/token, hoặc đơn đã có trên RAM ⇒ không gọi mạng.
     if (!orderId || fromRam || !token) {
       setDbOrder(null);
@@ -448,9 +491,18 @@ export const OrderTrackingRoute: React.FC<{
     return () => {
       alive = false;
     };
-  }, [orderId, fromRam, token, retryTick]);
+  }, [mockMode, orderId, fromRam, token, retryTick]);
 
   const order = fromRam ?? dbOrder;
+
+  // M1-06 — mock: đơn khách vãng lai cần mã truy cập (không cấp trong demo) ⇒ báo rõ,
+  // không mở đơn; id không khớp ⇒ màn không tìm thấy thay vì cổng tra cứu mơ hồ.
+  if (mockMode && order?.customerType === 'guest') {
+    return <MockGuestOrderNotice onNavigate={onNavigate} />;
+  }
+  if (mockMode && orderId && !order) {
+    return <OrderNotFoundView onNavigate={onNavigate} context="tracking" />;
+  }
 
   if (!order) {
     if (loadState === 'loading') return <PageSkeleton heading="Tiến độ đơn hàng" />;
@@ -501,6 +553,37 @@ export const OrderNotFoundView: React.FC<{
         </Button>
         <Button
           variant="secondary"
+          size="lg"
+          onClick={() => onNavigate('my_orders')}
+        >
+          Đơn hàng của tôi
+        </Button>
+      </div>
+    </div>
+  </div>
+);
+
+/**
+ * M1-06 — đơn khách vãng lai trong mock (`demo-order-04`): phiên demo không cấp mã truy cập
+ * nên route KHÔNG render đơn (không thể xác thực token). Nói đúng giới hạn thay vì mở đơn
+ * của khách khác hoặc dựng một đơn giả.
+ */
+export const MockGuestOrderNotice: React.FC<{
+  onNavigate: AppNavigate;
+}> = ({ onNavigate }) => (
+  <div role="status" className="min-h-dvh bg-canvas flex items-center justify-center p-6">
+    <div className="bg-surface p-8 rounded-lg text-center max-w-md space-y-4 shadow-e1">
+      <Icon name="lock" size={36} className="text-fg-subtle" />
+      <h1 className="font-bold text-lg text-fg">Đơn khách vãng lai (demo) cần mã truy cập</h1>
+      <p className="text-xs text-fg-subtle leading-relaxed">
+        Phiên demo chưa cấp mã truy cập cho đơn khách (ví dụ{' '}
+        <span className="font-mono">demo-order-04</span>), nên không mở được đơn này.
+        Đăng nhập vai trò Khách hàng để xem đơn demo của mình; tra cứu bằng mã đơn + mã
+        truy cập chỉ chạy với dữ liệu thật khi tắt chế độ demo.
+      </p>
+      <div className="flex flex-col sm:flex-row justify-center gap-2 pt-1">
+        <Button
+          variant="primary"
           size="lg"
           onClick={() => onNavigate('my_orders')}
         >

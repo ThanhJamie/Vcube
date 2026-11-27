@@ -62,18 +62,11 @@ export const CadQuickViewModal: React.FC<CadQuickViewModalProps> = ({
   onNavigate,
   onShowToast
 }) => {
-  const [isFullscreen, setIsFullscreen] = useState(false);
-
-  // Đóng modal ⇒ thoát toàn màn hình; mở lại không dính trạng thái cũ (trước đây unmount reset).
-  useEffect(() => {
-    if (!isOpen) setIsFullscreen(false);
-  }, [isOpen]);
-
   return (
     <Modal
       open={isOpen}
       onClose={onClose}
-      size={isFullscreen ? 'full' : 'xl'}
+      size="xl"
       showCloseButton={false}
       bodyClassName="p-0"
       title={
@@ -103,17 +96,6 @@ export const CadQuickViewModal: React.FC<CadQuickViewModalProps> = ({
               trailingIcon={<Icon name="open_in_new" size={16} />}
             >
               Chi tiết đầy đủ
-            </Button>
-
-            <Button
-              iconOnly
-              variant="ghost"
-              size="sm"
-              onClick={() => setIsFullscreen(!isFullscreen)}
-              title={isFullscreen ? 'Thu nhỏ' : 'Mở rộng toàn màn hình'}
-              aria-label={isFullscreen ? 'Thu nhỏ' : 'Mở rộng toàn màn hình'}
-            >
-              <Icon name={isFullscreen ? 'fullscreen_exit' : 'fullscreen'} size={18} />
             </Button>
 
             <Button
@@ -303,6 +285,8 @@ const CadQuickViewBody: React.FC<CadQuickViewBodyProps> = ({
           <ThreeModelViewer
             modelType={getModelType(product)}
             color={selectedColor.hex}
+            variant="review"
+            displayName={product.name}
             className="h-full w-full"
             showGrid={true}
           />

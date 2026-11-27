@@ -12,8 +12,17 @@
  * - RPC lỗi ⇒ NÉM lỗi thật (kèm `code` Postgres, ví dụ `42501` = không có quyền) để UI nói
  *   đúng trạng thái, KHÔNG nuốt lỗi và KHÔNG giả "đã cấp tệp".
  * - Trường DB không trả ⇒ giữ `null`/chuỗi rỗng; service không tự đoán tên, giấy phép, định dạng.
+ *
+ * MOCK (M1-03): khi `VITE_MOCK_MARKETPLACE=true`, đọc quyền tải từ state demo trong tab —
+ * KHÔNG RPC/Supabase/Storage. Claim guest không có luồng demo nên NÉM lỗi rõ ràng.
+ * Nhánh live bên dưới giữ nguyên.
  */
+import type { MarketplaceMockState, MockEntitlement } from '@/types/marketplaceMock';
 import { supabase } from '../supabase/client';
+import { listBuyerEntitlements } from '../marketplace/mock/entitlements';
+import { actorForRole } from '../marketplace/mock/fixtures';
+import { loadMockState, type MockStorage } from '../marketplace/mock/store';
+import { getDemoRole, isMockMarketplace } from '../marketplace/mode';
 
 /** Một dòng file CAD đã cấp cho đơn (đã map camelCase từ RPC). */
 export interface OrderFileDelivery {
@@ -96,6 +105,58 @@ function toRpcError(context: string, error: unknown): DeliveryRpcError {
 }
 
 /**
+ * sessionStorage của tab mock; `null` khi test/SSR hoặc bị chặn ⇒ state seed trong bộ nhớ.
+ * shortcut: mock dùng chung state với adapter port (cùng key storage); nếu storage bị chặn,
+ * adapter cache trong RAM còn service đọc seed mới — chỉ ảnh hưởng demo khi Storage bị chặn.
+ */
+function mockStorage(): MockStorage | null {
+  try {
+    return typeof window === 'undefined' ? null : window.sessionStorage;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * MOCK: quyền tải demo → dòng `OrderFileDelivery`. `storagePath: null` là SỰ THẬT — demo không
+ * có CAD thật; UI mock tải giấy phép qua port, không dùng đường dẫn này để ký Storage.
+ */
+function toMockDeliveryRow(
+  state: MarketplaceMockState,
+  entitlement: MockEntitlement,
+): OrderFileDelivery {
+  const product = state.products.find((item) => item.id === entitlement.productId);
+  return {
+    id: entitlement.id,
+    orderId: entitlement.orderId,
+    productId: entitlement.productId,
+    productName: product?.name ?? null,
+    storagePath: null,
+    license: entitlement.license,
+    fileFormat: product?.cadFormat ?? '',
+    fileSizeBytes: null,
+    watermarkRequired: false,
+    downloadLimit: entitlement.maxDownloads,
+    createdAt: entitlement.createdAt,
+  };
+}
+
+/**
+ * MOCK: file của buyer demo cho một đơn (hoặc tất cả khi `orderId` rỗng).
+ * `listBuyerEntitlements` đã loại quyền thu hồi/hoàn tiền; đơn của người khác không bao giờ lộ.
+ */
+function mockOrderFiles(orderId: string): OrderFileDelivery[] {
+  // Cùng cổng vai trò với port: chỉ buyer xem quyền của mình, admin xem để đối soát.
+  const role = getDemoRole();
+  if (role !== 'buyer' && role !== 'admin') return [];
+
+  const state = loadMockState(mockStorage());
+  return listBuyerEntitlements(state, actorForRole('buyer').id)
+    .filter((entitlement) => !orderId || entitlement.orderId === orderId)
+    .map((entitlement) => toMockDeliveryRow(state, entitlement));
+}
+
+/**
  * Cấp file CAD cho đơn (idempotent). Chỉ gọi được với phiên `authenticated`.
  *
  * - Trả `[]` khi đơn CHƯA đủ điều kiện (chưa `paid`, admin chưa ghi `order_items` digital) —
@@ -109,6 +170,11 @@ export async function finalizeOrderDelivery(
   const cleanOrderId = (orderId || '').trim();
   if (!cleanOrderId) {
     throw new DeliveryRpcError('Thiếu mã đơn hàng để cấp tệp.', '22023');
+  }
+
+  // MOCK (M1-03): quyền tải đã được cấp lúc confirmPayment; không RPC/Storage.
+  if (isMockMarketplace()) {
+    return mockOrderFiles(cleanOrderId);
   }
 
   const cleanToken = typeof token === 'string' ? token.trim() : '';
@@ -138,6 +204,14 @@ export async function finalizeOrderDelivery(
  * - Token KHÔNG được lưu ở bất kỳ đâu; caller chỉ giữ trong state tạm rồi xoá.
  */
 export async function claimGuestOrder(orderId: string, token: string): Promise<boolean> {
+  // MOCK (M1-03): đơn demo đã có chủ sẵn trong state, không có token thật để đối chiếu.
+  if (isMockMarketplace()) {
+    throw new DeliveryRpcError(
+      'DEMO không hỗ trợ claim guest — đơn demo đã gắn chủ sẵn.',
+      '0A000',
+    );
+  }
+
   const cleanOrderId = (orderId || '').trim();
   const cleanToken = (token || '').trim();
 
@@ -166,6 +240,11 @@ export async function claimGuestOrder(orderId: string, token: string): Promise<b
  */
 export async function getMyOrderFiles(orderId?: string | null): Promise<OrderFileDelivery[]> {
   const cleanOrderId = typeof orderId === 'string' ? orderId.trim() : '';
+
+  // MOCK (M1-03): đọc quyền tải demo trong tab; không RPC/Supabase.
+  if (isMockMarketplace()) {
+    return mockOrderFiles(cleanOrderId);
+  }
 
   const { data, error } = await supabase.rpc('get_my_order_files', {
     p_order_id: cleanOrderId || null,

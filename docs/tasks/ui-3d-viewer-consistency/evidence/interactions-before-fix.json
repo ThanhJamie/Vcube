@@ -1,0 +1,374 @@
+[
+  {
+    "surface": "PDP 1440",
+    "check": "CAD menu: 6 items",
+    "ok": true,
+    "detail": "Thước cặp | Khung bao | Bàn in | Căn vừa khung | Chụp ảnh PNG | Cắt lớp"
+  },
+  {
+    "surface": "PDP 1440",
+    "check": "proxy measure disabled + visible reason",
+    "ok": true,
+    "detail": "Thước cặp / Cần tệp CAD thật để đo kích thước — mô hình này chỉ là minh hoạ."
+  },
+  {
+    "surface": "PDP 1440",
+    "check": "proxy bbox disabled + visible reason",
+    "ok": true,
+    "detail": "Khung bao / Cần tệp CAD thật để hiện khung bao — mô hình này chỉ là minh hoạ."
+  },
+  {
+    "surface": "PDP 1440",
+    "check": "proxy plates disabled + visible reason",
+    "ok": true,
+    "detail": "Bàn in / Mô hình minh hoạ không có nhiều bàn in."
+  },
+  {
+    "surface": "PDP 1440",
+    "check": "proxy fit disabled + visible reason",
+    "ok": true,
+    "detail": "Căn vừa khung / Cần kích thước bàn in và tệp CAD thật để căn vừa khung."
+  },
+  {
+    "surface": "PDP 1440",
+    "check": "capture + slicer enabled",
+    "ok": true,
+    "detail": "false / false"
+  },
+  {
+    "surface": "PDP 1440",
+    "check": "Esc closes CAD popover + focus returns",
+    "ok": true,
+    "detail": "{\"focusLabel\":\"Mở công cụ CAD\"}"
+  },
+  {
+    "surface": "PDP 1440",
+    "check": "proxy slicer label “Cắt lớp mô phỏng” + no mm",
+    "ok": true,
+    "detail": "Cắt lớp mô phỏng 100%"
+  },
+  {
+    "surface": "PDP 1440",
+    "check": "proxy slicer slider present",
+    "ok": true,
+    "detail": "range present"
+  },
+  {
+    "surface": "PDP 1440",
+    "check": "slicer bar hides on toggle off",
+    "ok": true,
+    "detail": "bar gone"
+  },
+  {
+    "surface": "PDP 1440",
+    "check": "capture PNG > 5KB",
+    "ok": true,
+    "detail": "{\"name\":\"download\",\"size\":72777}"
+  },
+  {
+    "surface": "PDP 1440",
+    "check": "fullscreen enter (native)",
+    "ok": true,
+    "detail": "{\"native\":true,\"fsElClass\":\"fixed inset-0 z-modal bg-surface flex flex-col font-sans select-none\",\"label\":\"Thoát toàn màn hình khung 3D\",\"bodyLocked\":true}"
+  },
+  {
+    "surface": "PDP 1440",
+    "check": "Esc exits fullscreen",
+    "ok": true,
+    "detail": "{\"native\":false,\"fsElClass\":null,\"label\":\"Mở toàn màn hình khung 3D\",\"bodyLocked\":false}"
+  },
+  {
+    "surface": "PDP 1440",
+    "check": "ortho toggle aria-pressed",
+    "ok": true,
+    "detail": "pressed=true"
+  },
+  {
+    "surface": "PDP 1440",
+    "check": "wireframe toggle aria-pressed",
+    "ok": true,
+    "detail": "pressed=true"
+  },
+  {
+    "surface": "PDP 1440",
+    "check": "0 pageerror/console error",
+    "ok": true,
+    "detail": "[]"
+  },
+  {
+    "surface": "Quick view 1440",
+    "check": "exactly 1 fullscreen button (viewer, no modal-level)",
+    "ok": true,
+    "detail": "count=1"
+  },
+  {
+    "surface": "Quick view 1440",
+    "check": "proxy CAD lock + reasons",
+    "ok": true,
+    "detail": "6 items"
+  },
+  {
+    "surface": "Quick view 1440",
+    "check": "Esc closes CAD popover, dialog stays open",
+    "ok": true,
+    "detail": "{\"dialogStillOpen1\":true}"
+  },
+  {
+    "surface": "Quick view 1440",
+    "check": "capture PNG > 5KB",
+    "ok": true,
+    "detail": "{\"name\":\"download\",\"size\":40399}"
+  },
+  {
+    "surface": "Quick view 1440",
+    "check": "fullscreen enter",
+    "ok": true,
+    "detail": "{\"native\":true,\"fsElClass\":\"fixed inset-0 z-modal bg-surface flex flex-col font-sans select-none\",\"label\":\"Thoát toàn màn hình khung 3D\",\"bodyLocked\":true}"
+  },
+  {
+    "surface": "Quick view 1440",
+    "check": "Esc #1 exits fullscreen only, dialog stays open",
+    "ok": true,
+    "detail": "{\"after\":{\"native\":false,\"fsElClass\":null,\"label\":\"Mở toàn màn hình khung 3D\",\"bodyLocked\":true},\"dialogAfterEsc\":true}"
+  },
+  {
+    "surface": "Quick view 1440",
+    "check": "Esc #2 closes Quick view",
+    "ok": true,
+    "detail": "closed"
+  },
+  {
+    "surface": "Quick view 1440",
+    "check": "0 pageerror/console error",
+    "ok": true,
+    "detail": "[]"
+  },
+  {
+    "surface": "/quote 1440",
+    "check": "4 angle presets visible",
+    "ok": true,
+    "detail": "angles=4"
+  },
+  {
+    "surface": "/quote 1440",
+    "check": "all 6 CAD tools enabled",
+    "ok": false,
+    "detail": "Thước cặp:on | Khung bao:on | Bàn in:off | Căn vừa khung:on | Chụp ảnh PNG:on | Cắt lớp:on"
+  },
+  {
+    "surface": "/quote 1440",
+    "check": "measure shows real distance",
+    "ok": true,
+    "detail": "THƯỚC CẶP 2 ĐIỂM | XÓA ĐIỂM | KHOẢNG CÁCH THỰC TẾ: | 13.61 mm | Chi tiết: cube | Lớp in 100% | mm · 100% | 20.0 mm | / | 20.0 mm | Lớp in 0,16 mm | KÍCH THƯỚC X/Y/Z | 20.0 × 20.0 × 20.0 mm | THỂ TÍCH TỊNH | 8.0 cm³ | SỐ CHI TIẾT | 1 chi tiết | 1. Cấu hình | 2. Phân tích | 3. Màu sắc | THÔNG SỐ CẮT L"
+  },
+  {
+    "surface": "/quote 1440",
+    "check": "bbox toggle changes render",
+    "ok": true,
+    "detail": "ed2a67c68add1b2c → 0cca048504dd3218"
+  },
+  {
+    "surface": "/quote 1440",
+    "check": "slicer bar default visible with real label",
+    "ok": true,
+    "detail": "default on"
+  },
+  {
+    "surface": "/quote 1440",
+    "check": "slicer toggles off",
+    "ok": true,
+    "detail": "hidden"
+  },
+  {
+    "surface": "/quote 1440",
+    "check": "slicer toggles back on with real slice (mm)",
+    "ok": true,
+    "detail": "Lớp in 100%\nmm · 100%\n20.0 mm\n/\n20.0 mm\nLớp in 0,16 mm"
+  },
+  {
+    "surface": "/quote 1440",
+    "check": "capture PNG > 5KB",
+    "ok": true,
+    "detail": "{\"name\":\"VCube_3D_Thumbnail_1794898155037.png\",\"size\":91964}"
+  },
+  {
+    "surface": "/quote 1440",
+    "check": "fullscreen enter + Esc exit",
+    "ok": true,
+    "detail": "{\"during\":true,\"after\":false}"
+  },
+  {
+    "surface": "/quote 1440",
+    "check": "0 pageerror/console error",
+    "ok": false,
+    "detail": "[\"console: Cannot update a component (`%s`) while rendering a different component (`%s`). To locate the bad setState() call inside `%s`, follow the stack trace as described in https://react.dev/link/setstate-in-render AppOverlays ModelViewer3D ModelViewer3D\"]"
+  },
+  {
+    "surface": "/quote plates 1440",
+    "check": "plate list rendered (multi-plate file)",
+    "ok": true,
+    "detail": "Tất cả*,Bàn 1,Bàn 2"
+  },
+  {
+    "surface": "/quote plates 1440",
+    "check": "selecting plates changes render (real ids mapped)",
+    "ok": true,
+    "detail": "{\"hAll\":\"c6383f0b326f0d81\",\"h1\":\"2400b3165e522aee\",\"h2\":\"61823217080dba83\",\"pressed1\":\"true\"}"
+  },
+  {
+    "surface": "/quote plates 1440",
+    "check": "toolbar labels use position while file ids are 1/3",
+    "ok": true,
+    "detail": "{\"treeShowsBan3\":true,\"toolbarLabels\":\"Bàn 1,Bàn 2\"}"
+  },
+  {
+    "surface": "/quote plates 1440",
+    "check": "0 pageerror/console error",
+    "ok": true,
+    "detail": "[]"
+  },
+  {
+    "surface": "/personalize 1440",
+    "check": "slicer hides lid dock",
+    "ok": true,
+    "detail": "{\"lidBefore\":1,\"lidDuring\":0}"
+  },
+  {
+    "surface": "/personalize 1440",
+    "check": "slicer label proxy (no mm)",
+    "ok": true,
+    "detail": "Cắt lớp mô phỏng 100%"
+  },
+  {
+    "surface": "/personalize 1440",
+    "check": "lid dock returns when slicer off",
+    "ok": true,
+    "detail": "lid=1"
+  },
+  {
+    "surface": "/personalize 1440",
+    "check": "capture PNG > 5KB",
+    "ok": true,
+    "detail": "{\"name\":\"download\",\"size\":58480}"
+  },
+  {
+    "surface": "/personalize 1440",
+    "check": "fullscreen enter + Esc exit",
+    "ok": true,
+    "detail": "{\"during\":true,\"after\":false}"
+  },
+  {
+    "surface": "/personalize 1440",
+    "check": "measure/bbox locked with reason",
+    "ok": true,
+    "detail": "Thước cặp / Cần tệp CAD thật để đo kích thước — mô hình này chỉ là minh hoạ."
+  },
+  {
+    "surface": "/personalize 1440",
+    "check": "0 pageerror/console error",
+    "ok": true,
+    "detail": "[]"
+  },
+  {
+    "surface": "Asset preview 1440",
+    "check": "preview modal opens with viewer",
+    "ok": true,
+    "detail": "dialogs=1"
+  },
+  {
+    "surface": "Asset preview 1440",
+    "check": "HUD shows asset name",
+    "ok": true,
+    "detail": "MÔ HÌNH MINH HOẠ\n[DEMO] Giá đỡ cảm biến"
+  },
+  {
+    "surface": "Asset preview 1440",
+    "check": "proxy disclosure visible",
+    "ok": true,
+    "detail": "modal description"
+  },
+  {
+    "surface": "Asset preview 1440",
+    "check": "Esc #1 exits fullscreen only",
+    "ok": true,
+    "detail": "{\"during\":true,\"after\":false,\"stillOpen\":1}"
+  },
+  {
+    "surface": "Asset preview 1440",
+    "check": "Esc #2 closes modal",
+    "ok": true,
+    "detail": "closed"
+  },
+  {
+    "surface": "Asset preview 1440",
+    "check": "0 pageerror/console error",
+    "ok": true,
+    "detail": "[]"
+  },
+  {
+    "surface": "Designer upload 1440",
+    "check": "review toolbar present",
+    "ok": true,
+    "detail": "true"
+  },
+  {
+    "surface": "Designer upload 1440",
+    "check": "HUD shows uploaded file name",
+    "ok": false,
+    "detail": ""
+  },
+  {
+    "surface": "Designer upload 1440",
+    "check": "0 pageerror/console error",
+    "ok": true,
+    "detail": "[]"
+  },
+  {
+    "surface": "Designer models 1440",
+    "check": "preview modal opens with viewer",
+    "ok": true,
+    "detail": "dialogs=1"
+  },
+  {
+    "surface": "Designer models 1440",
+    "check": "HUD shows product name",
+    "ok": true,
+    "detail": "MÔ HÌNH MINH HOẠ\n[DEMO] Giá đỡ cảm biến"
+  },
+  {
+    "surface": "Designer models 1440",
+    "check": "0 pageerror/console error",
+    "ok": true,
+    "detail": "[]"
+  },
+  {
+    "surface": "PDP 390 keyboard",
+    "check": "Tab reaches toolbar buttons",
+    "ok": true,
+    "detail": "{\"reached\":true,\"ring\":\"rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgb(255, 255, 255) 0px 0px 0px 2px, rgb(28, 25, 23) 0px 0px 0px 4px, rgba(0, 0, 0, 0) 0px 0px 0px 0px / 1px none\"}"
+  },
+  {
+    "surface": "PDP 390",
+    "check": "44px touch targets",
+    "ok": true,
+    "detail": "{\"count\":6,\"small\":[]}"
+  },
+  {
+    "surface": "PDP 390 keyboard",
+    "check": "Esc closes CAD popover + returns focus",
+    "ok": true,
+    "detail": "{\"focusLabel\":\"Mở công cụ CAD\"}"
+  },
+  {
+    "surface": "PDP 390",
+    "check": "0 pageerror/console error",
+    "ok": true,
+    "detail": "[]"
+  },
+  {
+    "surface": "/quote resize 1440→1200",
+    "check": "CAD menu closes on resize, 0 pageerror",
+    "ok": true,
+    "detail": "{\"menuAfterResize\":0,\"errors\":[]}"
+  }
+]

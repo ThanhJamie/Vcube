@@ -130,7 +130,10 @@ grant execute on function public.finalize_digital_delivery(text, text) to authen
 
 -- -----------------------------------------------------------------------------
 -- B — Storage: tách ALL thành select/insert/update/delete; asset đã bán là BẤT BIẾN
--- Scheme designer giữ nguyên: digital/<uid>/... (foldername[2] = uid).
+-- Scheme upload HIỆN TẠI của chủ file (`src/backend/integrations/fileStorage.ts`):
+-- cad/<uid>/<uuid>/<file> ⇒ 4 policy `vcube_cad_files_cad_owner_*` (bên dưới, sau fn_asset_sold).
+-- `digital/<uid>/...` chỉ còn là LEGACY/back-compat cho tệp cũ — giữ 4 policy `*_digital_owner_*`
+-- để chủ tệp cũ vẫn đọc/ghi được, nhưng đừng dùng cho upload mới.
 -- -----------------------------------------------------------------------------
 drop policy if exists vcube_cad_files_digital_owner_rw on storage.objects;
 drop policy if exists vcube_cad_files_digital_owner_select on storage.objects;
@@ -156,6 +159,55 @@ $fn$;
 revoke all on function public.fn_asset_sold(text) from public;
 grant execute on function public.fn_asset_sold(text) to authenticated;
 
+-- Chủ file CAD THẬT: cad/<uid>/<uuid>/<file> (guard `..` + đủ ≥3 cấp như #12). Tách `ALL`
+-- (`vcube_cad_files_cad_owner_rw`) thành 4 policy để UPDATE/DELETE mang guard "tệp đã bán".
+drop policy if exists vcube_cad_files_cad_owner_rw on storage.objects;
+drop policy if exists vcube_cad_files_cad_owner_select on storage.objects;
+create policy vcube_cad_files_cad_owner_select on storage.objects
+  for select to authenticated
+  using (bucket_id = 'cad-files'
+         and (storage.foldername(name))[1] = 'cad'
+         and (storage.foldername(name))[2] = (select auth.uid())::text
+         and position('..' in name) = 0
+         and coalesce(array_length(storage.foldername(name), 1), 0) >= 3);
+
+drop policy if exists vcube_cad_files_cad_owner_insert on storage.objects;
+create policy vcube_cad_files_cad_owner_insert on storage.objects
+  for insert to authenticated
+  with check (bucket_id = 'cad-files'
+              and (storage.foldername(name))[1] = 'cad'
+              and (storage.foldername(name))[2] = (select auth.uid())::text
+              and position('..' in name) = 0
+              and coalesce(array_length(storage.foldername(name), 1), 0) >= 3);
+
+-- Có dòng order_files = tệp đã bán ⇒ chủ file không sửa/xoá được nữa.
+drop policy if exists vcube_cad_files_cad_owner_update on storage.objects;
+create policy vcube_cad_files_cad_owner_update on storage.objects
+  for update to authenticated
+  using (bucket_id = 'cad-files'
+         and (storage.foldername(name))[1] = 'cad'
+         and (storage.foldername(name))[2] = (select auth.uid())::text
+         and position('..' in name) = 0
+         and coalesce(array_length(storage.foldername(name), 1), 0) >= 3
+         and not public.fn_asset_sold(name))
+  with check (bucket_id = 'cad-files'
+              and (storage.foldername(name))[1] = 'cad'
+              and (storage.foldername(name))[2] = (select auth.uid())::text
+              and position('..' in name) = 0
+              and coalesce(array_length(storage.foldername(name), 1), 0) >= 3
+              and not public.fn_asset_sold(name));
+
+drop policy if exists vcube_cad_files_cad_owner_delete on storage.objects;
+create policy vcube_cad_files_cad_owner_delete on storage.objects
+  for delete to authenticated
+  using (bucket_id = 'cad-files'
+         and (storage.foldername(name))[1] = 'cad'
+         and (storage.foldername(name))[2] = (select auth.uid())::text
+         and position('..' in name) = 0
+         and coalesce(array_length(storage.foldername(name), 1), 0) >= 3
+         and not public.fn_asset_sold(name));
+
+-- LEGACY/back-compat: tệp số cũ nằm dưới digital/<uid>/... — vẫn cho chủ tệp quản, cùng guard.
 -- Có dòng order_files = tệp đã bán ⇒ chủ file không sửa/xoá được nữa.
 drop policy if exists vcube_cad_files_digital_owner_update on storage.objects;
 create policy vcube_cad_files_digital_owner_update on storage.objects
@@ -271,6 +323,11 @@ grant execute on function public.refund_order(text,numeric,text) to service_role
 --      drop policy if exists vcube_cad_files_digital_owner_update on storage.objects;
 --      drop policy if exists vcube_cad_files_digital_owner_delete on storage.objects;
 --      \i ~/vcube-db-backups/20261114-w21/storage_digital_owner_rw.old.sql
+--      drop policy if exists vcube_cad_files_cad_owner_select on storage.objects;
+--      drop policy if exists vcube_cad_files_cad_owner_insert on storage.objects;
+--      drop policy if exists vcube_cad_files_cad_owner_update on storage.objects;
+--      drop policy if exists vcube_cad_files_cad_owner_delete on storage.objects;
+--      \i supabase/migrations/20261013110000_storage_scheme.sql   -- tái tạo cad_owner_rw (FOR ALL)
 --   2) \i ~/vcube-db-backups/20261114-w21/fn_orders_digital_price.old.sql
 --      \i ~/vcube-db-backups/20261114-w21/finalize_digital_delivery.old.sql
 --      \i ~/vcube-db-backups/20261114-w21/refund_order.old.sql

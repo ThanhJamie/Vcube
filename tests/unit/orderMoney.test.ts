@@ -14,6 +14,7 @@ import {
   isOrderAlreadyConfirmed,
   manualPaymentRowId,
   manualPaymentTransactionId,
+  orderItemProductId,
 } from '../../src/backend/services/orderMoney';
 import type { OrderMoneyConfig } from '../../src/backend/services/orderMoney';
 import { buildManualPaymentRow, ManualPaymentProvider } from '../../src/backend/integrations/paymentProvider';
@@ -437,5 +438,57 @@ describe('ManualPaymentProvider — hướng dẫn thanh toán', () => {
     assert.equal(info.bankName, null);
     assert.equal(info.bankAccount, null);
     assert.ok(info.lines[0].includes('Chưa cấu hình'));
+  });
+});
+
+/**
+ * I-2 — dòng giỏ hàng có id TỔNG HỢP (`cart-…`) và id sản phẩm THẬT ở `productId`.
+ * Khoá: attribution/royalty/`order_items.product_id` phải dùng id sản phẩm, không dùng id giỏ.
+ */
+describe('orderMoney — orderItemProductId (id sản phẩm thật)', () => {
+  test('dòng giỏ: `productId` thắng `id` tổng hợp', () => {
+    assert.equal(orderItemProductId({ id: 'cart-digital-1', productId: 'prod-1' }), 'prod-1');
+  });
+
+  test('thiếu `productId` ⇒ fallback `id` (đơn cũ)', () => {
+    assert.equal(orderItemProductId({ id: 'prod-legacy' }), 'prod-legacy');
+    assert.equal(orderItemProductId({ id: 'prod-legacy', productId: '  ' }), 'prod-legacy');
+  });
+
+  test('meta sản phẩm (designer_id null — admin đã gỡ) thắng snapshot đơn', () => {
+    const money = computeOrderMoney({
+      items: [
+        {
+          productId: 'prod-1',
+          type: 'digital',
+          unitPrice: 100000,
+          quantity: 1,
+          designerId: 'snapshot-designer',
+        },
+      ],
+      shippingFee: 0,
+      config: fullConfig(),
+      metaByProductId: { 'prod-1': { designerId: null, sellerType: 'designer' } },
+    });
+    assert.equal(money.items[0].designerId, null);
+  });
+
+  test('designer_id cấu hình trên sản phẩm thắng snapshot đơn', () => {
+    const money = computeOrderMoney({
+      items: [
+        {
+          productId: 'prod-1',
+          type: 'digital',
+          unitPrice: 100000,
+          quantity: 1,
+          designerId: 'snapshot-designer',
+        },
+      ],
+      shippingFee: 0,
+      config: fullConfig({ designerRoyaltyById: { 'db-designer': 20 } }),
+      metaByProductId: { 'prod-1': { designerId: 'db-designer', sellerType: 'designer' } },
+    });
+    assert.equal(money.items[0].designerId, 'db-designer');
+    assert.equal(money.items[0].royaltyPercentSnapshot, 20);
   });
 });

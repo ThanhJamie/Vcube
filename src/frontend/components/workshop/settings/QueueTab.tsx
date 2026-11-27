@@ -1,26 +1,274 @@
 // QueueTab — tách từ WorkshopSettingsView.tsx (Phase 4c, block-move verbatim; parent giữ state).
 import { useMemo, useState } from 'react';
-import { Button, DataTable, EmptyState, Field, Input, type DataTableColumn, Icon } from '@frontend/ui';
-import { formatDate, formatNumber, EMPTY_VALUE } from '@frontend/lib/format';
+import { Badge, Button, DataTable, EmptyState, Field, Input, type DataTableColumn, Icon } from '@frontend/ui';
+import { formatCurrency, formatDate, formatNumber, EMPTY_VALUE } from '@frontend/lib/format';
 import { MES_PIPELINE_STAGES } from '../../OrderProgress';
 import { MY_ORDER_STATUS_LABELS, type MyQueueOrder } from '@backend/services/workshopService';
 import { isTerminalOrderStatus } from '@frontend/lib/productionRules';
-import { PrintJobDetail, PaymentBadge, isPaymentBlocked } from '../PrintJobDetail';
+import { PrintJobDetail, MockJobLifecyclePanel, PaymentBadge, isPaymentBlocked } from '../PrintJobDetail';
 import { QUEUE_KANBAN_COLUMNS } from './helpers';
 import {
   acceptBlockedReason,
   confirmDoneTitle,
+  JOB_STATUS_LABELS,
   matchesQueueFilter,
   queueFileGate,
   queueRowActions,
   queueStageButton,
+  QUOTE_STATUS_LABELS,
+  RFQ_STATUS_LABELS,
+  useMockRfqQueue,
   DELIVER_BLOCKED_TITLE,
   DELIVER_READY_TITLE,
 } from './queueRowModel';
 import { QueueMobileCards } from './QueueMobileCards';
 import { useIsDesktop } from './useMediaQuery';
 import type { WorkshopSettingsController } from './types';
+import { isMockMarketplace } from '@backend/marketplace/mode';
 
+
+
+/**
+ * Hàng đợi RFQ/báo giá/việc in của xưởng demo A (Task M3-02 + M3-03).
+ *
+ * State/action quote nằm trong `useMockRfqQueue()` (`queueRowModel.ts`); QC/giao hàng nằm
+ * trong `MockJobLifecyclePanel` (`PrintJobDetail.tsx`) qua reducer thuần `mock/qc.ts`.
+ * Cả hai đọc/ghi `sessionStorage`, KHÔNG gọi WorkshopService/Supabase/realtime và KHÔNG
+ * tạo đơn/thanh toán. Chỉ báo thành công sau khi reducer trả state mới.
+ */
+const MockRfqQueue: React.FC = () => {
+  const [revision, setRevision] = useState(0);
+  const [jobNotice, setJobNotice] = useState<string | null>(null);
+  return (
+    <MockRfqQueueBody
+      key={revision}
+      jobNotice={jobNotice}
+      onJobChanged={(message) => {
+        setJobNotice(message);
+        // Đọc lại state từ sessionStorage sau QC/giao hàng mà không cần F5.
+        setRevision((value) => value + 1);
+      }}
+    />
+  );
+};
+
+const MockRfqQueueBody: React.FC<{
+  jobNotice: string | null;
+  onJobChanged: (message: string) => void;
+}> = ({ jobNotice, onJobChanged }) => {
+  const {
+    workshop,
+    rows,
+    notice,
+    busy,
+    form,
+    openQuote,
+    setForm,
+    setField,
+    submitForm,
+    acceptQuote,
+    toggleDecline,
+    acceptJob,
+    reassignJob,
+  } = useMockRfqQueue();
+
+  return (
+    <section className="space-y-4">
+      <div>
+        <h2 className="flex items-center gap-2 text-lg font-bold tracking-tight text-fg">
+          <Icon name="request_quote" className="size-5 text-primary" aria-hidden="true" />
+          Hàng đợi báo giá in (DEMO)
+        </h2>
+        <p className="mt-0.5 text-xs text-fg-subtle">
+          Xưởng demo <strong className="text-fg">{workshop.displayName}</strong> (
+          <code className="font-mono">{workshop.id}</code>) · dữ liệu trong{' '}
+          <code className="font-mono">sessionStorage</code>, không gọi Supabase và không tạo
+          đơn/thanh toán. “Chấp nhận” mô phỏng khách chấp nhận đúng phiên bản báo giá.
+        </p>
+      </div>
+
+      {notice ? (
+        <p
+          role={notice.tone === 'error' ? 'alert' : 'status'}
+          className={`rounded-md border px-3 py-2 text-sm ${
+            notice.tone === 'error'
+              ? 'border-danger/40 bg-danger-tint text-danger'
+              : 'border-positive/20 bg-positive-tint text-positive'
+          }`}
+        >
+          {notice.text}
+        </p>
+      ) : null}
+
+      {jobNotice ? (
+        <p role="status" className="rounded-md border border-positive/20 bg-positive-tint px-3 py-2 text-sm text-positive">
+          {jobNotice}
+        </p>
+      ) : null}
+
+      {rows.length === 0 ? (
+        <EmptyState
+          live
+          icon={<Icon name="request_quote" className="size-5" />}
+          title="Chưa có yêu cầu báo giá cho xưởng demo"
+          description={`RFQ hoặc việc in được điều phối tới ${workshop.id} sẽ hiện ở đây.`}
+        />
+      ) : (
+        <ul className="space-y-3">
+          {rows.map((row) => {
+            const quote = row.quote;
+            const expired = row.quoteExpired;
+            return (
+              <li key={row.rfq.id} className="rounded-lg border border-line-subtle bg-surface p-4 shadow-e0">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate font-mono text-xs font-semibold text-fg">{row.rfq.id}</p>
+                    <p className="truncate text-sm font-semibold text-fg">{row.rfq.fileName}</p>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    <Badge variant={row.rfq.status === 'accepted' ? 'success' : 'technical'}>
+                      {RFQ_STATUS_LABELS[row.rfq.status] ?? row.rfq.status}
+                    </Badge>
+                    {row.job ? (
+                      <Badge variant={row.job.status === 'qc' ? 'warning' : 'neutral'}>
+                        {JOB_STATUS_LABELS[row.job.status] ?? row.job.status}
+                      </Badge>
+                    ) : null}
+                  </div>
+                </div>
+                <p className="mt-2 text-xs text-fg-muted">
+                  {formatNumber(row.rfq.fileSize)} B · gửi {formatDate(row.rfq.createdAt)} · khách{' '}
+                  <span className="font-mono">{row.rfq.buyerId}</span>
+                  {row.job ? (
+                    <>
+                      {' '}
+                      · việc <span className="font-mono">{row.job.id}</span>
+                    </>
+                  ) : null}
+                </p>
+                <p className="mt-1 text-xs text-fg">
+                  {quote ? (
+                    <>
+                      <Badge
+                        size="sm"
+                        variant={
+                          expired
+                            ? 'warning'
+                            : quote.status === 'accepted'
+                              ? 'success'
+                              : quote.status === 'declined'
+                                ? 'danger'
+                                : 'info'
+                        }
+                      >
+                        {expired ? 'Đã hết hạn' : QUOTE_STATUS_LABELS[quote.status]}
+                      </Badge>{' '}
+                      v{quote.version} · {formatCurrency(quote.totalPrice)} · ETA {quote.etaDays}{' '}
+                      ngày · hiệu lực đến {formatDate(quote.expiresAt)}
+                    </>
+                  ) : (
+                    'Xưởng này chưa gửi báo giá.'
+                  )}
+                </p>
+                {expired ? (
+                  <p className="mt-1 text-xs text-warning">
+                    Báo giá quá hạn — không chấp nhận được; gửi báo giá mới để thay thế.
+                  </p>
+                ) : null}
+
+                <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                  {row.openForQuote ? (
+                    <Button variant="primary" size="sm" disabled={busy} onClick={() => openQuote(row)}>
+                      Báo giá (DEMO)
+                    </Button>
+                  ) : null}
+                  {quote?.status === 'active' ? (
+                    <>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        disabled={busy || expired}
+                        title={expired ? 'Báo giá đã hết hạn.' : 'Khách chấp nhận đúng phiên bản này.'}
+                        onClick={() => acceptQuote(row)}
+                      >
+                        Chấp nhận
+                      </Button>
+                      <Button variant="ghost" size="sm" disabled={busy} onClick={() => toggleDecline(row)}>
+                        Từ chối
+                      </Button>
+                    </>
+                  ) : null}
+                  {row.job?.status === 'queued' ? (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      disabled={busy || !row.job.acceptedQuoteId}
+                      title={row.job.acceptedQuoteId ? 'Nhận việc in này về xưởng' : 'Chấp nhận báo giá trước khi nhận việc.'}
+                      onClick={() => acceptJob(row)}
+                    >
+                      Nhận việc
+                    </Button>
+                  ) : null}
+                  {row.job?.acceptedQuoteId && (row.job.status === 'queued' || row.job.status === 'accepted') ? (
+                    <Button variant="ghost" size="sm" disabled={busy} onClick={() => reassignJob(row)}>
+                      Chuyển xưởng (DEMO)
+                    </Button>
+                  ) : null}
+                </div>
+
+                {form?.rfqId === row.rfq.id ? (
+                  <form
+                    className="mt-2 flex flex-wrap items-end gap-2 rounded-md border border-line-subtle bg-surface-muted/40 p-3"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      submitForm(row);
+                    }}
+                  >
+                    {form.kind === 'quote' ? (
+                      <>
+                        <Field label="Đơn giá (đ)" required>
+                          {(control) => (
+                            <Input {...control} numeric className="w-32" value={form.price} onChange={(e) => setField('price', e.target.value)} />
+                          )}
+                        </Field>
+                        <Field label="ETA (ngày)" required>
+                          {(control) => (
+                            <Input {...control} numeric className="w-24" value={form.etaDays} onChange={(e) => setField('etaDays', e.target.value)} />
+                          )}
+                        </Field>
+                        <Field label="Hiệu lực đến" required>
+                          {(control) => (
+                            <Input {...control} type="date" value={form.expiryDate} onChange={(e) => setField('expiryDate', e.target.value)} />
+                          )}
+                        </Field>
+                      </>
+                    ) : (
+                      <Field label="Lý do từ chối" required>
+                        {(control) => (
+                          <Input {...control} value={form.reason} onChange={(e) => setField('reason', e.target.value)} placeholder="Ví dụ: hết vật liệu PETG" />
+                        )}
+                      </Field>
+                    )}
+                    <Button type="submit" variant="primary" size="sm" disabled={busy}>
+                      {form.kind === 'quote' ? 'Gửi báo giá (DEMO)' : 'Xác nhận từ chối (DEMO)'}
+                    </Button>
+                    <Button type="button" variant="ghost" size="sm" onClick={() => setForm(null)}>
+                      Huỷ
+                    </Button>
+                  </form>
+                ) : null}
+
+                {row.job ? (
+                  <MockJobLifecyclePanel jobId={row.job.id} onChanged={onJobChanged} />
+                ) : null}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+};
 
 export interface QueueTabProps {
   ctl: WorkshopSettingsController;
@@ -269,6 +517,12 @@ const queueColumns = useMemo<DataTableColumn<MyQueueOrder>[]>(
       }
     />
   );
+
+  /**
+   * Mock marketplace (Task M3-02): toàn bộ hàng đợi RFQ/báo giá/việc in đọc/ghi trong
+   * sessionStorage — không gọi `WorkshopService`/Supabase/realtime. Live mode giữ nguyên.
+   */
+  if (isMockMarketplace()) return <MockRfqQueue />;
 
   return (
 <section className="space-y-4">

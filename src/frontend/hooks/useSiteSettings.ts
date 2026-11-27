@@ -9,14 +9,26 @@
  *   `settingsService.savePricingConfig()` (validate + audit + cache + realtime).
  * - `marketplaceFeePercent` là MỘT nguồn phí nền tảng (đọc cache settings + subscribe);
  *   `effectivePricingConfig` chỉ bù ĐÚNG ô `platformCommissionPercent` khi có số thật.
+ * - Mock mode (`VITE_MOCK_MARKETPLACE=true`, task M1-05): đọc fixture `[DEMO]` từ
+ *   `mock/settings.ts`, KHÔNG gọi DB/settingsService/realtime. Ghi cấu hình là no-op và trả
+ *   lỗi "DEMO read-only" để panel không báo "đã lưu" giả.
  */
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { InkiriCostFormulaConfig, SiteContentConfig } from '@/types';
 import { DEFAULT_SITE_CONTENT } from '@/data/mockData';
-import type { WriteResult } from '@backend/lib/result';
+import { isMockMarketplace } from '@backend/marketplace/mode';
+import {
+  DEMO_PRICING_CONFIG,
+  DEMO_PRICING_GLOBAL,
+  DEMO_SITE_CONTENT,
+} from '@backend/marketplace/mock/settings';
+import { fail, type WriteResult } from '@backend/lib/result';
 import { dbService } from '@backend/supabase/database';
 import { settingsAccessors, subscribeSettings, savePricingConfig as savePricingConfigAudited } from '@backend/services/settingsService';
+
+/** Ghi cấu hình ở mock mode: không chạm DB, UI hiện đúng là chưa lưu. */
+const DEMO_READ_ONLY = 'DEMO read-only: bản demo không ghi cấu hình vào Supabase.';
 
 export interface SiteSettings {
   siteContent: SiteContentConfig;
@@ -27,14 +39,17 @@ export interface SiteSettings {
 }
 
 export function useSiteSettings(): SiteSettings {
+  const mockMode = isMockMarketplace();
   // Chưa cấu hình/không đọc được DB ⇒ dùng bộ nhãn mặc định (config thật, không mock).
-  const [siteContent, setSiteContent] = useState<SiteContentConfig>(DEFAULT_SITE_CONTENT);
+  const [siteContent, setSiteContent] = useState<SiteContentConfig>(() =>
+    mockMode ? DEMO_SITE_CONTENT : DEFAULT_SITE_CONTENT
+  );
   /**
    * Bản MỚI NHẤT của `siteContent` (OPS-24): panel chỉ gửi patch các khoá đã sửa, hook merge
    * patch lên ref này rồi mới ghi — không phụ thuộc state closure có thể cũ trong lúc await.
    * Ref cũng là nguồn rollback khi ghi lỗi (OPS-25).
    */
-  const siteContentRef = useRef<SiteContentConfig>(DEFAULT_SITE_CONTENT);
+  const siteContentRef = useRef<SiteContentConfig>(siteContent);
 
   /**
    * `null` = CHƯA có cấu hình công thức giá thật.
@@ -48,15 +63,19 @@ export function useSiteSettings(): SiteSettings {
    *
    * Bỏ hẳn bộ số mẫu ở thượng nguồn: thiếu cấu hình ⇒ `null` ⇒ views hiện `—`.
    */
-  const [pricingConfig, setPricingConfig] = useState<InkiriCostFormulaConfig | null>(null);
+  const [pricingConfig, setPricingConfig] = useState<InkiriCostFormulaConfig | null>(() =>
+    mockMode ? DEMO_PRICING_CONFIG : null
+  );
 
   /**
    * Phí nền tảng — MỘT nguồn duy nhất, đúng nguồn engine đọc
    * (`pricingEngine.ts:426-428`: `pricing_global_settings.marketplace_fee_percent`).
    * `null` = chưa cấu hình; KHÔNG rơi về 8.
    */
-  const [marketplaceFeePercent, setMarketplaceFeePercent] = useState<number | null>(
-    () => settingsAccessors.pricingGlobal()?.marketplaceFeePercent ?? null
+  const [marketplaceFeePercent, setMarketplaceFeePercent] = useState<number | null>(() =>
+    mockMode
+      ? DEMO_PRICING_GLOBAL.marketplaceFeePercent
+      : settingsAccessors.pricingGlobal()?.marketplaceFeePercent ?? null
   );
 
   /** Đọc lại cache settings (đồng bộ, không chạm DB) và chỉ set khi giá trị đổi. */
@@ -73,14 +92,18 @@ export function useSiteSettings(): SiteSettings {
   // `setMarketplaceFeeFromCache()` ngay tại đây được giữ nguyên để render đầu tiên đọc cache
   // đồng bộ (không đợi effect), không đổi hành vi.
   useEffect(() => {
+    // Mock mode: fixture tĩnh — không subscribe cache/realtime Supabase.
+    if (mockMode) return;
     setMarketplaceFeeFromCache();
     return subscribeSettings(setMarketplaceFeeFromCache);
-  }, [pricingConfig]);
+  }, [pricingConfig, mockMode]);
 
   // Fetch dynamic system parameters (Pricing Config & Site Content) from Supabase on mount.
   // (Materials/printers/accessories nằm ở `useCatalogData` — tách theo domain; deps `[]` +
   // cleanup `isMounted` giữ như bản gộp trước đây.)
   useEffect(() => {
+    // Mock mode: `siteContent`/`pricingConfig` đã là fixture đồng bộ — 0 REST settings.
+    if (mockMode) return;
     let isMounted = true;
     dbService.getPricingConfig().then((cfg) => {
       if (isMounted && cfg) setPricingConfig(cfg);
@@ -96,9 +119,10 @@ export function useSiteSettings(): SiteSettings {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [mockMode]);
 
   const handleUpdatePricingConfig = async (newConfig: InkiriCostFormulaConfig) => {
+    if (mockMode) return fail(DEMO_READ_ONLY);
     setPricingConfig(newConfig);
     // Ghi qua service ĐÃ KIỂM SOÁT (validate + audit log + cache + realtime). Trả kết quả
     // thật để UI không báo "đã lưu" khi DB từ chối (trước đây luôn báo thành công).
@@ -138,6 +162,8 @@ export function useSiteSettings(): SiteSettings {
   }, [pricingConfig, marketplaceFeePercent]);
 
   const handleUpdateSiteContent = async (patch: Partial<SiteContentConfig>) => {
+    // Mock mode: không ghi DB, không giả "đã lưu".
+    if (mockMode) return fail(DEMO_READ_ONLY);
     // OPS-24: panel gửi PATCH (chỉ khoá đã sửa); merge lên bản mới nhất thành object ĐẦY ĐỦ
     // vì `dbService.saveSiteContent` yêu cầu full object. Panel kia không bị ghi đè bằng
     // snapshot cũ của panel này.

@@ -1,0 +1,139 @@
+[
+  {
+    "surface": "PDP fullscreen",
+    "check": "enter fullscreen",
+    "ok": true
+  },
+  {
+    "surface": "PDP fullscreen",
+    "check": "menu portal stays inside fullscreen element",
+    "ok": true,
+    "detail": "{\"x\":1101,\"y\":67,\"w\":320,\"h\":420}"
+  },
+  {
+    "surface": "PDP fullscreen",
+    "check": "menu visible in viewport",
+    "ok": true,
+    "detail": "{\"x\":1101,\"y\":67,\"w\":320,\"h\":420}"
+  },
+  {
+    "surface": "PDP fullscreen",
+    "check": "“Góc nhìn” row with 4 buttons in fullscreen",
+    "ok": true,
+    "detail": "CHUẨN,TRÊN,TRƯỚC,CẠNH"
+  },
+  {
+    "surface": "PDP fullscreen",
+    "check": "6 tool rows in fullscreen",
+    "ok": true,
+    "detail": "Thước cặp,Khung bao,Bàn in,Căn vừa khung,Chụp ảnh PNG,Cắt lớp"
+  },
+  {
+    "surface": "PDP fullscreen",
+    "check": "angle click works inside fullscreen",
+    "ok": true,
+    "detail": "14563ed7724f → 4305213aaa59"
+  },
+  {
+    "surface": "PDP fullscreen",
+    "check": "active angle persists after reopen",
+    "ok": true
+  },
+  {
+    "surface": "PDP fullscreen",
+    "check": "tool clickable in fullscreen (slicer bar)",
+    "ok": true
+  },
+  {
+    "surface": "PDP fullscreen",
+    "check": "Esc exits fullscreen",
+    "ok": true
+  },
+  {
+    "surface": "PDP fullscreen",
+    "check": "enter fullscreen with menu open (button) → menu closes",
+    "ok": true,
+    "detail": "{\"native\":true,\"menuAfterClick\":0}"
+  },
+  {
+    "surface": "PDP fullscreen",
+    "check": "fullscreenchange closes open menu",
+    "ok": true,
+    "detail": "{\"requested\":true,\"native\":true,\"menuAfterFsChange\":0}"
+  },
+  {
+    "surface": "PDP fullscreen",
+    "check": "0 pageerror/console error",
+    "ok": true,
+    "detail": "[]"
+  },
+  {
+    "surface": "Quote fullscreen",
+    "check": "enter fullscreen",
+    "ok": true
+  },
+  {
+    "surface": "Quote fullscreen",
+    "check": "menu portal stays inside fullscreen element",
+    "ok": true,
+    "detail": "{\"x\":1100,\"y\":112,\"w\":320,\"h\":322}"
+  },
+  {
+    "surface": "Quote fullscreen",
+    "check": "menu visible in viewport",
+    "ok": true,
+    "detail": "{\"x\":1100,\"y\":112,\"w\":320,\"h\":322}"
+  },
+  {
+    "surface": "Quote fullscreen",
+    "check": "“Góc nhìn” row with 4 buttons in fullscreen",
+    "ok": true,
+    "detail": "CHUẨN,TRÊN,TRƯỚC,CẠNH"
+  },
+  {
+    "surface": "Quote fullscreen",
+    "check": "6 tool rows in fullscreen",
+    "ok": true,
+    "detail": "Thước cặp,Khung bao,Bàn in,Căn vừa khung,Chụp ảnh PNG,Cắt lớp"
+  },
+  {
+    "surface": "Quote fullscreen",
+    "check": "angle click works inside fullscreen",
+    "ok": true,
+    "detail": "c3a14610414a → 03842ef28e15"
+  },
+  {
+    "surface": "Quote fullscreen",
+    "check": "active angle persists after reopen",
+    "ok": true
+  },
+  {
+    "surface": "Quote fullscreen",
+    "check": "tool clickable in fullscreen (bbox render)",
+    "ok": true,
+    "detail": "43b716ccbd08 → 3a1409ac227a"
+  },
+  {
+    "surface": "Quote fullscreen",
+    "check": "Esc exits fullscreen",
+    "ok": true
+  },
+  {
+    "surface": "Quote fullscreen",
+    "check": "enter fullscreen with menu open (button) → menu closes",
+    "ok": true,
+    "detail": "{\"native\":true,\"menuAfterClick\":0}"
+  },
+  {
+    "surface": "Quote fullscreen",
+    "check": "fullscreenchange closes open menu",
+    "ok": true,
+    "detail": "{\"requested\":true,\"native\":true,\"menuAfterFsChange\":0}"
+  },
+  {
+    "surface": "Quote fullscreen",
+    "check": "0 pageerror/console error",
+    "ok": true,
+    "detail": "[]"
+  }
+]

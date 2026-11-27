@@ -1,0 +1,935 @@
+{
+  "generatedAt": "2026-11-17T09:55:58.586Z",
+  "base": "http://127.0.0.1:3075",
+  "mode": "mock (VITE_MOCK_MARKETPLACE=true)",
+  "pass1": {
+    "ordersDispatcher": {
+      "cardCount": 3,
+      "cards": [
+        "DEMO-ORD-0004 Chưa rõ khu vực Chưa phân bổ Chưa trả [DEMO] Người nhận [DEMO] Địa chỉ mẫu, [DEMO] Thành phố mẫu — nhựa — giờ in [DEMO] Hộp bảo vệ mạch ×1 Vật liệu: PETG • Màu: [DEMO] Trắng • Lớp in: — Hồ sơ tệp in: Chưa xác minh được tệp in: thiếu tệp in hợp lệ",
+        "DEMO-ORD-0003 Chưa rõ khu vực Chưa phân bổ Đã trả [DEMO] Người nhận [DEMO] Địa chỉ mẫu, [DEMO] Thành phố mẫu — nhựa — giờ in [DEMO] Đồ gá lắp ráp ×1 Vật liệu: PLA • Màu: [DEMO] Xám • Lớp in: — Hồ sơ tệp in: Chưa xác minh được tệp in: thiếu tệp in hợp lệ cho 1/",
+        "DEMO-ORD-0001 Chưa rõ khu vực Chưa phân bổ Đã trả — — — nhựa — giờ in [DEMO] Giá đỡ cảm biến ×1 Vật liệu: — • Màu: — • Lớp in: — Hồ sơ tệp in: đã xác minh đủ. Chưa có trạm in nào trong hệ thống (bảng trạm in rỗng) PHÂN BỔ TRẠM IN — Chọn trạm in — [DEMO] Xưởng "
+      ],
+      "assignedOrderCard": "DEMO-ORD-0003 Chưa rõ khu vực Chưa phân bổ Đã trả [DEMO] Người nhận [DEMO] Địa chỉ mẫu, [DEMO] Thành phố mẫu — nhựa — giờ in [DEMO] Đồ gá lắp ráp ×1 Vật liệu: PLA • Màu: [DEMO] Xám • Lớp in: — Hồ sơ tệp in: Chưa xác minh được tệp in: thiếu tệp in hợp lệ cho 1/",
+      "assignedCardLabeledUnassigned": true,
+      "assignedCardShowsWorkshopHint": true,
+      "counterText": "2 đơn chưa phân bổ",
+      "banner": "Đơn trong mock state chưa được phân bổ.",
+      "pageErrors": []
+    },
+    "ordersDetail": {
+      "modalPresent": true,
+      "buttons": [],
+      "hasConfirmPayment": false,
+      "hasRefund": false,
+      "hasAssign": false,
+      "qcReadOnlyNote": false,
+      "qcPassButton": false,
+      "qcPassDisabled": null,
+      "snippet": "Tìm mục điều hướng(không bắt buộc)Vai trò admin (demo)DEMO · Quản trị đầy đủDEMO · Vận hànhDEMO · Danh mụcDEMO · Tài chínhDEMO · Hỗ trợToàn bộ console, như admin live. Chỉ mô phỏng UI, không cấp quyền DB.Tổng quanTổng quanĐơn & kháchĐơn hàng & điều phối3Khách hàngDesigner & sản phẩmNhà thiết kế & bả",
+      "pageErrors": [],
+      "escClosesModal": true
+    },
+    "partners-1440": {
+      "urlPath": "/admin/partners",
+      "h1": "Xưởng in đối tác",
+      "defaultContentHead": "Xưởng in đối tác Xưởng in & Thiết bị Quản Trị Mạng Lưới Xưởng In & Đội Máy Danh Sách Xưởng Đội Máy Tồn Kho Nhựa Đối Tác (DB) 2 TỔNG XƯỞNG … 0 Đã duyệt CHỜ DUYỆT 0 Cần phê duyệt TỔN",
+      "defaultShowsPartnersTable": true,
+      "defaultShowsWorkshopApproval": true,
+      "activeTabButton": {
+        "label": "Thêm Đối Tác",
+        "cls": "inline-flex shrink-0 select-none items-center justify-center gap-2 font-medium w"
+      },
+      "workshopTabClicked": true,
+      "workshopTabHead": "Xưởng in đối tác Xưởng in & Thiết bị Quản Trị Mạng Lưới Xưởng In & Đội Máy Danh Sách Xưởng Đội Máy Tồn Kho Nhựa Đối Tác (DB) 2 TỔNG XƯỞNG 2 2 Đã duyệt CHỜ DUYỆT 0 Cần phê duyệt TỔNG MÁY IN 7 Bảng printer_fleet MÁY RẢNH 5 Sẵn sàng nhận lệnh ĐANG IN 1 14% công s",
+      "pendingWorkshopsVisible": true,
+      "pageErrors": []
+    },
+    "partners-390": {
+      "urlPath": "/admin/partners",
+      "h1": "Xưởng in đối tác",
+      "defaultContentHead": "Xưởng in đối tác Xưởng in & Thiết bị Quản Trị Mạng Lưới Xưởng In & Đội Máy Danh Sách Xưởng Đội Máy Tồn Kho Nhựa Đối Tác (DB) 2 TỔNG XƯỞNG 2 2 Đã duyệt CHỜ DUYỆT 0 Cần phê duyệt TỔN",
+      "defaultShowsPartnersTable": true,
+      "defaultShowsWorkshopApproval": true,
+      "activeTabButton": {
+        "label": "Thêm Đối Tác",
+        "cls": "inline-flex shrink-0 select-none items-center justify-center gap-2 font-medium w"
+      },
+      "workshopTabClicked": true,
+      "workshopTabHead": "Xưởng in đối tác Xưởng in & Thiết bị Quản Trị Mạng Lưới Xưởng In & Đội Máy Danh Sách Xưởng Đội Máy Tồn Kho Nhựa Đối Tác (DB) 2 TỔNG XƯỞNG 2 2 Đã duyệt CHỜ DUYỆT 0 Cần phê duyệt TỔNG MÁY IN 7 Bảng printer_fleet MÁY RẢNH 5 Sẵn sàng nhận lệnh ĐANG IN 1 14% công s",
+      "pendingWorkshopsVisible": true,
+      "pageErrors": []
+    },
+    "quoteCalc": {
+      "urlPath": "/admin/quote-calc",
+      "h1": "Báo giá dự toán",
+      "activePricingTab": "6. Dự Toán BOM Nội Bộ",
+      "panelBanner": true,
+      "headingDuplicated": true,
+      "showsPrices": [
+        "8.000",
+        "12.000",
+        "1.500",
+        "2.500"
+      ],
+      "missingListHead": null,
+      "mentionsDisabledSource": false,
+      "noNumberReason": true,
+      "snippet": "Báo giá dự toán DANH MỤC & ĐỊNH GIÁ Cấu hình tham số giá, khấu hao máy in, định mức nhựa & dự toán BOM BỘ MÁY TÍNH CHI PHÍ IN 3D INKIRI V3.4 Mô hình định giá theo chuẩn xưởng in 3D công nghiệp Quản Trị Bảng Giá, Nhựa In, Máy In & Thông Số Tính Phí Xưởng Công thức dùng để định phí nội bộ; không phải giá chốt cho khách. Điền lại gợi ý Inkiri Lưu Toàn Bộ Cấu Hình 1. Công Thức Tính Giá 2. Nhựa In & Resin (3) 3. Đội Máy I",
+      "pageErrors": []
+    },
+    "products": {
+      "h1": "Sản phẩm & catalog",
+      "hasStatusFilterText": [
+        "Trạng Thái",
+        "[DEMO] Kẹp giữ cáp (chờ duyệt)",
+        "Cần duyệt CAD",
+        "Trạng thái hiển thị"
+      ],
+      "filters": [
+        {
+          "tag": "input",
+          "label": ""
+        },
+        {
+          "tag": "select",
+          "label": ""
+        },
+        {
+          "tag": "select",
+          "label": ""
+        },
+        {
+          "tag": "select",
+          "label": "Trạng thái [DEMO] Đồ gá lắp ráp"
+        },
+        {
+          "tag": "select",
+          "label": "Trạng thái [DEMO] Giá đỡ cảm biến"
+        },
+        {
+          "tag": "select",
+          "label": "Trạng thái [DEMO] Hộp bảo vệ mạch"
+        },
+        {
+          "tag": "select",
+          "label": "Trạng thái [DEMO] Kẹp giữ cáp (chờ duyệt"
+        },
+        {
+          "tag": "select",
+          "label": "Trạng thái [DEMO] Khớp nối tham số"
+        }
+      ],
+      "rowCount": 7,
+      "rows": [
+        "[DEMO] Đồ gá lắp ráp [DEMO] Xưởng in A Chưa có mã Tools 320.000 ₫ 0 ₫ Sẵn Sàng In Đang bán Chờ duyệt Bản nháp ",
+        "[DEMO] Giá đỡ cảm biến [DEMO] Studio A Chưa có mã Mechanical 0 ₫ 189.000 ₫ Sẵn Sàng In Đang bán Chờ duyệt Bản ",
+        "[DEMO] Hộp bảo vệ mạch [DEMO] Xưởng in A Chưa có mã Iot 415.000 ₫ 0 ₫ Sẵn Sàng In Đang bán Chờ duyệt Bản nháp ",
+        "[DEMO] Kẹp giữ cáp (chờ duyệt) [DEMO] Studio A DEMO-REV-0001 Tools 0 ₫ 159.000 ₫ Cần duyệt CAD Đang bán Chờ du",
+        "[DEMO] Khớp nối tham số [DEMO] Studio A Chưa có mã Architecture 0 ₫ 129.000 ₫ Sẵn Sàng In Đang bán Chờ duyệt B",
+        "[DEMO] Mô hình trưng bày [DEMO] Xưởng in B Chưa có mã Tabletop 275.000 ₫ 0 ₫ Sẵn Sàng In Đang bán Chờ duyệt Bả"
+      ],
+      "rowStatusSelects": [
+        {
+          "value": "published",
+          "options": [
+            "Đang bán",
+            "Chờ duyệt",
+            "Bản nháp",
+            "Lưu trữ"
+          ],
+          "height": 40
+        },
+        {
+          "value": "published",
+          "options": [
+            "Đang bán",
+            "Chờ duyệt",
+            "Bản nháp",
+            "Lưu trữ"
+          ],
+          "height": 40
+        },
+        {
+          "value": "published",
+          "options": [
+            "Đang bán",
+            "Chờ duyệt",
+            "Bản nháp",
+            "Lưu trữ"
+          ],
+          "height": 40
+        }
+      ],
+      "deleteConfirm": {
+        "note": "no delete button found",
+        "rowButtonLabels": [
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ]
+      },
+      "listHeadingCount": true,
+      "pageErrors": []
+    },
+    "designers": {
+      "h1": "Nhà thiết kế & bản quyền",
+      "tabs": [
+        "Hồ Sơ Nhà Thiết Kế",
+        "Lệnh Rút Tiền",
+        "Doanh thu & bán hàng"
+      ],
+      "hasApproveKyc": true,
+      "approveRejectButtons": [
+        "Đã duyệt",
+        "Chờ duyệt"
+      ],
+      "hasNdaAction": false,
+      "hasPromote": false,
+      "snippet": "Nhà thiết kế & bản quyền Nhà thiết kế Quản Trị Nhà Thiết Kế & Bản Quyền Hồ Sơ Nhà Thiết Kế Lệnh Rút Tiền Doanh thu & bán hàng TỔNG NHÀ THIẾT KẾ 2 Dữ liệu demo (sessionStorage) TÁC GIẢ HÀNG ĐẦU — bảng designer_profiles không có cột badge_tier KỸ SƯ CAD — bảng designer_profiles không có cột badge_tier",
+      "pageErrors": []
+    },
+    "customers": {
+      "h1": "Khách hàng",
+      "tabs": [
+        "Khách Hàng B2B/B2C",
+        "Thỏa Thuận NDA",
+        "Hồ Sơ KYC1",
+        "Doanh nghiệp (B2B)",
+        "Ghi NDA Đã Ký",
+        "Hồ Sơ",
+        "Thu Hồi NDA",
+        "Hồ Sơ",
+        "Ghi NDA Đã Ký",
+        "Hồ Sơ"
+      ],
+      "hasApproveKyc": true,
+      "approveRejectButtons": [
+        "Hồ Sơ KYC1"
+      ],
+      "hasNdaAction": true,
+      "hasPromote": true,
+      "snippet": "Khách hàng Khách hàng Quản Trị Khách Hàng, NDA & Đơn Lô Lớn RFQ Khách Hàng B2B/B2C Thỏa Thuận NDA Báo Giá Lô Lớn (chưa có nguồn) Hồ Sơ KYC 1 TỔNG KHÁCH HÀNG 3 1 B2B • 2 B2C DOANH NGHIỆP B2B 1 Suy từ tên công ty / MST NDA ĐÃ KÝ 1 customer_profiles.nda_signed NDA CHỜ DUYỆT — Chưa có nguồn duyệt NDA DỰ",
+      "pageErrors": []
+    },
+    "samePanel": {
+      "map": {
+        "materials": {
+          "h1": "Kho catalog · Nhựa & Resin",
+          "h2s": [
+            "Xoá vật liệu",
+            "Xoá máy in",
+            "Quản Trị Bảng Giá, Nhựa In, Máy In & Thông Số Tính Phí Xưởng",
+            "Danh Sách Nhựa & Vật Liệu Đang Quản Lý (3)"
+          ],
+          "banner": true,
+          "activeTab": "2. Nhựa In & Resin (3)",
+          "urlHasTab": false,
+          "inventoryKpi": false
+        },
+        "hardware": {
+          "h1": "Kho catalog · Phụ kiện",
+          "h2s": [
+            "Xoá vật liệu",
+            "Xoá máy in",
+            "Quản Trị Bảng Giá, Nhựa In, Máy In & Thông Số Tính Phí Xưởng",
+            "Xoá phụ kiện",
+            "Quản Lý Phụ Kiện, Linh Kiện & Đóng Gói (Hardware & Packaging)"
+          ],
+          "banner": true,
+          "activeTab": "4. Phụ Kiện & Đóng Gói (2)",
+          "urlHasTab": false,
+          "inventoryKpi": false
+        },
+        "pricing": {
+          "h1": "Công thức giá",
+          "h2s": [
+            "Xoá vật liệu",
+            "Xoá máy in",
+            "Quản Trị Bảng Giá, Nhựa In, Máy In & Thông Số Tính Phí Xưởng",
+            "0. Cấu Hình Chung Toàn Hệ Thống (VAT · Điện · Nhân Công)",
+            "1. Đơn Giá Điện Năng",
+            "2. Nhân Công & Quy Trình Kỹ Thuật"
+          ],
+          "banner": true,
+          "activeTab": "1. Công Thức Tính Giá",
+          "urlHasTab": false,
+          "inventoryKpi": false
+        },
+        "quote-calc": {
+          "h1": "Báo giá dự toán",
+          "h2s": [
+            "Xoá vật liệu",
+            "Xoá máy in",
+            "Quản Trị Bảng Giá, Nhựa In, Máy In & Thông Số Tính Phí Xưởng",
+            "Dự Toán BOM Nội Bộ",
+            "1. Thông Tin Khách Hàng & Đơn Hàng Gia Công",
+            "2. Thông Số Kỹ Thuật In 3D & Máy Móc"
+          ],
+          "banner": true,
+          "activeTab": "6. Dự Toán BOM Nội Bộ",
+          "urlHasTab": false,
+          "inventoryKpi": false
+        },
+        "inventory": {
+          "h1": "Kho xưởng",
+          "h2s": [
+            "Sơ Đồ Kệ Kho Xưởng & Đồng Bộ Báo Giá (Stock Mapping)",
+            "Tồn Kho Cuộn Nhựa Filament & Nhựa Resin (Đang Đồng Bộ Báo Giá)",
+            "Tồn Kho Phụ Kiện, Linh Kiện & Đóng Gói (Hardware & Packaging Stock)"
+          ],
+          "banner": false,
+          "activeTab": null,
+          "urlHasTab": false,
+          "inventoryKpi": true
+        }
+      },
+      "pageErrors": []
+    },
+    "aliases": {
+      "rows": [
+        {
+          "requested": "/admin/queue",
+          "urlPath": "/admin/queue",
+          "h1": "Đơn hàng & điều phối",
+          "breadcrumb": "VCUBE Hệ điều hành xưởng in VCUBE / Đơn & khách / Đơn hàng & điều phối Báo giá BOM Về cửa hàng QT",
+          "activeNav": "Đơn hàng & điều phối3",
+          "activeTab": null,
+          "notFound": false
+        },
+        {
+          "requested": "/admin/workshops",
+          "urlPath": "/admin/workshops",
+          "h1": "Xưởng in đối tác",
+          "breadcrumb": "VCUBE Hệ điều hành xưởng in VCUBE / Xưởng & sản xuất / Xưởng in đối tác Báo giá BOM Về cửa hàng QT",
+          "activeNav": "Xưởng in đối tác",
+          "activeTab": null,
+          "notFound": false
+        },
+        {
+          "requested": "/admin/customers",
+          "urlPath": "/admin/customers",
+          "h1": "Khách hàng",
+          "breadcrumb": "VCUBE Hệ điều hành xưởng in VCUBE / Đơn & khách / Khách hàng Báo giá BOM Về cửa hàng QT",
+          "activeNav": "Khách hàng",
+          "activeTab": null,
+          "notFound": false
+        },
+        {
+          "requested": "/admin/pricing-engine",
+          "urlPath": "/admin/pricing-engine",
+          "h1": "Công thức giá",
+          "breadcrumb": "VCUBE Hệ điều hành xưởng in VCUBE / Tiền & đối soát / Công thức giá Báo giá BOM Về cửa hàng QT",
+          "activeNav": "Công thức giá",
+          "activeTab": "1. Công Thức Tính Giá",
+          "notFound": false
+        },
+        {
+          "requested": "/admin/pricing-setup",
+          "urlPath": "/admin/pricing-setup",
+          "h1": "Công thức giá",
+          "breadcrumb": "VCUBE Hệ điều hành xưởng in VCUBE / Tiền & đối soát / Công thức giá Báo giá BOM Về cửa hàng QT",
+          "activeNav": "Công thức giá",
+          "activeTab": "1. Công Thức Tính Giá",
+          "notFound": false
+        },
+        {
+          "requested": "/admin/cost-rules",
+          "urlPath": "/admin/cost-rules",
+          "h1": "Công thức giá",
+          "breadcrumb": "VCUBE Hệ điều hành xưởng in VCUBE / Tiền & đối soát / Công thức giá Báo giá BOM Về cửa hàng QT",
+          "activeNav": "Công thức giá",
+          "activeTab": "1. Công Thức Tính Giá",
+          "notFound": false
+        },
+        {
+          "requested": "/admin/group0-overview",
+          "urlPath": "/admin/group0-overview",
+          "h1": "Tổng quan",
+          "breadcrumb": "VCUBE Hệ điều hành xưởng in VCUBE / Tổng quan / Tổng quan Báo giá BOM Về cửa hàng QT",
+          "activeNav": "Tổng quan",
+          "activeTab": null,
+          "notFound": false
+        }
+      ],
+      "pageErrors": []
+    },
+    "subroles": {
+      "rows": [
+        {
+          "role": "catalog",
+          "path": "/admin/pricing",
+          "h1": "Không có quyền xem mục",
+          "denied": true,
+          "visibleNav": [
+            "Tổng quan",
+            "Nhà thiết kế & bản quyền",
+            "Sản phẩm & catalog7",
+            "Kho catalog · Nhựa & Resin3",
+            "Kho catalog · Phụ kiện2",
+            "Tổng quan",
+            "Nhà thiết kế & bản quyền",
+            "Sản phẩm & catalog7",
+            "Kho catalog · Nhựa & Resin3",
+            "Kho catalog · Phụ kiện2"
+          ],
+          "snippet": "Không có quyền xem mục Không có quyền xem mục “Công thức giá” Vai trò admin demo “Danh mục” không được mở mục này. Đây là màn 403 mô phỏng: không cấp quyền DB v"
+        },
+        {
+          "role": "finance",
+          "path": "/admin/orders",
+          "h1": "Đơn hàng & điều phối",
+          "denied": false,
+          "visibleNav": [
+            "Tổng quan",
+            "Đơn hàng & điều phối3",
+            "Công thức giá",
+            "Báo giá dự toán",
+            "Đối soát (sắp có)",
+            "Nhật ký thay đổi",
+            "Tổng quan",
+            "Đơn hàng & điều phối3",
+            "Công thức giá",
+            "Báo giá dự toán",
+            "Đối soát (sắp có)",
+            "Nhật ký thay đổi"
+          ],
+          "snippet": "Đơn hàng & điều phối VẬN HÀNH SẢN XUẤT Đơn Hàng & Điều Phối Trạm In TỔNG ĐƠN HÀNG ĐỢI 3 jobs ĐANG CHẠY MÁY 0 máy in CHƯA PHÂN BỔ 2 đơn Tải lại Bảng Kanban 8 Nấc"
+        },
+        {
+          "role": "ops",
+          "path": "/admin/users",
+          "h1": "Không có quyền xem mục",
+          "denied": true,
+          "visibleNav": [
+            "Tổng quan",
+            "Đơn hàng & điều phối3",
+            "Xưởng in đối tác",
+            "Máy in nền tảng2",
+            "Kho xưởng2",
+            "Tổng quan",
+            "Đơn hàng & điều phối3",
+            "Xưởng in đối tác",
+            "Máy in nền tảng2",
+            "Kho xưởng2"
+          ],
+          "snippet": "Không có quyền xem mục Không có quyền xem mục “Khách hàng” Vai trò admin demo “Vận hành” không được mở mục này. Đây là màn 403 mô phỏng: không cấp quyền DB và k"
+        },
+        {
+          "role": "support",
+          "path": "/admin/designers",
+          "h1": "Không có quyền xem mục",
+          "denied": true,
+          "visibleNav": [
+            "Tổng quan",
+            "Đơn hàng & điều phối3",
+            "Khách hàng",
+            "Tổng quan",
+            "Đơn hàng & điều phối3",
+            "Khách hàng"
+          ],
+          "snippet": "Không có quyền xem mục Không có quyền xem mục “Nhà thiết kế & bản quyền” Vai trò admin demo “Hỗ trợ” không được mở mục này. Đây là màn 403 mô phỏng: không cấp q"
+        },
+        {
+          "role": "catalog",
+          "path": "/admin/materials",
+          "h1": "Kho catalog · Nhựa & Resin",
+          "denied": false,
+          "visibleNav": [
+            "Tổng quan",
+            "Nhà thiết kế & bản quyền",
+            "Sản phẩm & catalog7",
+            "Kho catalog · Nhựa & Resin3",
+            "Kho catalog · Phụ kiện2",
+            "Tổng quan",
+            "Nhà thiết kế & bản quyền",
+            "Sản phẩm & catalog7",
+            "Kho catalog · Nhựa & Resin3",
+            "Kho catalog · Phụ kiện2"
+          ],
+          "snippet": "Kho catalog · Nhựa & Resin DANH MỤC & ĐỊNH GIÁ Cấu hình tham số giá, khấu hao máy in, định mức nhựa & dự toán BOM BỘ MÁY TÍNH CHI PHÍ IN 3D INKIRI V3.4 Mô hình "
+        }
+      ],
+      "pageErrors": []
+    },
+    "keyboardDesktop": {
+      "tabStops": [
+        {
+          "tag": "button",
+          "label": "Khách hàng",
+          "focusVisible": false,
+          "outline": "none 1px rgb(28, 25, 23)",
+          "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0"
+        },
+        {
+          "tag": "button",
+          "label": "Nhà thiết kế",
+          "focusVisible": false,
+          "outline": "none 1px rgb(28, 25, 23)",
+          "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0"
+        },
+        {
+          "tag": "button",
+          "label": "Xưởng in",
+          "focusVisible": false,
+          "outline": "none 1px rgb(28, 25, 23)",
+          "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0"
+        },
+        {
+          "tag": "button",
+          "label": "Quản trị",
+          "focusVisible": false,
+          "outline": "none 1px rgb(255, 255, 255)",
+          "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0"
+        },
+        {
+          "tag": "button",
+          "label": "Đặt lại dữ liệu demo về dữ liệ",
+          "focusVisible": false,
+          "outline": "none 1px rgb(87, 83, 78)",
+          "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0"
+        },
+        {
+          "tag": "a",
+          "label": "Bỏ qua điều hướng",
+          "focusVisible": true,
+          "outline": "auto 1px rgb(16, 16, 16)",
+          "boxShadow": "none"
+        },
+        {
+          "tag": "button",
+          "label": "Báo giá BOM",
+          "focusVisible": false,
+          "outline": "none 1px rgb(28, 25, 23)",
+          "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0"
+        },
+        {
+          "tag": "button",
+          "label": "Về cửa hàng",
+          "focusVisible": false,
+          "outline": "none 1px rgb(28, 25, 23)",
+          "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0"
+        }
+      ]
+    },
+    "keyboardMobile": {
+      "hasOpenBtn": true,
+      "drawerVisible": true,
+      "escClosesDrawer": true
+    },
+    "mobileProductsTable": {
+      "tablePresent": true,
+      "wrapClientW": 356,
+      "wrapScrollW": 1299,
+      "horizontalDrag": true,
+      "cardMode": false,
+      "firstRowCells": [
+        "[DEMO] Đồ gá lắp ráp",
+        "Chưa có mã",
+        "Tools",
+        "320.000 ₫",
+        "0 ₫",
+        "Sẵn Sàng In",
+        "Đang bán Chờ duyệt B",
+        ""
+      ],
+      "visibleColumns": [
+        "ẢNH & SẢN PHẨM",
+        "MÃ SKU",
+        "DANH MỤC",
+        "GIÁ BẢN IN (VẬT LÝ)",
+        "GIÁ TỆP (STL)",
+        "CHUẨN SẴN SÀNG IN",
+        "TRẠNG THÁI",
+        "THAO TÁC"
+      ]
+    }
+  },
+  "pass2": {
+    "ordersDetail": {
+      "detailButtonClicked": false,
+      "visibleDialogs": 0,
+      "dialogHead": "",
+      "buttons": [],
+      "hasConfirmPayment": false,
+      "hasRefund": false,
+      "hasStageButtons": false,
+      "qcReadOnly": false,
+      "qcPassVisible": false,
+      "qcPassDisabled": null,
+      "amountInputValue": null,
+      "pageErrors": [],
+      "escCloses": true
+    },
+    "productsDelete": {
+      "hasDeleteAction": true,
+      "dialogText": "",
+      "hasReasonField": false,
+      "confirmLabels": [],
+      "pageErrors": [],
+      "escCloses": true
+    },
+    "productsStatus": {
+      "rowCount": 7,
+      "values": [
+        "published",
+        "published",
+        "published",
+        "under review",
+        "published",
+        "published",
+        "published"
+      ],
+      "statusFilterPresent": 7,
+      "filterSelectCount": 5,
+      "pageErrors": []
+    },
+    "designersPending": {
+      "hasPendingChip": true,
+      "cardActions": [
+        "Cấu Hình"
+      ],
+      "hasApproveAction": false,
+      "hasRejectAction": false,
+      "realFilterChips": [
+        "Tất cả ",
+        "Đã duyệt",
+        "Chờ duyệt",
+        "Chờ duyệt"
+      ],
+      "pageErrors": []
+    },
+    "customersKyc": {
+      "kycRows": 3,
+      "rowButtons": [
+        "Duyệt",
+        "Từ chối",
+        "Hồ sơ",
+        "Từ chối",
+        "Hồ sơ",
+        "Duyệt",
+        "Từ chối",
+        "Hồ sơ"
+      ],
+      "hasApprove": true,
+      "rejectInModalOnly": false,
+      "ndaActionOnCustomerTab": false,
+      "snippet": "Khách hàng Khách hàng Quản Trị Khách Hàng, NDA & Đơn Lô Lớn RFQ Khách Hàng B2B/B2C Thỏa Thuận NDA Báo Giá Lô Lớn (chưa có nguồn) Hồ Sơ KYC 1 TỔNG KHÁCH HÀNG 3 1 B2B • 2 B2C DOANH NGHIỆP B2B 1 Suy từ tên công ty / MST NDA",
+      "pageErrors": [],
+      "approveImmediate": {
+        "dialogShown": false,
+        "dialogText": null,
+        "toastShown": true
+      }
+    },
+    "quoteCalc": {
+      "missingBefore": null,
+      "missingAfter": null,
+      "numberInputs": 3,
+      "inputMeta": [
+        {
+          "type": "text",
+          "ph": "",
+          "id": "bom-job-name",
+          "name": ""
+        },
+        {
+          "type": "text",
+          "ph": "",
+          "id": "bom-customer",
+          "name": ""
+        },
+        {
+          "type": "number",
+          "ph": "Chưa nhập",
+          "id": "bom-weight",
+          "name": ""
+        },
+        {
+          "type": "number",
+          "ph": "Chưa nhập",
+          "id": "bom-hours",
+          "name": ""
+        },
+        {
+          "type": "number",
+          "ph": "Chưa nhập",
+          "id": "bom-quantity",
+          "name": ""
+        },
+        {
+          "type": "range",
+          "ph": "",
+          "id": "bom-markup",
+          "name": ""
+        },
+        {
+          "type": "checkbox",
+          "ph": "",
+          "id": "acc-demo-accessory-box",
+          "name": ""
+        },
+        {
+          "type": "checkbox",
+          "ph": "",
+          "id": "acc-demo-accessory-magnet",
+          "name": ""
+        }
+      ],
+      "filledCount": 3,
+      "totalsFound": [],
+      "stillDash": true,
+      "hasDisabledLegacyHint": false,
+      "pageErrors": [],
+      "legacyFieldsInFormula": {
+        "disabledHint": " Đơn giá điện trong công thức (đã ngừng dùng — nhập ở mục 0) * Công thức điện: Công suất máy (kW) × Giờ ",
+        "disabledInputs": [
+          {
+            "id": "cfg-electricity-rate",
+            "aria": null,
+            "value": ""
+          },
+          {
+            "id": "cfg-labor-rate",
+            "aria": null,
+            "value": ""
+          },
+          {
+            "id": "cfg-platform-fee",
+            "aria": null,
+            "value": ""
+          }
+        ]
+      }
+    },
+    "focusRing": {
+      "stops": [
+        {
+          "tag": "button",
+          "label": "Khách hàng",
+          "focusVisible": true,
+          "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rg",
+          "outline": "none/1px"
+        },
+        {
+          "tag": "button",
+          "label": "Nhà thiết kế",
+          "focusVisible": true,
+          "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rg",
+          "outline": "none/1px"
+        },
+        {
+          "tag": "button",
+          "label": "Xưởng in",
+          "focusVisible": true,
+          "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rg",
+          "outline": "none/1px"
+        },
+        {
+          "tag": "button",
+          "label": "Quản trị",
+          "focusVisible": true,
+          "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rg",
+          "outline": "none/1px"
+        },
+        {
+          "tag": "button",
+          "label": "Đặt lại dữ liệu demo về dữ liệu ",
+          "focusVisible": true,
+          "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rg",
+          "outline": "none/1px"
+        },
+        {
+          "tag": "a",
+          "label": "Bỏ qua điều hướng",
+          "focusVisible": true,
+          "boxShadow": "none",
+          "outline": "auto/1px"
+        },
+        {
+          "tag": "button",
+          "label": "Báo giá BOM",
+          "focusVisible": true,
+          "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rg",
+          "outline": "none/1px"
+        },
+        {
+          "tag": "button",
+          "label": "Về cửa hàng",
+          "focusVisible": true,
+          "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rg",
+          "outline": "none/1px"
+        },
+        {
+          "tag": "input",
+          "label": "",
+          "focusVisible": true,
+          "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rg",
+          "outline": "none/1px"
+        },
+        {
+          "tag": "select",
+          "label": "DEMO · Quản trị đầy đủDEMO · Vận",
+          "focusVisible": true,
+          "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rg",
+          "outline": "none/1px"
+        },
+        {
+          "tag": "button",
+          "label": "Tổng quan",
+          "focusVisible": true,
+          "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rg",
+          "outline": "none/1px"
+        },
+        {
+          "tag": "button",
+          "label": "Đơn hàng & điều phối3",
+          "focusVisible": true,
+          "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rg",
+          "outline": "none/1px"
+        }
+      ],
+      "visibleRingCount": 12,
+      "totalStops": 12
+    },
+    "mobileTargetsOrders": {
+      "under44Count": 0,
+      "samples": []
+    }
+  },
+  "pass3": {
+    "ordersDetail": {
+      "detailButtonFound": true,
+      "dialogs": 1,
+      "head": "DEMO-ORD-0004 Nấc 1: Nhận đơn Chưa trả [DEMO] Người nhận CHUYỂN NẤC KẾ TIẾP (GHI MOCK STATE — KHÔNG GỌI SUPABASE) Chỉ bấm được nấc ngay sau nấc hiện tại; VietQR phải đã thanh toán trước khi bắt đầu — COD được phép. Nấc #1 Nhận đơn Nấc #2 Cắ",
+      "buttons": [
+        "Nấc #1 Nhận đơn",
+        "Nấc #2 Cắt lớp",
+        "Nấc #3 Xếp bàn",
+        "Nấc #4 Gia nhiệt",
+        "Nấc #5 In 3D",
+        "Nấc #6 Hậu kỳ",
+        "Nấc #7 Đo kiểm",
+        "Nấc #8 Đang giao",
+        "Làm mới",
+        "Xác nhận đã nhận tiền",
+        "Ghi Nhận Ghi Chú",
+        "Xác nhận QC Đạt (Pass)",
+        "Không đạt (In lại)",
+        "Xem hành trình đơn",
+        "Đóng"
+      ],
+      "hasConfirmPayment": true,
+      "hasRefund": true,
+      "stageButtonsEnabled": 0,
+      "qcReadOnlyNote": true,
+      "qcPassVisible": true,
+      "qcPassDisabled": true,
+      "qcInputDisabled": false,
+      "amountPrefill": null,
+      "pageErrors": [],
+      "escCloses": true
+    },
+    "quoteCalc": {
+      "before": {
+        "missingSentence": null,
+        "missingCount": null,
+        "hasMoneyTotal": true,
+        "dashCount": 25
+      },
+      "after": {
+        "missingSentence": null,
+        "missingCount": null,
+        "hasMoneyTotal": true,
+        "dashCount": 20
+      },
+      "missingItems": [
+        "Đơn giá điện (tab 1. Công Thức Tính Giá).",
+        "Mức lương kỹ thuật viên (tab 1).",
+        "Phí Platform (tab 1).",
+        "Khối lượng nhựa (g / cái) — ô nhập bên trái.",
+        "Thời gian in (giờ / cái) — ô nhập bên trái.",
+        "Số lượng đặt in — ô nhập bên trái."
+      ],
+      "inputsFilled": [
+        "weight=120",
+        "hours=3",
+        "quantity=1",
+        "markup=15"
+      ],
+      "producedPrice": true,
+      "pageErrors": []
+    },
+    "partners-1440": {
+      "initial": {
+        "tabLabels": [
+          "Danh Sách Xưởng",
+          "Đội Máy",
+          "Tồn Kho Nhựa",
+          "Đối Tác (DB)2",
+          "Thêm Đối Tác"
+        ],
+        "activeTab": "Thêm Đối Tác",
+        "hasPartnersTableHeaders": true,
+        "hasWorkshopApproval": false,
+        "hasFleetCards": false,
+        "snippetTail": "C [MẪU] Xưởng in Demo 02 [MẪU] Địa chỉ xưởng demo — để xoá HANOI [MẪU] Người liên hệ demo 0000000000 FDM SLA 1 / 3 1h 4.5 / 5.0 Đang hoạt động Giảm tải Sửa Xưởng MES Test (VCUBE Test) Địa chỉ test — chủ dự án sửa HANOI Test — FDM SLA — 0h 4.9 / 5.0 Đang hoạt động Giảm tải Sửa 1–2 / 2 1 / 1"
+      },
+      "afterWorkshops": {
+        "tabLabels": [
+          "Danh Sách Xưởng",
+          "Đội Máy",
+          "Tồn Kho Nhựa",
+          "Đối Tác (DB)2",
+          "Xem Đội Máy",
+          "Xem Đội Máy"
+        ],
+        "activeTab": null,
+        "hasPartnersTableHeaders": false,
+        "hasWorkshopApproval": true,
+        "hasFleetCards": false,
+        "snippetTail": "IN 1 Đơn giá điện: 5.000 ₫/kWh Nhân công vận hành: —/h Đường dây nóng: 0943750069 Xem Đội Máy Đình Chỉ MIỀN BẮC Đã duyệt Xưởng MES Test (VCUBE Test) Địa chỉ test — chủ dự án sửa TỔNG MÁY 0 RẢNH — Chưa có dữ liệu trạng thái máy ĐANG IN 0 Đơn giá điện: —/kWh Nhân công vận hành: —/h Xem Đội Máy Đình Chỉ"
+      },
+      "pageErrors": []
+    },
+    "partners-390": {
+      "initial": {
+        "tabLabels": [
+          "Danh Sách Xưởng",
+          "Đội Máy",
+          "Tồn Kho Nhựa",
+          "Đối Tác (DB)2",
+          "Thêm Đối Tác"
+        ],
+        "activeTab": "Thêm Đối Tác",
+        "hasPartnersTableHeaders": true,
+        "hasWorkshopApproval": false,
+        "hasFleetCards": false,
+        "snippetTail": "C [MẪU] Xưởng in Demo 02 [MẪU] Địa chỉ xưởng demo — để xoá HANOI [MẪU] Người liên hệ demo 0000000000 FDM SLA 1 / 3 1h 4.5 / 5.0 Đang hoạt động Giảm tải Sửa Xưởng MES Test (VCUBE Test) Địa chỉ test — chủ dự án sửa HANOI Test — FDM SLA — 0h 4.9 / 5.0 Đang hoạt động Giảm tải Sửa 1–2 / 2 1 / 1"
+      },
+      "afterWorkshops": {
+        "tabLabels": [
+          "Danh Sách Xưởng",
+          "Đội Máy",
+          "Tồn Kho Nhựa",
+          "Đối Tác (DB)2",
+          "Xem Đội Máy",
+          "Xem Đội Máy"
+        ],
+        "activeTab": null,
+        "hasPartnersTableHeaders": false,
+        "hasWorkshopApproval": true,
+        "hasFleetCards": false,
+        "snippetTail": "IN 1 Đơn giá điện: 5.000 ₫/kWh Nhân công vận hành: —/h Đường dây nóng: 0943750069 Xem Đội Máy Đình Chỉ MIỀN BẮC Đã duyệt Xưởng MES Test (VCUBE Test) Địa chỉ test — chủ dự án sửa TỔNG MÁY 0 RẢNH — Chưa có dữ liệu trạng thái máy ĐANG IN 0 Đơn giá điện: —/kWh Nhân công vận hành: —/h Xem Đội Máy Đình Chỉ"
+      },
+      "pageErrors": []
+    }
+  }
+}

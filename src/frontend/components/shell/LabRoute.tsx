@@ -6,28 +6,56 @@
  *   - chưa có hàng, hoặc `verified_status='Pending'` ⇒ `WorkshopOnboardingWizard`;
  *   - đã có hàng (đã duyệt) ⇒ bảng điều khiển xưởng `WorkshopSettingsView`.
  * Trước W1a, `/lab` không tồn tại trong router nên cả hai module trên không có người gọi.
+ * Mock marketplace (M3-02): gate `ready` ngay với hồ sơ xưởng A demo — KHÔNG gọi DB/Supabase.
  */
 
 import React, { useEffect, useState } from 'react';
 import type { WorkshopProfile } from '@/types';
 import { useAuth } from '@frontend/context/AuthContext';
 import { WorkshopService } from '@backend/services/workshopService';
+import { isMockMarketplace } from '@backend/marketplace/mode';
+import { MOCK_WORKSHOP_PROFILE } from '@frontend/components/workshop/settings/queueRowModel';
 import { PageSkeleton } from '@frontend/components/PageSkeleton';
 import { LabDashboardShell } from './LabDashboardShell';
 
 const WorkshopSettingsView = React.lazy(() => import('@frontend/views/WorkshopSettingsView'));
 const WorkshopOnboardingWizard = React.lazy(() => import('@frontend/components/onboarding/WorkshopOnboardingWizard'));
 
+/** Hồ sơ xưởng A demo cho cổng `/lab` — chuyển từ hồ sơ mock dùng chung sang kiểu DB. */
+const MOCK_LAB_PROFILE: WorkshopProfile = {
+  id: MOCK_WORKSHOP_PROFILE.id,
+  userId: MOCK_WORKSHOP_PROFILE.userId,
+  partnerId: MOCK_WORKSHOP_PROFILE.partnerId,
+  workshopName: MOCK_WORKSHOP_PROFILE.workshopName,
+  address: MOCK_WORKSHOP_PROFILE.address,
+  region: 'Bắc',
+  totalMachines: 0,
+  activeMachinesNow: 0,
+  verifiedStatus: 'Verified',
+  contactPhone: MOCK_WORKSHOP_PROFILE.contactPhone,
+  contactEmail: MOCK_WORKSHOP_PROFILE.contactEmail,
+  createdAt: MOCK_WORKSHOP_PROFILE.createdAt,
+  updatedAt: MOCK_WORKSHOP_PROFILE.updatedAt,
+};
+
 export const LabRoute: React.FC<{
   onNavigate: (screen: string, payload?: any) => void;
   onShowToast: (msg: string) => void;
 }> = ({ onNavigate, onShowToast }) => {
   const { user } = useAuth();
-  const [gate, setGate] = useState<'loading' | 'onboarding' | 'ready'>('loading');
-  const [profile, setProfile] = useState<WorkshopProfile | null>(null);
+  const mockMode = isMockMarketplace();
+  const [gate, setGate] = useState<'loading' | 'onboarding' | 'ready'>(
+    mockMode ? 'ready' : 'loading'
+  );
+  const [profile, setProfile] = useState<WorkshopProfile | null>(
+    mockMode ? MOCK_LAB_PROFILE : null
+  );
 
   useEffect(() => {
+    // Mock mode: hồ sơ + cổng đã seed ở useState; không gọi WorkshopService/DB.
+    if (mockMode) return;
     let cancelled = false;
+
     if (!user?.id) {
       // RoleGuard đã chặn khách; tới đây mà không có uid thì không thể xác định hồ sơ.
       setGate('loading');
@@ -49,7 +77,7 @@ export const LabRoute: React.FC<{
     return () => {
       cancelled = true;
     };
-  }, [user?.id]);
+  }, [user?.id, mockMode]);
 
   if (gate === 'loading') {
     return (

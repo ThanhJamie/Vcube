@@ -1,4 +1,5 @@
 import { AdminNavSection } from '@/types';
+import { isMockAdminSectionAllowed, type MockAdminRole } from '@backend/marketplace/mock/roles';
 
 export type { AdminNavSection };
 
@@ -143,15 +144,30 @@ function navBadge(id: AdminNavItemId, counts: AdminNavCounts): string | null {
   return count > 0 ? `${count}` : null;
 }
 
-export function buildAdminNavGroups(counts: AdminNavCounts): AdminNavGroup[] {
+/**
+ * Vai trò admin demo (M4-04): chỉ hiện mục mà vai trò được mô phỏng có quyền.
+ * Mục "sắp có" (Đối soát) thuộc khu tiền ⇒ chỉ hiện với `full`/`finance`.
+ */
+function isNavItemAllowed(role: MockAdminRole, id: AdminNavItemId): boolean {
+  if (role === 'full') return true;
+  if (id === ADMIN_NAV_PLACEHOLDER_ID) return role === 'finance';
+  return isMockAdminSectionAllowed(role, id);
+}
+
+export function buildAdminNavGroups(
+  counts: AdminNavCounts,
+  role: MockAdminRole = 'full'
+): AdminNavGroup[] {
   return ADMIN_NAV_LAYOUT.map((group) => ({
     group: group.group,
-    items: group.items.map((item) => ({
-      ...item,
-      badge: item.disabled ? null : navBadge(item.id, counts),
-      badgeColor: BADGE_MUTED,
-    })),
-  }));
+    items: group.items
+      .filter((item) => isNavItemAllowed(role, item.id))
+      .map((item) => ({
+        ...item,
+        badge: item.disabled ? null : navBadge(item.id, counts),
+        badgeColor: BADGE_MUTED,
+      })),
+  })).filter((group) => group.items.length > 0);
 }
 
 export interface AdminNavEntry {

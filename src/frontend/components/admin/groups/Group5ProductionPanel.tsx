@@ -4,13 +4,15 @@ import {
   KANBAN_STAGES,
   ProductionJob,
   ProductionRegion,
-  ProductionStageKey,
-  STATUS_BY_STAGE,
+  STATUS_BY_STAGE_INDEX,
   paymentBadgeOf, regionFromAddress, stageMoveOf,
 } from '@frontend/stores/useProductionStore';
+import { stageIndexFromStatus } from '../../OrderProgress';
 import { Order, WorkshopProfile } from '@/types';
 import { dbService } from '../../../../backend/supabase/database';
 import { WorkshopService } from '../../../../backend/services/workshopService';
+import { getMarketplace, MOCK_WORKSHOP_OPTIONS } from '../../../../backend/marketplace';
+import { isMockMarketplace } from '../../../../backend/marketplace/mode';
 import { AdminOrderDetailPanel } from '../orders/AdminOrderDetailPanel';
 import { ProductionFleetTab } from '../orders/ProductionFleetTab';
 import { EMPTY_VALUE, formatNumber } from '../../../lib/format';
@@ -45,25 +47,11 @@ type ProductionTab = 'kanban' | 'dispatcher' | 'fleet';
 const numOrDash = (v: number | null | undefined, suffix = ''): string =>
   typeof v === 'number' && Number.isFinite(v) ? `${formatNumber(v)}${suffix}` : EMPTY_VALUE;
 
-/** `orders.status` → nấc Kanban; CHỈ dùng khi `orders.status_stage_index` chưa được ghi. */
-const STAGE_KEY_BY_STATUS: Record<Order['status'], ProductionStageKey> = {
-  pending_payment: 'pending_payment',
-  processing: 'cad_prep',
-  printing: 'printing',
-  post_processing: 'post_processing',
-  packaging: 'packaging',
-  shipping: 'delivering',
-  completed: 'delivering',
-  cancelled: 'pending_payment',
-};
-
-const stageIndexOf = (order: Order): number => {
-  const reported = order.statusStageIndex;
-  if (typeof reported === 'number' && KANBAN_STAGES[reported]) return reported;
-  const key = STAGE_KEY_BY_STATUS[order.status] ?? 'pending_payment';
-  const idx = KANBAN_STAGES.findIndex((s) => s.key === key);
-  return idx >= 0 ? idx : 0;
-};
+/** `orders.status` → nấc MỘT nguồn: `stageIndexFromStatus` của OrderProgress (khách/xưởng dùng chung). */
+const stageIndexOf = (order: Order): number =>
+  typeof order.statusStageIndex === 'number' && KANBAN_STAGES[order.statusStageIndex]
+    ? order.statusStageIndex
+    : (stageIndexFromStatus(order.status) ?? 0);
 
 /** `'20%'` → 20; chuỗi không phải số ⇒ `null` (KHÔNG thay bằng 25). */
 const parsePercent = (raw?: string): number | null => {
@@ -109,7 +97,7 @@ const orderToProductionJob = (order: Order): ProductionJob => {
     region: regionFromAddress(`${address.district || ''} ${address.city || ''} ${address.address || ''}`),
     orderStatus: order.status,
     stageIndex,
-    stageKey: stage.key,
+    stageKey: stage.id,
     itemsSummary: summary,
     materialName: uniqText(items.map((i) => i.material)),
     colorName: uniqText(items.map((i) => i.color)),
@@ -170,6 +158,10 @@ export const Group5ProductionPanel: React.FC<Group5ProductionPanelProps> = ({
 
   const [editingJobNotes, setEditingJobNotes] = useState<string>('');
   const [qcNotesInput, setQcNotesInput] = useState<string>('');
+  const mockMarketplace = isMockMarketplace();
+  // Mở modal sau 1 nhịp: `<dialog>` mount sẵn `open` bị StrictMode (dev) đóng ngay.
+  const [detailOpen, setDetailOpen] = useState(false);
+  useEffect(() => setDetailOpen(Boolean(selectedJobId)), [selectedJobId]);
 
   // ==========================================================================
   // ĐƠN THẬT TỪ SUPABASE — nguồn DUY NHẤT của bảng Kanban
@@ -188,7 +180,7 @@ export const Group5ProductionPanel: React.FC<Group5ProductionPanelProps> = ({
     setIsLoading(true);
     setLoadError(null);
     try {
-      const rows = await dbService.getOrders();
+      const rows = mockMarketplace ? await getMarketplace().admin.orders.listAll() : await dbService.getOrders();
       setOrders(Array.isArray(rows) ? rows : []);
     } catch (err: any) {
       // Lỗi thật ⇒ KHÔNG hiện 0 như thể bảng rỗng, KHÔNG rơi về fixture/localStorage.
@@ -210,6 +202,7 @@ export const Group5ProductionPanel: React.FC<Group5ProductionPanelProps> = ({
    */
   const [workshopPartners, setWorkshopPartners] = useState<WorkshopProfile[]>([]);
   useEffect(() => {
+    if (mockMarketplace) return;
     let alive = true;
     WorkshopService.getWorkshopProfiles()
       .then((list) => {
@@ -225,6 +218,8 @@ export const Group5ProductionPanel: React.FC<Group5ProductionPanelProps> = ({
       alive = false;
     };
   }, []);
+
+  const workshopOptions = useMemo(() => (mockMarketplace ? MOCK_WORKSHOP_OPTIONS : workshopPartners.map((p) => ({ id: p.partnerId as string, name: p.workshopName }))), [mockMarketplace, workshopPartners]);
 
   /**
    * Trường KHÔNG có cột trong `orders` (ghi chú kỹ thuật, kết quả QC): giữ TRONG PHIÊN, không
@@ -242,9 +237,7 @@ export const Group5ProductionPanel: React.FC<Group5ProductionPanelProps> = ({
   const jobs = useMemo<ProductionJob[]>(() => {
     // Đơn đã huỷ không còn nằm trong quy trình sản xuất.
     const live = (orders ?? []).filter((o) => o.status !== 'cancelled');
-    const partnerNameById = new Map(
-      workshopPartners.filter((p) => p.partnerId).map((p) => [p.partnerId as string, p.workshopName]),
-    );
+    const partnerNameById = new Map(workshopOptions.map((option) => [option.id, option.name]));
     return live.map((order) => {
       const job = orderToProductionJob(order);
       // `assigned_workshop_id` có thật trong DB (B1b) — trước đây mapping cố định `null`
@@ -261,7 +254,7 @@ export const Group5ProductionPanel: React.FC<Group5ProductionPanelProps> = ({
       const patch = sessionPatches[job.id];
       return patch ? { ...withDispatch, ...patch } : withDispatch;
     });
-  }, [orders, sessionPatches, workshopPartners]);
+  }, [orders, sessionPatches, workshopOptions]);
 
   const selectedJob = jobs.find((j) => j.id === selectedJobId) || null;
 
@@ -306,8 +299,10 @@ export const Group5ProductionPanel: React.FC<Group5ProductionPanelProps> = ({
     // Guard DUY NHẤT trước khi ghi DB: một nấc/lần, VietQR phải đã trả (COD được).
     const move = stageMoveOf(job, stage.index);
     if (!move.ok) { onShowToast?.(`Không chuyển được nấc: ${move.reason}.`); return false; }
-    const status = STATUS_BY_STAGE[stage.key];
-    const result = await dbService.updateOrderStatus(job.id, stage.index, status);
+    const status = STATUS_BY_STAGE_INDEX[stage.index];
+    const result = mockMarketplace
+      ? await getMarketplace().admin.orders.advanceStage(job.id, stage.index).then(() => ({ success: true as const, error: undefined }), (err: unknown) => ({ success: false as const, error: err instanceof Error ? err.message : undefined }))
+      : await dbService.updateOrderStatus(job.id, stage.index, status);
     if (!result.success) {
       onShowToast?.(
         `Cập nhật nấc sản xuất thất bại: ${result.error || 'lỗi không xác định'}`
@@ -330,21 +325,21 @@ export const Group5ProductionPanel: React.FC<Group5ProductionPanelProps> = ({
       return;
     }
     const next = KANBAN_STAGES[job.stageIndex + 1];
-    void persistStage(job, next.index, `Đã chuyển sang: ${next.labelVi}`);
+    void persistStage(job, next.index, `Đã chuyển sang: ${next.label}`);
   };
 
   const handleRegress = (jobId: string) => {
     const job = jobs.find((j) => j.id === jobId);
     if (!job || job.stageIndex <= 0) return;
     const prev = KANBAN_STAGES[job.stageIndex - 1];
-    void persistStage(job, prev.index, `Đã lùi về: ${prev.shortVi}`);
+    void persistStage(job, prev.index, `Đã lùi về: ${prev.shortLabel}`);
   };
 
   const handleSetStage = (jobId: string, stageIndex: number) => {
     const job = jobs.find((j) => j.id === jobId);
     const stage = KANBAN_STAGES[stageIndex];
     if (!job || !stage) return;
-    void persistStage(job, stage.index, `Đã đặt nấc: ${stage.shortVi}`);
+    void persistStage(job, stage.index, `Đã đặt nấc: ${stage.shortLabel}`);
   };
 
   // Phân bổ đơn → trạm in (admin). Ghi thật xuống `orders.assigned_workshop_id`; RLS +
@@ -360,7 +355,8 @@ export const Group5ProductionPanel: React.FC<Group5ProductionPanelProps> = ({
     }
     setAssigningJobId(job.id);
     try {
-      await dbService.assignOrderWorkshop(job.id, workshopId);
+      if (mockMarketplace) await getMarketplace().admin.orders.assignWorkshop(job.id, workshopId);
+      else await dbService.assignOrderWorkshop(job.id, workshopId);
       setOrders((prev) =>
         prev ? prev.map((o) => (o.id === job.id ? { ...o, assignedWorkshopId: workshopId } : o)) : prev,
       );
@@ -449,7 +445,7 @@ export const Group5ProductionPanel: React.FC<Group5ProductionPanelProps> = ({
             </h2>
             <div className="mt-0.5">
               <InfoTip label="Điều phối sản xuất hoạt động thế nào?">
-                Thẻ Kanban là ĐƠN THẬT trong bảng orders; chuyển nấc ghi thẳng xuống Supabase. Điều phối trạm in cần trạm đã được khai báo.
+                {mockMarketplace ? 'DEMO: thẻ Kanban là đơn trong mock state; chuyển nấc/phân bổ chỉ ghi state demo — không gọi Supabase.' : 'Thẻ Kanban là ĐƠN THẬT trong bảng orders; chuyển nấc ghi thẳng xuống Supabase. Điều phối trạm in cần trạm đã được khai báo.'}
               </InfoTip>
             </div>
           </div>
@@ -672,7 +668,7 @@ export const Group5ProductionPanel: React.FC<Group5ProductionPanelProps> = ({
 
                   return (
                     <div
-                      key={stage.key}
+                      key={stage.id}
                       className="flex w-full flex-col rounded-lg border border-line-subtle bg-surface-muted/50 p-3 md:w-[260px] md:max-h-[780px] md:shrink-0"
                     >
                       {/* Column Header */}
@@ -683,7 +679,7 @@ export const Group5ProductionPanel: React.FC<Group5ProductionPanelProps> = ({
                           </div>
                           <div className="min-w-0">
                             <h3 className="text-xs font-semibold uppercase tracking-wider text-fg-muted truncate">
-                              {stage.shortVi}
+                              {stage.shortLabel}
                             </h3>
                             <p className="text-xs text-fg-subtle truncate">{stage.role.replace('Sale Hub', 'Kinh doanh').replace('Slicing', 'cắt lớp').replace('Farm', 'xưởng in')}</p>
                           </div>
@@ -847,7 +843,7 @@ export const Group5ProductionPanel: React.FC<Group5ProductionPanelProps> = ({
                                       variant="primary"
                                       size="sm"
                                       trailingIcon={<Icon name="arrow_forward" size={14} />}
-                                      title={next.ok ? `Chuyển sang: ${KANBAN_STAGES[stage.index + 1].shortVi}` : next.reason}
+                                      title={next.ok ? `Chuyển sang: ${KANBAN_STAGES[stage.index + 1].shortLabel}` : next.reason}
                                       disabled={!next.ok}
                                       onClick={() => handleAdvance(job.id)}
                                     >
@@ -892,7 +888,7 @@ export const Group5ProductionPanel: React.FC<Group5ProductionPanelProps> = ({
                     Phân Bổ Đơn Về Trạm Xưởng
                   </h3>
                   <p className="text-xs text-warning mt-0.5">
-                    Danh sách đơn THẬT chưa được phân bổ. Vùng miền suy từ địa chỉ giao hàng; đề xuất chỉ xuất hiện khi đã có trạm in được khai báo.
+                    {mockMarketplace ? 'Đơn trong mock state chưa được phân bổ. Chọn trạm in bên dưới — ghi state demo, không ghi DB.' : 'Danh sách đơn THẬT chưa được phân bổ. Vùng miền suy từ địa chỉ giao hàng; đề xuất chỉ xuất hiện khi đã có trạm in được khai báo.'}
                   </p>
                 </div>
               </div>
@@ -905,7 +901,7 @@ export const Group5ProductionPanel: React.FC<Group5ProductionPanelProps> = ({
             </div>
 
             {/* Chưa có trạm in nào ⇒ không thể chốt phân bổ: nói thẳng, KHÔNG hiện nút "thành công giả" */}
-            {workshops.length === 0 && (
+            {workshopOptions.length === 0 && (
               <div className="bg-surface-muted border border-line rounded-md p-3 text-xs text-fg-muted flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <span className="flex items-start gap-1.5">
                   <Icon name="info" size={16} className="text-primary shrink-0 mt-0.5" />
@@ -1096,7 +1092,7 @@ export const Group5ProductionPanel: React.FC<Group5ProductionPanelProps> = ({
                             <span className="text-xs font-medium text-positive">Đã có xưởng nhận</span>
                           )}
                         </div>
-                        {workshopPartners.length === 0 ? (
+                        {workshopOptions.length === 0 ? (
                           <p className="text-xs text-fg-muted">
                             Chưa có trạm in nào có <span className="font-mono">partner_id</span>. Khai trạm in trước khi phân bổ.
                           </p>
@@ -1110,10 +1106,7 @@ export const Group5ProductionPanel: React.FC<Group5ProductionPanelProps> = ({
                               onChange={(e) =>
                                 setAssignSelection((prev) => ({ ...prev, [job.id]: e.target.value }))
                               }
-                              options={workshopPartners.map((p) => ({
-                                value: p.partnerId as string,
-                                label: p.workshopName,
-                              }))}
+                              options={workshopOptions.map((option) => ({ value: option.id, label: option.name }))}
                             />
                             <Button
                               size="sm"
@@ -1155,7 +1148,7 @@ export const Group5ProductionPanel: React.FC<Group5ProductionPanelProps> = ({
       {/* 5. JOB DETAILS MODAL — thẻ đang chọn = đơn THẬT trong `orders` */}
       {selectedJob && (
         <Modal
-          open
+          open={detailOpen}
           onClose={() => setSelectedJobId(null)}
           size="lg"
           title={
@@ -1167,7 +1160,7 @@ export const Group5ProductionPanel: React.FC<Group5ProductionPanelProps> = ({
                 <span className="flex items-center gap-2">
                   <span className="font-mono font-bold tabular-nums text-base text-fg">{selectedJob.orderNumber}</span>
                   <span className="text-xs px-2 py-0.5 rounded-full bg-surface-muted border border-line text-fg-muted font-mono">
-                    Nấc {selectedJob.stageIndex + 1}: {KANBAN_STAGES[selectedJob.stageIndex].shortVi}
+                    Nấc {selectedJob.stageIndex + 1}: {KANBAN_STAGES[selectedJob.stageIndex].shortLabel}
                   </span>
                   <span className={`text-xs font-medium px-2 py-0.5 rounded-full border ${paymentBadgeOf(selectedJob).className}`} title={paymentBadgeOf(selectedJob).detail}>{paymentBadgeOf(selectedJob).label}</span>
                 </span>
@@ -1181,7 +1174,7 @@ export const Group5ProductionPanel: React.FC<Group5ProductionPanelProps> = ({
               {/* Stage Progression Buttons — ghi xuống Supabase */}
               <div>
                 <p className="text-xs font-semibold text-fg-muted uppercase tracking-wider block mb-2">
-                  Chuyển Nấc Kế Tiếp (ghi orders.status_stage_index xuống Supabase)
+                  Chuyển Nấc Kế Tiếp ({mockMarketplace ? 'ghi mock state — không gọi Supabase' : 'ghi orders.status_stage_index xuống Supabase'})
                 </p>
                 <p className="text-xs text-fg-muted mb-2">Chỉ bấm được nấc ngay sau nấc hiện tại; VietQR phải đã thanh toán trước khi bắt đầu — COD được phép.</p>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -1190,7 +1183,7 @@ export const Group5ProductionPanel: React.FC<Group5ProductionPanelProps> = ({
                     const isNext = s.index === selectedJob.stageIndex + 1;
                     return (
                       <Button
-                        key={s.key}
+                        key={s.id}
                         variant={selectedJob.stageIndex === s.index ? 'primary' : 'secondary'}
                         size="sm"
                         className="justify-start gap-1.5"
@@ -1205,7 +1198,7 @@ export const Group5ProductionPanel: React.FC<Group5ProductionPanelProps> = ({
                         onClick={() => handleSetStage(selectedJob.id, s.index)}
                       >
                         <span className="font-mono text-xs opacity-75">Nấc #{s.index + 1}</span>
-                        <span className="truncate text-xs font-semibold">{s.shortVi}</span>
+                        <span className="truncate text-xs font-semibold">{s.shortLabel}</span>
                       </Button>
                     );
                   })}
@@ -1279,7 +1272,7 @@ export const Group5ProductionPanel: React.FC<Group5ProductionPanelProps> = ({
                 <div className="flex items-center justify-between">
                   <span className="font-semibold text-danger flex items-center gap-1.5">
                     <Icon name="verified" size={18} className="text-danger" />
-                    Kiểm Định Đo Dung Sai &amp; QC (chỉ trong phiên)
+                    {mockMarketplace ? 'QC demo — admin chỉ đọc (ghi QC thuộc xưởng M3-03)' : 'Kiểm Định Đo Dung Sai & QC (chỉ trong phiên)'}
                   </span>
                   <span className={`text-xs font-medium px-2.5 py-0.5 rounded-full border ${
                     selectedJob.qcInspectionPassed ? 'bg-positive-tint text-positive border-positive/20' : 'bg-surface-muted text-fg-muted border-line'
@@ -1292,7 +1285,7 @@ export const Group5ProductionPanel: React.FC<Group5ProductionPanelProps> = ({
                   {(control) => (
                     <Input
                       {...control}
-                      type="text"
+                      type="text" disabled={mockMarketplace}
                       value={qcNotesInput}
                       onChange={(e) => setQcNotesInput(e.target.value)}
                       placeholder="Kết quả đo kiểm / lý do không đạt..."
@@ -1303,7 +1296,7 @@ export const Group5ProductionPanel: React.FC<Group5ProductionPanelProps> = ({
                 <div className="flex flex-wrap items-center gap-2">
                   <Button
                     variant="primary"
-                    size="sm"
+                    size="sm" disabled={mockMarketplace}
                     leadingIcon={<Icon name="check" size={14} />}
                     onClick={() => {
                       const note = qcNotesInput.trim();
@@ -1322,7 +1315,7 @@ export const Group5ProductionPanel: React.FC<Group5ProductionPanelProps> = ({
 
                   <Button
                     variant="danger-ghost"
-                    size="sm"
+                    size="sm" disabled={mockMarketplace}
                     leadingIcon={<Icon name="close" size={14} />}
                     onClick={() => {
                       const note = qcNotesInput.trim();

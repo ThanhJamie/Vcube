@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useDesignerAdminStore, DesignerRow } from '@frontend/stores/useDesignerAdminStore';
 import { dbService } from '../../../../backend/supabase/database';
+import { isMockMarketplace } from '../../../../backend/marketplace/mode';
 import { AppUserProfile } from '../../../../types';
 import { Badge, Button, DataTable, EmptyState, Field, Icon, InfoTip, Input, Modal, Skeleton } from '@frontend/ui';
 import type { DataTableColumn } from '@frontend/ui';
@@ -74,6 +75,12 @@ export const Group2DesignersPanel: React.FC<Group2DesignersPanelProps> = ({
   const [usersError, setUsersError] = useState<string | null>(null);
 
   useEffect(() => {
+    // M4-02b: mock không đọc `user_profiles` — bỏ trống email/SĐT (không bịa) và 0 request.
+    if (isMockMarketplace()) {
+      setUsers([]);
+      setUsersError(null);
+      return;
+    }
     let alive = true;
     void (async () => {
       try {
@@ -158,7 +165,9 @@ export const Group2DesignersPanel: React.FC<Group2DesignersPanelProps> = ({
       }
       setEditingDesigner(null);
       onShowToast?.(
-        `Đã lưu vào designer_profiles: ${editingDesigner.displayName}`
+        isMockMarketplace()
+          ? `DEMO — Đã lưu hoa hồng ${royaltyDraft}% cho ${editingDesigner.displayName}`
+          : `Đã lưu vào designer_profiles: ${editingDesigner.displayName}`
       );
     } finally {
       setIsSavingDesigner(false);
@@ -275,7 +284,9 @@ export const Group2DesignersPanel: React.FC<Group2DesignersPanelProps> = ({
           <div className="text-xs text-fg-subtle font-medium mt-0.5">
             {error
               ? 'Lỗi đọc designer_profiles'
-              : 'Bảng designer_profiles'}
+              : isMockMarketplace()
+                ? 'Dữ liệu demo (sessionStorage)'
+                : 'Bảng designer_profiles'}
           </div>
         </div>
 

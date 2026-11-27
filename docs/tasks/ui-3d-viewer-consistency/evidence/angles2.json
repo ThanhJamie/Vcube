@@ -1,0 +1,847 @@
+[
+  {
+    "surface": "PDP",
+    "viewport": "390",
+    "check": "CAD popover has “Góc nhìn” row",
+    "ok": true
+  },
+  {
+    "surface": "PDP",
+    "viewport": "390",
+    "check": "4 angle buttons ISO/TRÊN/TRƯỚC/CẠNH",
+    "ok": true,
+    "detail": "CHUẨN*,TRÊN,TRƯỚC,CẠNH"
+  },
+  {
+    "surface": "PDP",
+    "viewport": "390",
+    "check": "default ISO pressed",
+    "ok": true,
+    "detail": "Góc nhìn CHUẨN:true | Góc nhìn TRÊN:false | Góc nhìn TRƯỚC:false | Góc nhìn CẠNH:false"
+  },
+  {
+    "surface": "PDP",
+    "viewport": "390",
+    "check": "all 6 tool rows present",
+    "ok": true,
+    "detail": "Thước cặp(off),Khung bao(off),Bàn in(off),Căn vừa khung(off),Chụp ảnh PNG,Cắt lớp"
+  },
+  {
+    "surface": "PDP",
+    "viewport": "390",
+    "check": "popover controls ≥44px",
+    "ok": true,
+    "detail": "{\"count\":11,\"small\":[]}"
+  },
+  {
+    "surface": "PDP",
+    "viewport": "390",
+    "check": "last tool row reachable by scroll",
+    "ok": true,
+    "detail": "6 tool rows, scrollHeight=411 clientHeight=238"
+  },
+  {
+    "surface": "PDP",
+    "viewport": "390",
+    "check": "angle click closes menu",
+    "ok": true
+  },
+  {
+    "surface": "PDP",
+    "viewport": "390",
+    "check": "TRƯỚC becomes active (aria-pressed)",
+    "ok": true,
+    "detail": "pressed=true"
+  },
+  {
+    "surface": "PDP",
+    "viewport": "390",
+    "check": "0 pageerror/console error",
+    "ok": true,
+    "detail": "[]"
+  },
+  {
+    "surface": "Quick view",
+    "viewport": "390",
+    "check": "CAD popover has “Góc nhìn” row",
+    "ok": true
+  },
+  {
+    "surface": "Quick view",
+    "viewport": "390",
+    "check": "4 angle buttons ISO/TRÊN/TRƯỚC/CẠNH",
+    "ok": true,
+    "detail": "CHUẨN*,TRÊN,TRƯỚC,CẠNH"
+  },
+  {
+    "surface": "Quick view",
+    "viewport": "390",
+    "check": "default ISO pressed",
+    "ok": true,
+    "detail": "Góc nhìn CHUẨN:true | Góc nhìn TRÊN:false | Góc nhìn TRƯỚC:false | Góc nhìn CẠNH:false"
+  },
+  {
+    "surface": "Quick view",
+    "viewport": "390",
+    "check": "all 6 tool rows present",
+    "ok": true,
+    "detail": "Thước cặp(off),Khung bao(off),Bàn in(off),Căn vừa khung(off),Chụp ảnh PNG,Cắt lớp"
+  },
+  {
+    "surface": "Quick view",
+    "viewport": "390",
+    "check": "popover controls ≥44px",
+    "ok": true,
+    "detail": "{\"count\":11,\"small\":[]}"
+  },
+  {
+    "surface": "Quick view",
+    "viewport": "390",
+    "check": "last tool row reachable by scroll",
+    "ok": true,
+    "detail": "6 tool rows, scrollHeight=472 clientHeight=472"
+  },
+  {
+    "surface": "Quick view",
+    "viewport": "390",
+    "check": "angle click closes menu",
+    "ok": true
+  },
+  {
+    "surface": "Quick view",
+    "viewport": "390",
+    "check": "TRƯỚC becomes active (aria-pressed)",
+    "ok": true,
+    "detail": "pressed=true"
+  },
+  {
+    "surface": "Quick view",
+    "viewport": "390",
+    "check": "0 pageerror/console error",
+    "ok": true,
+    "detail": "[]"
+  },
+  {
+    "surface": "Asset preview",
+    "viewport": "390",
+    "check": "CAD popover has “Góc nhìn” row",
+    "ok": true
+  },
+  {
+    "surface": "Asset preview",
+    "viewport": "390",
+    "check": "4 angle buttons ISO/TRÊN/TRƯỚC/CẠNH",
+    "ok": true,
+    "detail": "CHUẨN*,TRÊN,TRƯỚC,CẠNH"
+  },
+  {
+    "surface": "Asset preview",
+    "viewport": "390",
+    "check": "default ISO pressed",
+    "ok": true,
+    "detail": "Góc nhìn CHUẨN:true | Góc nhìn TRÊN:false | Góc nhìn TRƯỚC:false | Góc nhìn CẠNH:false"
+  },
+  {
+    "surface": "Asset preview",
+    "viewport": "390",
+    "check": "all 6 tool rows present",
+    "ok": true,
+    "detail": "Thước cặp(off),Khung bao(off),Bàn in(off),Căn vừa khung(off),Chụp ảnh PNG,Cắt lớp"
+  },
+  {
+    "surface": "Asset preview",
+    "viewport": "390",
+    "check": "popover controls ≥44px",
+    "ok": true,
+    "detail": "{\"count\":11,\"small\":[]}"
+  },
+  {
+    "surface": "Asset preview",
+    "viewport": "390",
+    "check": "last tool row reachable by scroll",
+    "ok": true,
+    "detail": "6 tool rows, scrollHeight=425 clientHeight=425"
+  },
+  {
+    "surface": "Asset preview",
+    "viewport": "390",
+    "check": "angle click closes menu",
+    "ok": true
+  },
+  {
+    "surface": "Asset preview",
+    "viewport": "390",
+    "check": "TRƯỚC becomes active (aria-pressed)",
+    "ok": true,
+    "detail": "pressed=true"
+  },
+  {
+    "surface": "Asset preview",
+    "viewport": "390",
+    "check": "0 pageerror/console error",
+    "ok": true,
+    "detail": "[]"
+  },
+  {
+    "surface": "Designer models",
+    "viewport": "390",
+    "check": "CAD popover has “Góc nhìn” row",
+    "ok": true
+  },
+  {
+    "surface": "Designer models",
+    "viewport": "390",
+    "check": "4 angle buttons ISO/TRÊN/TRƯỚC/CẠNH",
+    "ok": true,
+    "detail": "CHUẨN*,TRÊN,TRƯỚC,CẠNH"
+  },
+  {
+    "surface": "Designer models",
+    "viewport": "390",
+    "check": "default ISO pressed",
+    "ok": true,
+    "detail": "Góc nhìn CHUẨN:true | Góc nhìn TRÊN:false | Góc nhìn TRƯỚC:false | Góc nhìn CẠNH:false"
+  },
+  {
+    "surface": "Designer models",
+    "viewport": "390",
+    "check": "all 6 tool rows present",
+    "ok": true,
+    "detail": "Thước cặp(off),Khung bao(off),Bàn in(off),Căn vừa khung(off),Chụp ảnh PNG,Cắt lớp"
+  },
+  {
+    "surface": "Designer models",
+    "viewport": "390",
+    "check": "popover controls ≥44px",
+    "ok": true,
+    "detail": "{\"count\":11,\"small\":[]}"
+  },
+  {
+    "surface": "Designer models",
+    "viewport": "390",
+    "check": "last tool row reachable by scroll",
+    "ok": true,
+    "detail": "6 tool rows, scrollHeight=472 clientHeight=472"
+  },
+  {
+    "surface": "Designer models",
+    "viewport": "390",
+    "check": "angle click closes menu",
+    "ok": true
+  },
+  {
+    "surface": "Designer models",
+    "viewport": "390",
+    "check": "TRƯỚC becomes active (aria-pressed)",
+    "ok": true,
+    "detail": "pressed=true"
+  },
+  {
+    "surface": "Designer models",
+    "viewport": "390",
+    "check": "0 pageerror/console error",
+    "ok": true,
+    "detail": "[]"
+  },
+  {
+    "surface": "Designer upload",
+    "viewport": "390",
+    "check": "CAD popover has “Góc nhìn” row",
+    "ok": true
+  },
+  {
+    "surface": "Designer upload",
+    "viewport": "390",
+    "check": "4 angle buttons ISO/TRÊN/TRƯỚC/CẠNH",
+    "ok": true,
+    "detail": "CHUẨN*,TRÊN,TRƯỚC,CẠNH"
+  },
+  {
+    "surface": "Designer upload",
+    "viewport": "390",
+    "check": "default ISO pressed",
+    "ok": true,
+    "detail": "Góc nhìn CHUẨN:true | Góc nhìn TRÊN:false | Góc nhìn TRƯỚC:false | Góc nhìn CẠNH:false"
+  },
+  {
+    "surface": "Designer upload",
+    "viewport": "390",
+    "check": "all 6 tool rows present",
+    "ok": true,
+    "detail": "Thước cặp(off),Khung bao(off),Bàn in(off),Căn vừa khung(off),Chụp ảnh PNG,Cắt lớp"
+  },
+  {
+    "surface": "Designer upload",
+    "viewport": "390",
+    "check": "popover controls ≥44px",
+    "ok": true,
+    "detail": "{\"count\":11,\"small\":[]}"
+  },
+  {
+    "surface": "Designer upload",
+    "viewport": "390",
+    "check": "last tool row reachable by scroll",
+    "ok": true,
+    "detail": "6 tool rows, scrollHeight=430 clientHeight=430"
+  },
+  {
+    "surface": "Designer upload",
+    "viewport": "390",
+    "check": "angle click closes menu",
+    "ok": true
+  },
+  {
+    "surface": "Designer upload",
+    "viewport": "390",
+    "check": "TRƯỚC becomes active (aria-pressed)",
+    "ok": true,
+    "detail": "pressed=true"
+  },
+  {
+    "surface": "Designer upload",
+    "viewport": "390",
+    "check": "0 pageerror/console error",
+    "ok": true,
+    "detail": "[]"
+  },
+  {
+    "surface": "PDP",
+    "viewport": "768",
+    "check": "CAD popover has “Góc nhìn” row",
+    "ok": true
+  },
+  {
+    "surface": "PDP",
+    "viewport": "768",
+    "check": "4 angle buttons ISO/TRÊN/TRƯỚC/CẠNH",
+    "ok": true,
+    "detail": "CHUẨN*,TRÊN,TRƯỚC,CẠNH"
+  },
+  {
+    "surface": "PDP",
+    "viewport": "768",
+    "check": "default ISO pressed",
+    "ok": true,
+    "detail": "Góc nhìn CHUẨN:true | Góc nhìn TRÊN:false | Góc nhìn TRƯỚC:false | Góc nhìn CẠNH:false"
+  },
+  {
+    "surface": "PDP",
+    "viewport": "768",
+    "check": "all 6 tool rows present",
+    "ok": true,
+    "detail": "Thước cặp(off),Khung bao(off),Bàn in(off),Căn vừa khung(off),Chụp ảnh PNG,Cắt lớp"
+  },
+  {
+    "surface": "PDP",
+    "viewport": "768",
+    "check": "last tool row reachable by scroll",
+    "ok": true,
+    "detail": "6 tool rows, scrollHeight=418 clientHeight=418"
+  },
+  {
+    "surface": "PDP",
+    "viewport": "768",
+    "check": "angle click closes menu",
+    "ok": true
+  },
+  {
+    "surface": "PDP",
+    "viewport": "768",
+    "check": "TRƯỚC becomes active (aria-pressed)",
+    "ok": true,
+    "detail": "pressed=true"
+  },
+  {
+    "surface": "PDP",
+    "viewport": "768",
+    "check": "0 pageerror/console error",
+    "ok": true,
+    "detail": "[]"
+  },
+  {
+    "surface": "Quick view",
+    "viewport": "768",
+    "check": "CAD popover has “Góc nhìn” row",
+    "ok": true
+  },
+  {
+    "surface": "Quick view",
+    "viewport": "768",
+    "check": "4 angle buttons ISO/TRÊN/TRƯỚC/CẠNH",
+    "ok": true,
+    "detail": "CHUẨN*,TRÊN,TRƯỚC,CẠNH"
+  },
+  {
+    "surface": "Quick view",
+    "viewport": "768",
+    "check": "default ISO pressed",
+    "ok": true,
+    "detail": "Góc nhìn CHUẨN:true | Góc nhìn TRÊN:false | Góc nhìn TRƯỚC:false | Góc nhìn CẠNH:false"
+  },
+  {
+    "surface": "Quick view",
+    "viewport": "768",
+    "check": "all 6 tool rows present",
+    "ok": true,
+    "detail": "Thước cặp(off),Khung bao(off),Bàn in(off),Căn vừa khung(off),Chụp ảnh PNG,Cắt lớp"
+  },
+  {
+    "surface": "Quick view",
+    "viewport": "768",
+    "check": "last tool row reachable by scroll",
+    "ok": true,
+    "detail": "6 tool rows, scrollHeight=418 clientHeight=418"
+  },
+  {
+    "surface": "Quick view",
+    "viewport": "768",
+    "check": "angle click closes menu",
+    "ok": true
+  },
+  {
+    "surface": "Quick view",
+    "viewport": "768",
+    "check": "TRƯỚC becomes active (aria-pressed)",
+    "ok": true,
+    "detail": "pressed=true"
+  },
+  {
+    "surface": "Quick view",
+    "viewport": "768",
+    "check": "0 pageerror/console error",
+    "ok": true,
+    "detail": "[]"
+  },
+  {
+    "surface": "Asset preview",
+    "viewport": "768",
+    "check": "CAD popover has “Góc nhìn” row",
+    "ok": true
+  },
+  {
+    "surface": "Asset preview",
+    "viewport": "768",
+    "check": "4 angle buttons ISO/TRÊN/TRƯỚC/CẠNH",
+    "ok": true,
+    "detail": "CHUẨN*,TRÊN,TRƯỚC,CẠNH"
+  },
+  {
+    "surface": "Asset preview",
+    "viewport": "768",
+    "check": "default ISO pressed",
+    "ok": true,
+    "detail": "Góc nhìn CHUẨN:true | Góc nhìn TRÊN:false | Góc nhìn TRƯỚC:false | Góc nhìn CẠNH:false"
+  },
+  {
+    "surface": "Asset preview",
+    "viewport": "768",
+    "check": "all 6 tool rows present",
+    "ok": true,
+    "detail": "Thước cặp(off),Khung bao(off),Bàn in(off),Căn vừa khung(off),Chụp ảnh PNG,Cắt lớp"
+  },
+  {
+    "surface": "Asset preview",
+    "viewport": "768",
+    "check": "last tool row reachable by scroll",
+    "ok": true,
+    "detail": "6 tool rows, scrollHeight=418 clientHeight=418"
+  },
+  {
+    "surface": "Asset preview",
+    "viewport": "768",
+    "check": "angle click closes menu",
+    "ok": true
+  },
+  {
+    "surface": "Asset preview",
+    "viewport": "768",
+    "check": "TRƯỚC becomes active (aria-pressed)",
+    "ok": true,
+    "detail": "pressed=true"
+  },
+  {
+    "surface": "Asset preview",
+    "viewport": "768",
+    "check": "0 pageerror/console error",
+    "ok": true,
+    "detail": "[]"
+  },
+  {
+    "surface": "Designer models",
+    "viewport": "768",
+    "check": "CAD popover has “Góc nhìn” row",
+    "ok": true
+  },
+  {
+    "surface": "Designer models",
+    "viewport": "768",
+    "check": "4 angle buttons ISO/TRÊN/TRƯỚC/CẠNH",
+    "ok": true,
+    "detail": "CHUẨN*,TRÊN,TRƯỚC,CẠNH"
+  },
+  {
+    "surface": "Designer models",
+    "viewport": "768",
+    "check": "default ISO pressed",
+    "ok": true,
+    "detail": "Góc nhìn CHUẨN:true | Góc nhìn TRÊN:false | Góc nhìn TRƯỚC:false | Góc nhìn CẠNH:false"
+  },
+  {
+    "surface": "Designer models",
+    "viewport": "768",
+    "check": "all 6 tool rows present",
+    "ok": true,
+    "detail": "Thước cặp(off),Khung bao(off),Bàn in(off),Căn vừa khung(off),Chụp ảnh PNG,Cắt lớp"
+  },
+  {
+    "surface": "Designer models",
+    "viewport": "768",
+    "check": "last tool row reachable by scroll",
+    "ok": true,
+    "detail": "6 tool rows, scrollHeight=418 clientHeight=418"
+  },
+  {
+    "surface": "Designer models",
+    "viewport": "768",
+    "check": "angle click closes menu",
+    "ok": true
+  },
+  {
+    "surface": "Designer models",
+    "viewport": "768",
+    "check": "TRƯỚC becomes active (aria-pressed)",
+    "ok": true,
+    "detail": "pressed=true"
+  },
+  {
+    "surface": "Designer models",
+    "viewport": "768",
+    "check": "0 pageerror/console error",
+    "ok": true,
+    "detail": "[]"
+  },
+  {
+    "surface": "Designer upload",
+    "viewport": "768",
+    "check": "CAD popover has “Góc nhìn” row",
+    "ok": true
+  },
+  {
+    "surface": "Designer upload",
+    "viewport": "768",
+    "check": "4 angle buttons ISO/TRÊN/TRƯỚC/CẠNH",
+    "ok": true,
+    "detail": "CHUẨN*,TRÊN,TRƯỚC,CẠNH"
+  },
+  {
+    "surface": "Designer upload",
+    "viewport": "768",
+    "check": "default ISO pressed",
+    "ok": true,
+    "detail": "Góc nhìn CHUẨN:true | Góc nhìn TRÊN:false | Góc nhìn TRƯỚC:false | Góc nhìn CẠNH:false"
+  },
+  {
+    "surface": "Designer upload",
+    "viewport": "768",
+    "check": "all 6 tool rows present",
+    "ok": true,
+    "detail": "Thước cặp(off),Khung bao(off),Bàn in(off),Căn vừa khung(off),Chụp ảnh PNG,Cắt lớp"
+  },
+  {
+    "surface": "Designer upload",
+    "viewport": "768",
+    "check": "last tool row reachable by scroll",
+    "ok": true,
+    "detail": "6 tool rows, scrollHeight=418 clientHeight=351"
+  },
+  {
+    "surface": "Designer upload",
+    "viewport": "768",
+    "check": "angle click closes menu",
+    "ok": true
+  },
+  {
+    "surface": "Designer upload",
+    "viewport": "768",
+    "check": "TRƯỚC becomes active (aria-pressed)",
+    "ok": true,
+    "detail": "pressed=true"
+  },
+  {
+    "surface": "Designer upload",
+    "viewport": "768",
+    "check": "0 pageerror/console error",
+    "ok": true,
+    "detail": "[]"
+  },
+  {
+    "surface": "PDP",
+    "viewport": "1440",
+    "check": "CAD popover has “Góc nhìn” row",
+    "ok": true
+  },
+  {
+    "surface": "PDP",
+    "viewport": "1440",
+    "check": "4 angle buttons ISO/TRÊN/TRƯỚC/CẠNH",
+    "ok": true,
+    "detail": "CHUẨN*,TRÊN,TRƯỚC,CẠNH"
+  },
+  {
+    "surface": "PDP",
+    "viewport": "1440",
+    "check": "default ISO pressed",
+    "ok": true,
+    "detail": "Góc nhìn CHUẨN:true | Góc nhìn TRÊN:false | Góc nhìn TRƯỚC:false | Góc nhìn CẠNH:false"
+  },
+  {
+    "surface": "PDP",
+    "viewport": "1440",
+    "check": "all 6 tool rows present",
+    "ok": true,
+    "detail": "Thước cặp(off),Khung bao(off),Bàn in(off),Căn vừa khung(off),Chụp ảnh PNG,Cắt lớp"
+  },
+  {
+    "surface": "PDP",
+    "viewport": "1440",
+    "check": "last tool row reachable by scroll",
+    "ok": true,
+    "detail": "6 tool rows, scrollHeight=418 clientHeight=418"
+  },
+  {
+    "surface": "PDP",
+    "viewport": "1440",
+    "check": "angle click closes menu",
+    "ok": true
+  },
+  {
+    "surface": "PDP",
+    "viewport": "1440",
+    "check": "TRƯỚC becomes active (aria-pressed)",
+    "ok": true,
+    "detail": "pressed=true"
+  },
+  {
+    "surface": "PDP",
+    "viewport": "1440",
+    "check": "0 pageerror/console error",
+    "ok": true,
+    "detail": "[]"
+  },
+  {
+    "surface": "Quick view",
+    "viewport": "1440",
+    "check": "CAD popover has “Góc nhìn” row",
+    "ok": true
+  },
+  {
+    "surface": "Quick view",
+    "viewport": "1440",
+    "check": "4 angle buttons ISO/TRÊN/TRƯỚC/CẠNH",
+    "ok": true,
+    "detail": "CHUẨN*,TRÊN,TRƯỚC,CẠNH"
+  },
+  {
+    "surface": "Quick view",
+    "viewport": "1440",
+    "check": "default ISO pressed",
+    "ok": true,
+    "detail": "Góc nhìn CHUẨN:true | Góc nhìn TRÊN:false | Góc nhìn TRƯỚC:false | Góc nhìn CẠNH:false"
+  },
+  {
+    "surface": "Quick view",
+    "viewport": "1440",
+    "check": "all 6 tool rows present",
+    "ok": true,
+    "detail": "Thước cặp(off),Khung bao(off),Bàn in(off),Căn vừa khung(off),Chụp ảnh PNG,Cắt lớp"
+  },
+  {
+    "surface": "Quick view",
+    "viewport": "1440",
+    "check": "last tool row reachable by scroll",
+    "ok": true,
+    "detail": "6 tool rows, scrollHeight=418 clientHeight=418"
+  },
+  {
+    "surface": "Quick view",
+    "viewport": "1440",
+    "check": "angle click closes menu",
+    "ok": true
+  },
+  {
+    "surface": "Quick view",
+    "viewport": "1440",
+    "check": "TRƯỚC becomes active (aria-pressed)",
+    "ok": true,
+    "detail": "pressed=true"
+  },
+  {
+    "surface": "Quick view",
+    "viewport": "1440",
+    "check": "0 pageerror/console error",
+    "ok": true,
+    "detail": "[]"
+  },
+  {
+    "surface": "Asset preview",
+    "viewport": "1440",
+    "check": "CAD popover has “Góc nhìn” row",
+    "ok": true
+  },
+  {
+    "surface": "Asset preview",
+    "viewport": "1440",
+    "check": "4 angle buttons ISO/TRÊN/TRƯỚC/CẠNH",
+    "ok": true,
+    "detail": "CHUẨN*,TRÊN,TRƯỚC,CẠNH"
+  },
+  {
+    "surface": "Asset preview",
+    "viewport": "1440",
+    "check": "default ISO pressed",
+    "ok": true,
+    "detail": "Góc nhìn CHUẨN:true | Góc nhìn TRÊN:false | Góc nhìn TRƯỚC:false | Góc nhìn CẠNH:false"
+  },
+  {
+    "surface": "Asset preview",
+    "viewport": "1440",
+    "check": "all 6 tool rows present",
+    "ok": true,
+    "detail": "Thước cặp(off),Khung bao(off),Bàn in(off),Căn vừa khung(off),Chụp ảnh PNG,Cắt lớp"
+  },
+  {
+    "surface": "Asset preview",
+    "viewport": "1440",
+    "check": "last tool row reachable by scroll",
+    "ok": true,
+    "detail": "6 tool rows, scrollHeight=418 clientHeight=418"
+  },
+  {
+    "surface": "Asset preview",
+    "viewport": "1440",
+    "check": "angle click closes menu",
+    "ok": true
+  },
+  {
+    "surface": "Asset preview",
+    "viewport": "1440",
+    "check": "TRƯỚC becomes active (aria-pressed)",
+    "ok": true,
+    "detail": "pressed=true"
+  },
+  {
+    "surface": "Asset preview",
+    "viewport": "1440",
+    "check": "0 pageerror/console error",
+    "ok": true,
+    "detail": "[]"
+  },
+  {
+    "surface": "Designer models",
+    "viewport": "1440",
+    "check": "CAD popover has “Góc nhìn” row",
+    "ok": true
+  },
+  {
+    "surface": "Designer models",
+    "viewport": "1440",
+    "check": "4 angle buttons ISO/TRÊN/TRƯỚC/CẠNH",
+    "ok": true,
+    "detail": "CHUẨN*,TRÊN,TRƯỚC,CẠNH"
+  },
+  {
+    "surface": "Designer models",
+    "viewport": "1440",
+    "check": "default ISO pressed",
+    "ok": true,
+    "detail": "Góc nhìn CHUẨN:true | Góc nhìn TRÊN:false | Góc nhìn TRƯỚC:false | Góc nhìn CẠNH:false"
+  },
+  {
+    "surface": "Designer models",
+    "viewport": "1440",
+    "check": "all 6 tool rows present",
+    "ok": true,
+    "detail": "Thước cặp(off),Khung bao(off),Bàn in(off),Căn vừa khung(off),Chụp ảnh PNG,Cắt lớp"
+  },
+  {
+    "surface": "Designer models",
+    "viewport": "1440",
+    "check": "last tool row reachable by scroll",
+    "ok": true,
+    "detail": "6 tool rows, scrollHeight=418 clientHeight=418"
+  },
+  {
+    "surface": "Designer models",
+    "viewport": "1440",
+    "check": "angle click closes menu",
+    "ok": true
+  },
+  {
+    "surface": "Designer models",
+    "viewport": "1440",
+    "check": "TRƯỚC becomes active (aria-pressed)",
+    "ok": true,
+    "detail": "pressed=true"
+  },
+  {
+    "surface": "Designer models",
+    "viewport": "1440",
+    "check": "0 pageerror/console error",
+    "ok": true,
+    "detail": "[]"
+  },
+  {
+    "surface": "Designer upload",
+    "viewport": "1440",
+    "check": "CAD popover has “Góc nhìn” row",
+    "ok": true
+  },
+  {
+    "surface": "Designer upload",
+    "viewport": "1440",
+    "check": "4 angle buttons ISO/TRÊN/TRƯỚC/CẠNH",
+    "ok": true,
+    "detail": "CHUẨN*,TRÊN,TRƯỚC,CẠNH"
+  },
+  {
+    "surface": "Designer upload",
+    "viewport": "1440",
+    "check": "default ISO pressed",
+    "ok": true,
+    "detail": "Góc nhìn CHUẨN:true | Góc nhìn TRÊN:false | Góc nhìn TRƯỚC:false | Góc nhìn CẠNH:false"
+  },
+  {
+    "surface": "Designer upload",
+    "viewport": "1440",
+    "check": "all 6 tool rows present",
+    "ok": true,
+    "detail": "Thước cặp(off),Khung bao(off),Bàn in(off),Căn vừa khung(off),Chụp ảnh PNG,Cắt lớp"
+  },
+  {
+    "surface": "Designer upload",
+    "viewport": "1440",
+    "check": "last tool row reachable by scroll",
+    "ok": true,
+    "detail": "6 tool rows, scrollHeight=418 clientHeight=370"
+  },
+  {
+    "surface": "Designer upload",
+    "viewport": "1440",
+    "check": "angle click closes menu",
+    "ok": true
+  },
+  {
+    "surface": "Designer upload",
+    "viewport": "1440",
+    "check": "TRƯỚC becomes active (aria-pressed)",
+    "ok": true,
+    "detail": "pressed=true"
+  },
+  {
+    "surface": "Designer upload",
+    "viewport": "1440",
+    "check": "0 pageerror/console error",
+    "ok": true,
+    "detail": "[]"
+  }
+]

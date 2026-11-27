@@ -2,6 +2,7 @@ import {StrictMode} from 'react';
 import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
+import { isMockMarketplace } from '@backend/marketplace/mode';
 import { bootstrapSettings } from './backend/services/settingsService';
 
 // Suppress benign ResizeObserver loop notifications
@@ -48,13 +49,18 @@ window.onerror = function (msg, url, lineNo, columnNo, error) {
 // KHÔNG chặn render: không `await` ở top-level, app vẽ ngay và cache được điền sau.
 // Lỗi đọc được báo TRUNG THỰC ra console (không `catch {}` im lặng, không bịa giá trị
 // mặc định — settingsService trả `null` cho kho chưa cấu hình, UI tự hiện "Chưa cấu hình").
-void bootstrapSettings()
-  .then(({ error }) => {
-    if (error) console.error('[vcube] bootstrapSettings lỗi:', error);
-  })
-  .catch((e) => {
-    console.error('[vcube] bootstrapSettings lỗi:', e);
-  });
+//
+// Mock mode (task M1-05): settings là fixture `[DEMO]` trong hook — KHÔNG bootstrap từ
+// Supabase (0 request 4 bảng cấu hình). Live mode giữ nguyên hành vi cũ.
+if (!isMockMarketplace()) {
+  void bootstrapSettings()
+    .then(({ error }) => {
+      if (error) console.error('[vcube] bootstrapSettings lỗi:', error);
+    })
+    .catch((e) => {
+      console.error('[vcube] bootstrapSettings lỗi:', e);
+    });
+}
 
 // App là light-only: không còn theme provider hay chế độ dark.
 createRoot(document.getElementById('root')!).render(

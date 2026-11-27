@@ -1,0 +1,168 @@
+[
+  {
+    "surface": "PDP 1440",
+    "check": "CAD menu 6 tools + proxy locks/reasons",
+    "ok": true,
+    "detail": "6 items"
+  },
+  {
+    "surface": "PDP 1440",
+    "check": "Esc closes CAD popover + focus returns",
+    "ok": true
+  },
+  {
+    "surface": "PDP 1440",
+    "check": "proxy slicer label + no mm",
+    "ok": true,
+    "detail": "Cắt lớp mô phỏng 100%"
+  },
+  {
+    "surface": "PDP 1440",
+    "check": "slicer off hides bar",
+    "ok": true
+  },
+  {
+    "surface": "PDP 1440",
+    "check": "capture PNG > 5KB",
+    "ok": true,
+    "detail": "{\"name\":\"download\",\"size\":72443}"
+  },
+  {
+    "surface": "PDP 1440",
+    "check": "fullscreen enter + Esc exit",
+    "ok": true,
+    "detail": "{\"during\":true,\"after\":false}"
+  },
+  {
+    "surface": "PDP 1440",
+    "check": "ortho aria-pressed",
+    "ok": true
+  },
+  {
+    "surface": "PDP 1440",
+    "check": "0 pageerror/console error",
+    "ok": true,
+    "detail": "[]"
+  },
+  {
+    "surface": "/quote 1440",
+    "check": "CAD tools enabled (plates needs plate data)",
+    "ok": true,
+    "detail": "Thước cặp:on,Khung bao:on,Bàn in:off,Căn vừa khung:on,Chụp ảnh PNG:on,Cắt lớp:on"
+  },
+  {
+    "surface": "/quote 1440",
+    "check": "measure shows real distance",
+    "ok": true,
+    "detail": "THƯỚC CẶP 2 ĐIỂM | XÓA ĐIỂM | KHOẢNG CÁCH THỰC TẾ: | 13.61 mm | Chi tiết: cube | Lớp in 100% | mm · 100% | 20.0 mm | / | 20.0 mm | Lớp in 0,16 mm | KÍCH THƯỚC X/Y/Z | 20.0 × 20.0 × 20.0 mm | THỂ TÍCH TỊNH | 8.0 cm³ | SỐ CHI TIẾT | 1"
+  },
+  {
+    "surface": "/quote 1440",
+    "check": "bbox changes render",
+    "ok": true
+  },
+  {
+    "surface": "/quote 1440",
+    "check": "slicer default on / toggle off / on",
+    "ok": true,
+    "detail": "{\"on\":true,\"off\":null}"
+  },
+  {
+    "surface": "/quote 1440",
+    "check": "capture PNG > 5KB",
+    "ok": true,
+    "detail": "{\"name\":\"VCube_3D_Thumbnail_1794902686905.png\",\"size\":91964}"
+  },
+  {
+    "surface": "/quote 1440",
+    "check": "fullscreen enter + Esc exit",
+    "ok": true
+  },
+  {
+    "surface": "/quote 1440",
+    "check": "0 pageerror/console error",
+    "ok": false,
+    "detail": "[\"console: Cannot update a component (`%s`) while rendering a different component (`%s`). To locate the bad setState() call inside `%s`, follow the stack trace as described in https://react.dev/link/setstate-in-render AppOverlays ModelViewer3D ModelViewer3D\"]"
+  },
+  {
+    "surface": "/quote plates 1440",
+    "check": "all 6 CAD tools enabled with plate file",
+    "ok": true,
+    "detail": "Thước cặp:on,Khung bao:on,Căn vừa khung:on,Chụp ảnh PNG:on,Cắt lớp:on + plates:3"
+  },
+  {
+    "surface": "/quote plates 1440",
+    "check": "plate list + real-id mapping (labels positional)",
+    "ok": true,
+    "detail": "Tất cả*,Bàn 1,Bàn 2"
+  },
+  {
+    "surface": "/quote plates 1440",
+    "check": "plate select changes render + aria-pressed",
+    "ok": true,
+    "detail": "{\"h0\":\"34b4bb3148af\",\"h1\":\"47f33cf159e4\",\"pressed\":\"true\"}"
+  },
+  {
+    "surface": "/quote plates 1440",
+    "check": "0 pageerror/console error",
+    "ok": true,
+    "detail": "[]"
+  },
+  {
+    "surface": "/personalize 1440",
+    "check": "slicer hides lid dock + proxy label",
+    "ok": true,
+    "detail": "{\"lid\":0,\"bar\":\"Cắt lớp mô phỏng 100%\"}"
+  },
+  {
+    "surface": "/personalize 1440",
+    "check": "lid dock returns",
+    "ok": true
+  },
+  {
+    "surface": "/personalize 1440",
+    "check": "capture PNG > 5KB",
+    "ok": true,
+    "detail": "{\"name\":\"download\",\"size\":58480}"
+  },
+  {
+    "surface": "/personalize 1440",
+    "check": "fullscreen enter + Esc exit",
+    "ok": true
+  },
+  {
+    "surface": "/personalize 1440",
+    "check": "0 pageerror/console error",
+    "ok": true,
+    "detail": "[]"
+  },
+  {
+    "surface": "PDP 390 keyboard",
+    "check": "Tab reaches toolbar + focus ring",
+    "ok": true,
+    "detail": "{\"reached\":true,\"ring\":\"rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgb(255, 255, 255) 0px 0px 0px 2px, rgb(28, 25, 23) 0px 0px 0px 4px, rgba(0, 0, 0, 0) 0px 0px 0px 0px\"}"
+  },
+  {
+    "surface": "PDP 390",
+    "check": "44px toolbar targets",
+    "ok": true,
+    "detail": "{\"count\":6}"
+  },
+  {
+    "surface": "PDP 390 keyboard",
+    "check": "Esc closes popover + focus returns",
+    "ok": true
+  },
+  {
+    "surface": "PDP 390",
+    "check": "0 pageerror/console error",
+    "ok": true,
+    "detail": "[]"
+  },
+  {
+    "surface": "/quote resize 1440→1200",
+    "check": "menu closes on resize, 0 pageerror",
+    "ok": true,
+    "detail": "[]"
+  }
+]

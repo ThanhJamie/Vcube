@@ -15,9 +15,20 @@ import {
   canonicalAdminSection,
   findAdminNavEntry,
 } from '../components/admin/AdminSidebar';
-import { AppShell, Button, EmptyState, Field, Icon, Input, SideNav, Topbar } from '@frontend/ui';
+import { AppShell, Button, EmptyState, Field, Icon, Input, Select, SideNav, Topbar } from '@frontend/ui';
 import { DashboardPanelHost, type DashboardTab } from '../components/dashboard/DashboardTabs';
 import { parseAdminQueueId, type AdminQueueId } from '@frontend/lib/adminQueues';
+import { isMockMarketplace } from '@backend/marketplace/mode';
+import {
+  MOCK_ADMIN_ROLE_DESCRIPTIONS,
+  MOCK_ADMIN_ROLE_LABELS,
+  MOCK_ADMIN_ROLES,
+  isMockAdminSectionAllowed,
+  readMockAdminRole,
+  toMockAdminRole,
+  writeMockAdminRole,
+  type MockAdminRole,
+} from '@backend/marketplace/mock/roles';
 
 // ==============================================================================
 // LAZY-LOADED ADMIN PANELS FOR OPTIMAL CODE SPLITTING & FAST INITIAL LOAD
@@ -161,6 +172,14 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   const { section: routeSection } = useParams<{ section?: string }>();
   const navigate = useNavigate();
 
+  /**
+   * Vai trò admin con (M4-04) — CHỈ mock mode, chỉ UI: đọc/ghi sessionStorage của tab.
+   * Live: bỏ qua lựa chọn demo (session cũ có thể còn key) và luôn coi là `full`.
+   */
+  const mockMode = isMockMarketplace();
+  const [demoAdminRole, setDemoAdminRole] = useState<MockAdminRole>(() => readMockAdminRole());
+  const adminRole: MockAdminRole = mockMode ? demoAdminRole : 'full';
+
   // Valid Navigation Sections
   const validSections: AdminNavSection[] = [
     'overview', 'group0-overview',
@@ -185,8 +204,30 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   /** `/admin/<rác>` KHÔNG được im lặng mở Tổng quan: chỉ param thiếu/rỗng mới là overview. */
   const unknownSection = Boolean(routeSection?.trim()) && !validSections.includes(routeSection as AdminNavSection);
 
+  /**
+   * M4-04: deep-link vào mục ngoài phạm vi vai trò demo ⇒ màn 403 mock (không render panel).
+   * Alias URL quy về canonical trước khi kiểm — `queue` thuộc `orders`, `customers` thuộc `users`…
+   */
+  const canonicalSection = canonicalAdminSection(activeSection);
+  const accessDenied = !isMockAdminSectionAllowed(adminRole, canonicalSection);
+
   const handleSelectSection = (sec: AdminNavSection) => {
+    // CTA trong panel (vd. card hàng đợi của Tổng quan) cũng phải tôn trọng vai trò demo.
+    if (!isMockAdminSectionAllowed(adminRole, canonicalAdminSection(sec))) {
+      onShowToast(
+        `Vai trò demo “${MOCK_ADMIN_ROLE_LABELS[adminRole]}” không mở mục này — chỉ mô phỏng quyền, không đổi quyền thật.`,
+      );
+      return;
+    }
     navigate(`/admin/${sec}`);
+  };
+
+  /** Đổi vai trò demo: lưu sessionStorage; đang đứng ở mục bị cấm thì về Tổng quan. */
+  const handleDemoRoleChange = (value: string) => {
+    const next = toMockAdminRole(value);
+    setDemoAdminRole(next);
+    writeMockAdminRole(next);
+    if (!isMockAdminSectionAllowed(next, canonicalSection)) navigate('/admin/overview');
   };
 
   /**
@@ -228,11 +269,13 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   const navEntry = findAdminNavEntry(activeSection) ?? findAdminNavEntry('overview');
   const currentMeta = unknownSection
     ? { group: 'Tổng quan', title: 'Không tìm thấy mục', icon: 'search_off' }
-    : {
-        group: navEntry?.group ?? 'Tổng quan',
-        title: navEntry?.item.label ?? 'Tổng quan',
-        icon: navEntry?.item.icon ?? 'dashboard',
-      };
+    : accessDenied
+      ? { group: 'Quyền truy cập', title: 'Không có quyền xem mục', icon: 'lock' }
+      : {
+          group: navEntry?.group ?? 'Tổng quan',
+          title: navEntry?.item.label ?? 'Tổng quan',
+          icon: navEntry?.item.icon ?? 'dashboard',
+        };
 
   /* Điều hướng: MỘT nguồn nhãn duy nhất (`buildAdminNavGroups`) dùng cho cả `SideNav` mới. */
   const counts = {
@@ -246,7 +289,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   };
 
   const navQuery = navSearch.trim().toLowerCase();
-  const navGroups = buildAdminNavGroups(counts);
+  const navGroups = buildAdminNavGroups(counts, adminRole);
   const filteredNavGroups = navQuery
     ? navGroups
         .map((group) => ({
@@ -299,7 +342,15 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
         materials={materials}
         accessories={accessories}
         onNavigateSection={handleSelectSection}
-        onNavigateQueue={(queueId: AdminQueueId) => navigate(`/admin/orders?queue=${queueId}`)}
+        onNavigateQueue={(queueId: AdminQueueId) => {
+          if (!isMockAdminSectionAllowed(adminRole, 'orders')) {
+            onShowToast(
+              `Vai trò demo “${MOCK_ADMIN_ROLE_LABELS[adminRole]}” không mở được danh sách đơn — chỉ mô phỏng quyền.`,
+            );
+            return;
+          }
+          navigate(`/admin/orders?queue=${queueId}`);
+        }}
         onNavigateTracking={(order) => onNavigate('tracking', { order })}
       />
     ),
@@ -483,9 +534,10 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
     },
     {
       id: 'settings',
-      label: 'Cài đặt xưởng in',
+      // Nhãn tab lấy từ CÙNG nguồn nav (`findAdminNavEntry`) — không tự đặt lại (M5-01b).
+      label: findAdminNavEntry('settings')?.item.label ?? 'Cài đặt hệ thống',
       icon: 'settings',
-      boundaryLabel: 'Cài đặt xưởng in',
+      boundaryLabel: 'Cài đặt Hệ Thống / Pháp Lý',
       element: <AdminSettingsPanel onShowToast={onShowToast} />,
     },
     {
@@ -513,6 +565,20 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
           title={`Không tìm thấy mục “${routeSection}”`}
           description="Đường dẫn này không thuộc mục nào của bảng quản trị. Chọn một mục trong thanh điều hướng hoặc về Tổng quan."
           icon={<Icon name="search_off" size={20} className="text-primary" />}
+          action={
+            <Button variant="primary" size="sm" onClick={() => navigate('/admin/overview')}>
+              Về Tổng quan
+            </Button>
+          }
+        />
+      ) : accessDenied ? (
+        /* M4-04: màn 403 MOCK — chỉ mô phỏng phân quyền UI, không phải kiểm soát truy cập thật. */
+        <EmptyState
+          size="md"
+          bordered
+          title={`Không có quyền xem mục “${navEntry?.item.label ?? activeSection}”`}
+          description={`Vai trò admin demo “${MOCK_ADMIN_ROLE_LABELS[adminRole]}” không được mở mục này. Đây là màn 403 mô phỏng: không cấp quyền DB và không đổi tài khoản thật — đổi vai trò demo trong thanh điều hướng để xem mục khác.`}
+          icon={<Icon name="lock" size={20} className="text-primary" />}
           action={
             <Button variant="primary" size="sm" onClick={() => navigate('/admin/overview')}>
               Về Tổng quan
@@ -565,6 +631,32 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
               </p>
             ) : null}
           </div>
+
+          {/* M4-04: đổi vai trò admin con (chỉ mock mode). Nhãn Field có sẵn cho screen reader;
+              caption nêu rõ đây là mô phỏng để không ai tưởng là phân quyền thật. */}
+          {mockMode ? (
+            <div className="shrink-0 border-b border-line px-2 py-2">
+              <Field label="Vai trò admin (demo)" hideLabel optionalLabel={null}>
+                {(control) => (
+                  <Select
+                    {...control}
+                    size="sm"
+                    value={adminRole}
+                    onChange={(e) => handleDemoRoleChange(e.target.value)}
+                    options={MOCK_ADMIN_ROLES.map((role) => ({
+                      value: role,
+                      label: `DEMO · ${MOCK_ADMIN_ROLE_LABELS[role]}`,
+                    }))}
+                  />
+                )}
+              </Field>
+              {isNavCollapsed ? null : (
+                <p className="px-1 pt-1.5 text-xs text-fg-muted">
+                  {MOCK_ADMIN_ROLE_DESCRIPTIONS[adminRole]} Chỉ mô phỏng UI, không cấp quyền DB.
+                </p>
+              )}
+            </div>
+          ) : null}
 
           <SideNav
             variant="pill"
@@ -625,7 +717,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
           }
           actions={
             <>
-              {activeSection !== 'quote-calc' ? (
+              {activeSection !== 'quote-calc' && isMockAdminSectionAllowed(adminRole, 'quote-calc') ? (
                 <span className="hidden sm:inline-flex">
                   <Button
                     variant="secondary"

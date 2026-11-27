@@ -1,0 +1,38 @@
+[
+  {
+    "surface": "PDP 1440 guard",
+    "check": "outside click closes popover",
+    "ok": true,
+    "detail": "closed"
+  },
+  {
+    "surface": "PDP 1440 guard",
+    "check": "Esc closes popover + focus returns",
+    "ok": true,
+    "detail": "{\"focusLabel\":\"Mở công cụ CAD\"}"
+  },
+  {
+    "surface": "PDP 1440 guard",
+    "check": "0 pageerror/console error",
+    "ok": true,
+    "detail": "[]"
+  },
+  {
+    "surface": "Quick view 1440 guard",
+    "check": "click inside panel closes popover only",
+    "ok": true,
+    "detail": "{\"popover\":0,\"modalOpen\":true}"
+  },
+  {
+    "surface": "Quick view 1440 guard",
+    "check": "real backdrop click with menu open closes modal",
+    "ok": true,
+    "detail": "{\"modalAfter\":false}"
+  },
+  {
+    "surface": "Quick view 1440 guard",
+    "check": "0 pageerror/console error",
+    "ok": true,
+    "detail": "[]"
+  }
+]

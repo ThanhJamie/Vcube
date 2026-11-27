@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
 import { Order } from '@/types';
-import { OrderProgress } from '../components/OrderProgress';
+import { OrderProgress, mesStage, stageIndexFromStatus } from '../components/OrderProgress';
 import { Icon, Button, Badge, Card, Modal, Field, Input, Select, EmptyState, Skeleton, type BadgeVariant } from '@frontend/ui';
 import { formatCurrency, formatDateTime } from '../lib/format';
 import { isFabricatedImage } from '../lib/productImage';
 import { useWarrantyClaimSubmit } from '@frontend/hooks/useOrdersData';
+import { isMockMarketplace } from '@backend/marketplace/mode';
 
 interface MyOrdersViewProps {
   orders: Order[];
@@ -64,6 +65,8 @@ export const MyOrdersView: React.FC<MyOrdersViewProps> = ({
   const [activeFilter, setActiveFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const { submit: submitWarrantyClaim } = useWarrantyClaimSubmit();
+  // Mock (M1-04): bảo hành cần dịch vụ DB thật ⇒ ẩn hành động, không giả "đã gửi".
+  const mockMode = isMockMarketplace();
   const [warrantyModal, setWarrantyModal] = useState<WarrantyClaimState>({
     isOpen: false,
     order: null,
@@ -89,11 +92,17 @@ export const MyOrdersView: React.FC<MyOrdersViewProps> = ({
   /** Ẩn ô tìm kiếm/tab lọc khi chưa có dữ liệu để lọc (tránh tab "0 đơn" gây hiểu sai). */
   const showDataChrome = !showLoading && !showError;
 
+  /**
+   * Nhãn tab lọc lấy từ CÙNG nguồn pipeline (`MES_PIPELINE_STAGES`) — không tự đặt
+   * "Đang in"/"QC" rồi lệch với nhãn khách/lab/admin nhìn thấy.
+   */
+  const stageText = (id: string, key: 'label' | 'shortLabel' = 'label') => mesStage(id)?.[key] ?? '—';
+
   const filterTabs = [
     { id: 'all', label: 'Tất cả đơn', count: orders.length },
     { id: 'pending_payment', label: 'Chờ thanh toán', count: orders.filter(o => o.status === 'pending_payment').length },
-    { id: 'printing', label: 'Đang in 3D', count: orders.filter(o => o.status === 'printing' || o.status === 'processing').length },
-    { id: 'post_processing', label: 'Hậu kỳ & QC', count: orders.filter(o => o.status === 'post_processing' || o.status === 'packaging').length },
+    { id: 'printing', label: stageText('printing'), count: orders.filter(o => o.status === 'printing' || o.status === 'processing').length },
+    { id: 'post_processing', label: `${stageText('post_cure', 'shortLabel')} & ${stageText('qc_check', 'shortLabel')}`, count: orders.filter(o => o.status === 'post_processing' || o.status === 'packaging').length },
     { id: 'shipping', label: 'Đang vận chuyển', count: orders.filter(o => o.status === 'shipping').length },
     { id: 'completed', label: 'Đã hoàn thành', count: orders.filter(o => o.status === 'completed').length },
     { id: 'cancelled', label: 'Đã hủy', count: orders.filter(o => o.status === 'cancelled').length },
@@ -373,8 +382,13 @@ export const MyOrdersView: React.FC<MyOrdersViewProps> = ({
           <div className="space-y-5 sm:space-y-6">
             {filteredOrders.map((ord) => {
               const statusBadge = getStatusBadge(ord.status);
-              // Nấc đến từ DB; nếu DB không có thì suy từ trạng thái đã lưu (không bịa tiến độ).
-              const stageIdx = ord.statusStageIndex ?? (ord.status === 'completed' ? 7 : ord.status === 'shipping' ? 7 : ord.status === 'post_processing' ? 5 : ord.status === 'printing' ? 4 : 0);
+              // Nấc đến từ DB; nếu DB không có thì suy từ trạng thái qua ĐÚNG helper của
+              // OrderProgress (một nguồn pipeline) — không bịa tiến độ lớp.
+              const stageIdx = ord.statusStageIndex ?? stageIndexFromStatus(ord.status);
+              // Đơn chỉ gồm tệp số: không có dây chuyền in và không có địa chỉ giao vật lý.
+              const isDigitalOnly = ord.items.length > 0 && ord.items.every((item) => item.type === 'digital');
+              // Chỉ hứa "theo dõi hành trình" khi đơn thật sự có mã vận đơn.
+              const hasTrackingCode = Boolean(ord.carrier?.trackingCode);
               // OPS-34/OPS-07 — nhãn thanh toán & CTA phải phản ánh đúng dữ liệu của ĐƠN.
               const isRefunded = ord.payment.status === 'refunded';
               const isCancelled = ord.status === 'cancelled' || ord.payment.status === 'cancelled';
@@ -407,7 +421,9 @@ export const MyOrdersView: React.FC<MyOrdersViewProps> = ({
                 : needsTransferGuide
                 ? { label: 'Xem chi tiết đơn', icon: 'receipt_long', variant: 'primary', onClick: () => onNavigate('order_tracking', { order: ord }) }
                 : isShipping
-                ? { label: 'Theo dõi hành trình', icon: 'local_shipping', variant: 'primary', onClick: () => onNavigate('order_tracking', { order: ord }) }
+                ? hasTrackingCode
+                  ? { label: 'Theo dõi hành trình', icon: 'local_shipping', variant: 'primary', onClick: () => onNavigate('order_tracking', { order: ord }) }
+                  : { label: 'Xem chi tiết đơn', icon: 'receipt_long', variant: 'primary', onClick: () => onNavigate('order_tracking', { order: ord }) }
                 : isCompleted
                 ? { label: 'In lại đơn này', icon: 'replay', variant: 'primary', onClick: () => handleReorder(ord) }
                 : { label: 'Xem tiến độ', icon: 'sensors', variant: 'primary', onClick: () => onNavigate('order_tracking', { order: ord }) };
@@ -457,8 +473,19 @@ export const MyOrdersView: React.FC<MyOrdersViewProps> = ({
                     </div>
                   )}
 
-                  {/* 8-Stage Pipeline Progress Strip (Compact) */}
+                  {/* 8-Stage Pipeline Progress Strip (Compact) — đơn tệp số KHÔNG có dây chuyền in. */}
                   <div className="rounded-lg border border-line-subtle bg-surface-muted p-4">
+                    {isDigitalOnly ? (
+                      <p className="flex items-start gap-2 text-xs font-mono text-fg-muted">
+                        <Icon name="download" size={16} className="mt-0.5 shrink-0 text-fg-muted" />
+                        <span>
+                          {isCancelled
+                            ? 'Đơn đã hủy — không có dây chuyền in 3D nào được chạy.'
+                            : 'Đơn tệp số — không qua dây chuyền in 3D. Tệp được cấp trong Thư viện tệp sau khi thanh toán được xác nhận.'}
+                        </span>
+                      </p>
+                    ) : (
+                      <>
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono mb-3">
                       <span className="text-fg-muted font-semibold uppercase tracking-wider flex items-center gap-1.5">
                         <Icon name="precision_manufacturing" size={16} className="text-fg-muted" />
@@ -483,6 +510,8 @@ export const MyOrdersView: React.FC<MyOrdersViewProps> = ({
                       variant="compact"
                       status={ord.status}
                     />
+                      </>
+                    )}
                   </div>
 
                   {/* Ordered Parts Details */}
@@ -523,10 +552,18 @@ export const MyOrdersView: React.FC<MyOrdersViewProps> = ({
                   {/* Card Footer — địa chỉ + CTA chính & menu thao tác phụ */}
                   <div className="pt-4 border-t border-line-subtle flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                     <div className="text-xs text-fg-muted min-w-0">
-                      <span className="inline-flex items-center gap-1.5">
-                        <Icon name="local_shipping" size={16} className="text-fg-subtle shrink-0" />
-                        Giao tới: {ord.shippingAddress.fullName} ({ord.shippingAddress.city})
-                      </span>
+                      {isDigitalOnly ? (
+                        <span className="inline-flex items-center gap-1.5">
+                          <Icon name="download" size={16} className="text-fg-subtle shrink-0" />
+                          Tệp số — không giao vật lý
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1.5">
+                          <Icon name="local_shipping" size={16} className="text-fg-subtle shrink-0" />
+                          Giao tới: {ord.shippingAddress.fullName || '—'}
+                          {ord.shippingAddress.city ? ` (${ord.shippingAddress.city})` : ''}
+                        </span>
+                      )}
                     </div>
 
                     <div className="flex items-center gap-2 font-mono shrink-0">
@@ -563,9 +600,15 @@ export const MyOrdersView: React.FC<MyOrdersViewProps> = ({
                               <Icon name="replay" size={16} className="text-fg-muted" /> In lại đơn
                             </button>
                           )}
-                          <button type="button" onClick={() => handleOpenWarranty(ord)} className="w-full text-left px-3 py-2 rounded-md text-sm font-medium text-fg hover:bg-surface-muted flex items-center gap-2 cursor-pointer max-md:min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                            <Icon name="verified_user" size={16} className="text-fg-muted" /> Kiểm tra / Bảo hành
-                          </button>
+                          {mockMode ? (
+                            <span className="w-full px-3 py-2 rounded-md text-sm font-medium text-fg-subtle flex items-center gap-2">
+                              <Icon name="verified_user" size={16} /> Bảo hành — chưa hỗ trợ trong demo
+                            </span>
+                          ) : (
+                            <button type="button" onClick={() => handleOpenWarranty(ord)} className="w-full text-left px-3 py-2 rounded-md text-sm font-medium text-fg hover:bg-surface-muted flex items-center gap-2 cursor-pointer max-md:min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                              <Icon name="verified_user" size={16} className="text-fg-muted" /> Kiểm tra / Bảo hành
+                            </button>
+                          )}
                         </div>
                       </details>
                     </div>

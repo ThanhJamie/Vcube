@@ -1120,12 +1120,23 @@ declare
   v_ok text[] := array[
     'vcube_product_images_public_read',
     'vcube_product_images_admin_write',
+    'vcube_product_images_designer_rw',           -- #14 (20261112_runtime_reconciliation.sql)
     'vcube_cad_files_admin_all',
     'vcube_cad_files_buyer_read',
     'vcube_cad_files_order_files_read',
+    -- #16 (20261114_w21_containment.sql) tách `digital_owner_rw`/`cad_owner_rw` (ALL) thành 4 policy
+    -- mỗi scheme để UPDATE/DELETE mang guard "tệp đã bán" (`fn_asset_sold`). Tên cũ giữ lại cho
+    -- DB chưa chạy #16 ⇒ bước 8.2 không dọn nhầm.
     'vcube_cad_files_digital_owner_rw',
-    -- W2b / T25 (20261013110000_storage_scheme.sql): chủ file tự quản trong cad/<uid>/
-    'vcube_cad_files_cad_owner_rw'
+    'vcube_cad_files_digital_owner_select',
+    'vcube_cad_files_digital_owner_insert',
+    'vcube_cad_files_digital_owner_update',
+    'vcube_cad_files_digital_owner_delete',
+    'vcube_cad_files_cad_owner_rw',
+    'vcube_cad_files_cad_owner_select',
+    'vcube_cad_files_cad_owner_insert',
+    'vcube_cad_files_cad_owner_update',
+    'vcube_cad_files_cad_owner_delete'
   ];
 begin
   if to_regclass('storage.objects') is null then
@@ -1213,13 +1224,14 @@ begin
   else
     raise warning 'cad-files: chưa tạo được policy người mua (thiếu orders.user_id/items). Dùng signed URL.';
   end if;
-  -- cad-files (3/4): DESIGNER tự quản file số của mình — quy ước digital/<auth.uid()>/...
-  -- ĐÂY LÀ ĐIỀU KIỆN SỐNG CÒN của mục 1a (bán file số): bucket cad-files là PRIVATE và trước
-  -- policy này chỉ có admin + người mua, nên designer KHÔNG upload/tải được file của chính
-  -- mình ⇒ tính năng lõi của chợ 3 bên không chạy được.
+  -- cad-files (3/4): LEGACY — designer tự quản tệp số CŨ trong digital/<auth.uid()>/...
+  -- (scheme upload hiện tại là cad/<uid>/<uuid>/<file> — xem #16). Bucket cad-files là PRIVATE nên
+  -- nếu thiếu policy này, chủ tệp cũ không đọc/ghi được tệp của chính mình.
   -- Phạm vi hẹp có chủ ý: chỉ đúng thư mục cấp 1 = 'digital' và cấp 2 = uid của người gọi,
   -- nên designer A KHÔNG chạm được file của designer B, và không chạm được file CAD của đơn
   -- (những file đó nằm ngoài digital/<uid>/). Khách vẫn không có quyền gì trên bucket này.
+  -- ⚠️ Chạy lại harden SAU #16 sẽ tạo lại bản `ALL` này (không có guard "tệp đã bán") ⇒ sau khi
+  --    rerun harden PHẢI chạy lại #16 để tệp đã bán không bị sửa/xoá.
   execute 'drop policy if exists vcube_cad_files_digital_owner_rw on storage.objects';
   execute $pol$create policy vcube_cad_files_digital_owner_rw on storage.objects
              for all to authenticated
@@ -1232,21 +1244,11 @@ begin
   raise notice 'OK    cad-files: designer tự quản file số trong digital/<uid>/';
 
   -- cad-files (4/4): CHỦ FILE tự quản file CAD (upload/báo giá) — quy ước cad/<auth.uid()>/<uuid>/<file>,
-  -- scheme chốt tại T25. Định nghĩa dưới đây TRÙNG khớp với migration forward
-  -- 20261013110000_storage_scheme.sql (file đó vẫn là nguồn chạy trên prod). Giữ ở harden để khi
-  -- harden được chạy lại (rebuild), bước 8.2 KHÔNG dọn mất policy này — nó nằm trong v_ok.
-  -- Phạm vi hẹp có chủ ý: chỉ đúng thư mục cấp 1 = 'cad' và cấp 2 = uid của người gọi, nên chủ A
-  -- KHÔNG chạm được file của chủ B. File phẳng cũ `cad/<file>` (foldername[2] NULL) không khớp.
-  execute 'drop policy if exists vcube_cad_files_cad_owner_rw on storage.objects';
-  execute $pol$create policy vcube_cad_files_cad_owner_rw on storage.objects
-             for all to authenticated
-             using (bucket_id = 'cad-files'
-                    and (storage.foldername(name))[1] = 'cad'
-                    and (storage.foldername(name))[2] = (select auth.uid())::text)
-             with check (bucket_id = 'cad-files'
-                    and (storage.foldername(name))[1] = 'cad'
-                    and (storage.foldername(name))[2] = (select auth.uid())::text)$pol$;
-  raise notice 'OK    cad-files: chủ file tự quản trong cad/<uid>/';
+  -- scheme chốt tại T25 (20261013110000_storage_scheme.sql tạo `vcube_cad_files_cad_owner_rw` dạng ALL).
+  -- KHÔNG tạo lại ở đây: #16 (20261114_w21_containment.sql) thay nó bằng 4 policy
+  -- `vcube_cad_files_cad_owner_select/insert/update/delete` có guard "tệp đã bán" qua
+  -- `public.fn_asset_sold()` — hàm đó chỉ tồn tại SAU file này, nên harden không thể tự định nghĩa.
+  -- Rerun harden vẫn an toàn: các tên đó nằm trong `v_ok` nên bước 8.2 không dọn chúng.
 end
 $do$;
 

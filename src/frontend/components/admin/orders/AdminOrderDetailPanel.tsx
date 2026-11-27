@@ -18,6 +18,10 @@ import React, { useCallback, useEffect, useState } from 'react';
 import type { Order } from '@/types';
 import type { OrderDetailResult } from '@/types/orderRecords';
 import { OrderService } from '../../../../backend/services/orderService';
+import { getMarketplace } from '../../../../backend/marketplace';
+import { isMockMarketplace } from '../../../../backend/marketplace/mode';
+import type { AdminOrderJobView } from '../../../../backend/marketplace/ports';
+import { fullRefundGate, summarizeOrderLedger, type OrderFinanceSummary } from '../../../../backend/marketplace/mock/ledger';
 import { useAuth } from '@frontend/context/AuthContext';
 import { Badge, Button, Field, Icon, Input, Money, Select, Skeleton } from '@frontend/ui';
 import type { BadgeVariant } from '@frontend/ui';
@@ -83,7 +87,10 @@ export const AdminOrderDetailPanel: React.FC<AdminOrderDetailPanelProps> = ({
   onConfirmed,
 }) => {
   const { user } = useAuth();
+  const mockMode = isMockMarketplace();
   const [detail, setDetail] = useState<OrderDetailResult | null>(null);
+  const [mockJob, setMockJob] = useState<AdminOrderJobView | null>(null);
+  const [mockFinance, setMockFinance] = useState<OrderFinanceSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
@@ -102,12 +109,16 @@ export const AdminOrderDetailPanel: React.FC<AdminOrderDetailPanelProps> = ({
     setLoading(true);
     setLoadError(null);
     try {
-      const res = await OrderService.getOrderDetail(orderId);
+      const res = mockMode
+        ? await getMarketplace().admin.orders.detail(orderId)
+        : await OrderService.getOrderDetail(orderId);
       setDetail(res);
       setAmountInput(String(res.order.payment?.total ?? ''));
+      if (mockMode) setMockJob(await getMarketplace().admin.orders.latestJob(orderId));
+      if (mockMode) setMockFinance(summarizeOrderLedger(res.order, await getMarketplace().finance.ledger({ orderId })));
     } catch (err: any) {
       setDetail(null);
-      setLoadError(err?.message || 'Không đọc được chi tiết đơn từ DB.');
+      setLoadError(err?.message || (mockMode ? 'Không đọc được chi tiết đơn demo.' : 'Không đọc được chi tiết đơn từ DB.'));
     } finally {
       setLoading(false);
     }
@@ -127,16 +138,13 @@ export const AdminOrderDetailPanel: React.FC<AdminOrderDetailPanelProps> = ({
     setSubmitting(true);
     setResultNote(null);
     try {
-      const res = await OrderService.confirmManualPayment(orderId, {
-        amount,
-        method,
-        note: note.trim() || undefined,
-        actorId: user?.id,
-      });
+      const res = mockMode
+        ? await getMarketplace().admin.orders.confirmPayment(orderId).then((order) => ({ status: 'confirmed' as const, order, missingConfig: [] as string[], error: undefined }))
+        : await OrderService.confirmManualPayment(orderId, { amount, method, note: note.trim() || undefined, actorId: user?.id });
       setResultMissing(res.missingConfig);
       if (res.status === 'confirmed') {
-        setResultNote('Đã xác nhận thanh toán: đã ghi dòng tiền, giao dịch và cập nhật đơn sang PAID.');
-        onShowToast?.('Đã xác nhận thanh toán — đơn chuyển sang ĐÃ THANH TOÁN.');
+        setResultNote(mockMode ? 'Đã xác nhận thanh toán mock (DEMO) — không có giao dịch thật; đơn chuyển đã trả.' : 'Đã xác nhận thanh toán: đã ghi dòng tiền, giao dịch và cập nhật đơn sang PAID.');
+        onShowToast?.(mockMode ? 'Đã xác nhận thanh toán demo (mock state) — không ghi DB.' : 'Đã xác nhận thanh toán — đơn chuyển sang ĐÃ THANH TOÁN.');
         setConfirming(false);
         onConfirmed?.(res.order);
         await load();
@@ -173,7 +181,9 @@ export const AdminOrderDetailPanel: React.FC<AdminOrderDetailPanelProps> = ({
     setRefundError(null);
     try {
       // RPC chỉ có nghĩa hoàn toàn bộ: bỏ trống số tiền ⇒ server lấy tổng đơn trong DB.
-      const res = await OrderService.refundOrder(orderId, undefined, reason);
+      const res = mockMode
+        ? await getMarketplace().admin.orders.refund(orderId, reason).then((order) => ({ success: true, amount: order.payment.total, revokedFiles: 0, error: undefined }))
+        : await OrderService.refundOrder(orderId, undefined, reason);
       if (!res.success) {
         setRefundError(res.error || 'Hoàn tiền thất bại — DB không trả kết quả.');
         onShowToast?.('Hoàn tiền thất bại — xem chi tiết trong hộp thoại.');
@@ -181,10 +191,14 @@ export const AdminOrderDetailPanel: React.FC<AdminOrderDetailPanelProps> = ({
       }
       setRefundOpen(false);
       setResultNote(
-        `Đã hoàn toàn bộ ${formatCurrency(res.amount ?? detail.order.payment?.total ?? 0)} — thu hồi quyền tải ${res.revokedFiles ?? 0} tệp số.`
+        mockMode
+          ? 'Đã hoàn tiền mock (DEMO) — thu hồi quyền tải demo; không có tiền thật.'
+          : `Đã hoàn toàn bộ ${formatCurrency(res.amount ?? detail.order.payment?.total ?? 0)} — thu hồi quyền tải ${res.revokedFiles ?? 0} tệp số.`
       );
       onShowToast?.(
-        `Đã hoàn tiền đơn ${detail.order.orderNumber} — đã thu hồi ${res.revokedFiles ?? 0} tệp số.`
+        mockMode
+          ? `Đã hoàn tiền demo cho đơn ${detail.order.orderNumber} (mock state, không ghi DB).`
+          : `Đã hoàn tiền đơn ${detail.order.orderNumber} — đã thu hồi ${res.revokedFiles ?? 0} tệp số.`
       );
       await load();
     } catch (err: any) {
@@ -221,6 +235,8 @@ export const AdminOrderDetailPanel: React.FC<AdminOrderDetailPanelProps> = ({
   }
 
   const { order } = detail;
+  /** Mock: cổng hoàn tiền đọc mock ledger (toàn bộ, một kênh, có bút toán thu). Live: null. */
+  const refundGate = mockMode && mockFinance ? fullRefundGate(order, mockFinance) : null;
   const paymentStatus = order.payment?.status ?? null;
   const refunded = paymentStatus === 'refunded';
   // RPC refund chỉ đổi `orders.payment_status` + jsonb `payment.status`; cờ `isPaid` cũ có thể
@@ -373,6 +389,7 @@ export const AdminOrderDetailPanel: React.FC<AdminOrderDetailPanelProps> = ({
               {refunded ? 'ĐÃ HOÀN TIỀN' : isPaid ? 'ĐÃ THANH TOÁN' : 'CHỜ THANH TOÁN'}
             </Badge>
             <Badge variant="neutral">{order.status}</Badge>
+            {mockMode && <Badge variant="technical" size="sm">DEMO — mock state</Badge>}
             <span className="text-xs text-fg-muted">
               Tổng đơn: <Money value={order.payment?.total} size="base" className="font-semibold text-fg" />
             </span>
@@ -382,7 +399,7 @@ export const AdminOrderDetailPanel: React.FC<AdminOrderDetailPanelProps> = ({
               Làm mới
             </Button>
             {paymentStatus === 'paid' && (
-              <Button variant="danger" size="sm" onClick={handleOpenRefund} leadingIcon={<Icon name="payments" size={14} />}>
+              <Button variant="danger" size="sm" disabled={refundGate !== null && !refundGate.allowed} title={refundGate?.reason ?? undefined} onClick={handleOpenRefund} leadingIcon={<Icon name="payments" size={14} />}>
                 Hoàn tiền
               </Button>
             )}
@@ -405,6 +422,8 @@ export const AdminOrderDetailPanel: React.FC<AdminOrderDetailPanelProps> = ({
             )}
           </p>
         )}
+
+        {refundGate && !refundGate.allowed && <p className="text-xs text-fg-muted" role="note">Hoàn tiền bị khoá: {refundGate.reason}</p>}
 
         {confirming && !isPaid && (
           <div className="space-y-3 rounded-md border border-line bg-surface p-3">
@@ -585,6 +604,29 @@ export const AdminOrderDetailPanel: React.FC<AdminOrderDetailPanelProps> = ({
           </p>
         )}
       </div>
+
+      {mockMode && mockJob && (
+        <div className="rounded-lg border border-line bg-surface p-4 space-y-1" aria-label="QC demo chỉ đọc">
+          <div className="font-semibold uppercase tracking-wider text-fg-muted">QC &amp; vận chuyển demo (chỉ đọc)</div>
+          <p className="text-xs text-fg-muted">
+            Job <span className="font-mono text-fg">{mockJob.job.id}</span> · xưởng <span className="font-mono text-fg">{mockJob.job.workshopId}</span> · nấc {mockJob.job.stageIndex + 1}
+          </p>
+          <p className="text-xs text-fg-muted">
+            QC gần nhất: {mockJob.latestQc ? `${mockJob.latestQc.result === 'pass' ? 'ĐẠT' : 'KHÔNG ĐẠT'} — ${mockJob.latestQc.notes}` : 'chưa có bản ghi'}
+          </p>
+          <p className="text-xs text-fg-subtle">Admin chỉ đọc — ghi QC thuộc xưởng (M3-03).</p>
+        </div>
+      )}
+
+      {mockFinance && (
+        <div className="rounded-lg border border-line bg-surface p-4 space-y-1 text-xs text-fg-muted" aria-label="Đối soát mock ledger">
+          <p className="font-semibold uppercase tracking-wider text-fg-muted">Đối soát mock ledger — thu {formatCurrency(mockFinance.postedCharge)} · hoàn {formatCurrency(mockFinance.postedRefund)} · còn {formatCurrency(mockFinance.netCollected)} · payout {formatCurrency(mockFinance.payoutPaid)}</p>
+          {mockFinance.lines.map((line) => (
+            <p key={line.itemId} className="font-mono">{line.productId ?? line.itemId} · {line.type === 'digital' ? 'tệp số' : 'in 3D'} · thu {formatCurrency(line.charge)} · hoàn {formatCurrency(line.refund)}</p>
+          ))}
+          <p className="text-fg-subtle">Bút toán cấp đơn chia theo thành tiền từng dòng; hoàn một phần và đơn trộn kênh bị khoá (DEMO).</p>
+        </div>
+      )}
 
       {/* Snapshot tiền §3b */}
       <div className="rounded-lg border border-line bg-surface p-4 space-y-2">

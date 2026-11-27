@@ -225,9 +225,7 @@ export const ServiceShowcaseSection: React.FC<ServiceShowcaseSectionProps> = ({
   // Light-only token lookup cho màu vẽ trong Three.js (không dùng hex cứng).
   const colorOf = useMemo(() => (token: ColorTokenName) => readColorToken(token), []);
 
-  // 3D Viewer live controls state
-  const [wireframe, setWireframe] = useState<boolean>(false);
-  const [autoRotate, setAutoRotate] = useState<boolean>(true);
+  // Màu vẽ trong Three.js — viewer tự lo khung dây/tự xoay (variant ambient).
   const [viewerColorToken, setViewerColorToken] = useState<ColorTokenName>('primary');
 
   const activeService = SERVICES.find((s) => s.id === selectedServiceId) || SERVICES[0];
@@ -522,50 +520,10 @@ export const ServiceShowcaseSection: React.FC<ServiceShowcaseSectionProps> = ({
                 <ThreeModelViewer
                   modelType={activeService.modelType}
                   color={colorOf(viewerColorToken)}
-                  wireframe={wireframe}
-                  autoRotate={autoRotate}
                   showGrid={true}
+                  variant="ambient"
                   className="w-full h-full"
                 />
-
-                {/* Floating Top Controls Pill — HUD sáng (§3.8) trên nền render tối */}
-                <div className="absolute top-3 left-3 right-3 flex items-center justify-between pointer-events-none z-panel">
-                  <span className="font-mono text-xs text-fg-muted px-3 py-1 rounded-full border border-line bg-surface/90 backdrop-blur-sm">
-                    Kéo chuột để xoay 360°
-                  </span>
-
-                  {/* Wireframe & Auto-rotate triggers */}
-                  <div className="pointer-events-auto flex items-center gap-1 rounded-md border border-line bg-surface/95 shadow-e2 backdrop-blur-md p-1.5">
-                    <button
-                      type="button"
-                      onClick={() => setWireframe(!wireframe)}
-                      aria-label={wireframe ? 'Tắt khung dây' : 'Bật khung dây (Wireframe)'}
-                      aria-pressed={wireframe}
-                      title={wireframe ? 'Tắt khung dây' : 'Bật khung dây (Wireframe)'}
-                      className={`grid size-8 max-md:size-11 place-items-center rounded-md transition-colors duration-200 cursor-pointer text-xs font-mono focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                        wireframe
-                          ? 'bg-primary text-primary-fg font-bold'
-                          : 'text-fg-muted hover:text-fg hover:bg-surface-muted'
-                      }`}
-                    >
-                      <Icon name="grid_3x3" size={14} aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setAutoRotate(!autoRotate)}
-                      aria-label={autoRotate ? 'Dừng tự xoay' : 'Bật tự xoay'}
-                      aria-pressed={autoRotate}
-                      title={autoRotate ? 'Dừng tự xoay' : 'Bật tự xoay'}
-                      className={`grid size-8 max-md:size-11 place-items-center rounded-md transition-colors duration-200 cursor-pointer text-xs font-mono focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                        autoRotate
-                          ? 'bg-primary text-primary-fg font-bold'
-                          : 'text-fg-muted hover:text-fg hover:bg-surface-muted'
-                      }`}
-                    >
-                      <Icon name="sync" size={14} aria-hidden="true" className={autoRotate ? 'animate-spin motion-reduce:animate-none' : ''} />
-                    </button>
-                  </div>
-                </div>
 
                 {/* Floating Color Palette — dock sáng (§3.8) */}
                 <div className="absolute bottom-3 left-3 pointer-events-auto flex items-center gap-1 rounded-full border border-line bg-surface/95 shadow-e2 backdrop-blur-md px-2 py-1">
@@ -601,14 +559,18 @@ export const ServiceShowcaseSection: React.FC<ServiceShowcaseSectionProps> = ({
 
               {/* 3D Footer Panel */}
               <div className="p-4 bg-surface border-t border-line space-y-3">
-                <div className="flex items-center justify-between text-xs font-mono">
-                  <span className="text-fg-muted">
+                <div className="flex items-center justify-between gap-3 text-xs font-mono">
+                  <span className="shrink-0 text-fg-muted">
                     Đang mô phỏng mô hình:
                   </span>
-                  <span className="font-bold text-fg">
+                  <span className="min-w-0 text-right font-bold text-fg">
                     {activeService.nameVi}
                   </span>
                 </div>
+
+                <p className="font-mono text-xs leading-relaxed text-fg-muted">
+                  Mô hình minh hoạ theo danh mục • Kéo chuột để xoay 360° • Cuộn để thu phóng
+                </p>
 
                 <div className="flex items-center gap-2 pt-1">
                   <Button
@@ -680,18 +642,19 @@ export const ServiceShowcaseSection: React.FC<ServiceShowcaseSectionProps> = ({
             </p>
 
             {/* 3D Preview in Modal */}
-            <div className="rounded-lg overflow-hidden border border-line bg-surface-inverse aspect-16/9 relative">
-              <ThreeModelViewer
-                modelType={modalService.modelType}
-                color={colorOf(modalService.colorToken)}
-                wireframe={false}
-                autoRotate={true}
-                showGrid={true}
-                className="w-full h-full"
-              />
-              <div className="pointer-events-none absolute bottom-2.5 left-3 max-w-[calc(100%-1.5rem)] truncate rounded-full border border-line bg-surface/90 px-3 py-1 font-mono text-xs text-fg-muted backdrop-blur-sm">
-                Mô hình minh họa (xoay 360°)
+            <div>
+              <div className="rounded-lg overflow-hidden border border-line bg-surface-inverse aspect-16/9 relative">
+                <ThreeModelViewer
+                  modelType={modalService.modelType}
+                  color={colorOf(modalService.colorToken)}
+                  showGrid={true}
+                  variant="ambient"
+                  className="w-full h-full"
+                />
               </div>
+              <p className="mt-2 font-mono text-xs leading-relaxed text-fg-muted">
+                Mô hình minh hoạ theo danh mục — không phải tệp CAD gốc.
+              </p>
             </div>
 
             {/* Technical Specifications Grid */}

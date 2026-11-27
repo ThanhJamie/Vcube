@@ -1,6 +1,3 @@
-import type { PlateInfo } from '@/types';
-import { EMPTY_VALUE, formatWeight } from '../../lib/format';
-
 /**
  * Helper/type thuần của ModelViewer3D — block-move từ `components/tool3d/ModelViewer3D.tsx`
  * (Phase 4a). Bản sao nguyên văn; chỉ đổi `const` nội bộ thành `export` khi cần dùng lại.
@@ -14,35 +11,27 @@ export type WebGLRecoveryState = 'ACTIVE' | 'CONTEXT_LOST' | 'RECOVERING';
  */
 export const MIN_VIEW_FRAME = 260;
 
-/** F7 — đổi số giây slicer thành nhãn giờ/phút; thiếu/0/âm/NaN ⇒ `—`. */
-export const formatSeconds = (seconds: number | null | undefined): string => {
-  if (typeof seconds !== 'number' || !Number.isFinite(seconds) || seconds <= 0) return EMPTY_VALUE;
-  const totalMinutes = Math.round(seconds / 60);
-  const hours = Math.floor(totalMinutes / 60);
-  const minutes = totalMinutes % 60;
-  if (hours > 0) return minutes > 0 ? `${hours} giờ ${minutes} phút` : `${hours} giờ`;
-  return `${minutes} phút`;
-};
-
 /**
- * F7 — nhãn gram/giờ của MỘT bàn, chỉ dựng từ số đo tệp khai. Không có số nào ⇒ `null`
- * để UI không bày dòng rỗng hay số đoán.
+ * Nhãn HUD góc trái trên của khung xem. `ambient` không có HUD (khung trang trí, không phải
+ * công cụ duyệt mô hình). Mô hình proxy luôn nói rõ "minh hoạ" — không giả là tệp CAD thật.
  */
-export const plateMetaText = (plate: PlateInfo): string | null => {
-  const grams =
-    typeof plate.filamentGrams === 'number' && Number.isFinite(plate.filamentGrams)
-      ? formatWeight(plate.filamentGrams)
-      : null;
-  const time =
-    plate.predictionFormatted ||
-    (typeof plate.predictionSeconds === 'number' &&
-    Number.isFinite(plate.predictionSeconds) &&
-    plate.predictionSeconds > 0
-      ? formatSeconds(plate.predictionSeconds)
-      : null);
-  const parts = [grams, time].filter((v): v is string => Boolean(v));
-  return parts.length > 0 ? parts.join(' · ') : null;
-};
+export function viewerHudText(input: {
+  variant: 'review' | 'ambient';
+  displayName?: string;
+  isCad?: boolean;
+}): { badge: string; name: string } | null {
+  if (input.variant === 'ambient') return null;
+  const isCad = Boolean(input.isCad);
+  return {
+    badge: isCad ? 'TỆP CAD' : 'MÔ HÌNH MINH HOẠ',
+    name: input.displayName?.trim() || (isCad ? 'Tệp CAD' : 'Mô hình 3D')
+  };
+}
+
+/** Nhãn thanh cắt lớp: proxy chỉ mô phỏng phần trăm chiều cao, KHÔNG được nói mm. */
+export function slicerLabel(input: { isCad: boolean; percent: number }): string {
+  return input.isCad ? `Lớp in ${input.percent}%` : `Cắt lớp mô phỏng ${input.percent}%`;
+}
 
 export const VIEW_ANGLE_LABEL: Record<'iso' | 'top' | 'front' | 'side', string> = {
   iso: 'CHUẨN',

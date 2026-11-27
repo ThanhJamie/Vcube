@@ -1,4 +1,5 @@
 import { useCallback, useEffect } from 'react';
+import { resolveEscapeTarget } from './viewerEscape';
 
 /** Tham số cho hook fullscreen của viewer 3D. */
 export interface UseModelViewerFullscreenParams {
@@ -20,7 +21,8 @@ export const useModelViewerFullscreen = ({
   // Fullscreen Management with HTML5 Fullscreen API + Fallback + Body Lock
   const handleToggleFullscreen = useCallback(async () => {
     try {
-      const isCurrentlyFs = !!document.fullscreenElement || isFullscreen;
+      const nativeMine = document.fullscreenElement === rootWrapperRef.current;
+      const isCurrentlyFs = nativeMine || isFullscreen;
       if (!isCurrentlyFs) {
         if (rootWrapperRef.current?.requestFullscreen) {
           await rootWrapperRef.current.requestFullscreen();
@@ -48,27 +50,38 @@ export const useModelViewerFullscreen = ({
   // Synchronize fullscreen state with browser events and keyboard shortcuts (ESC)
   useEffect(() => {
     const handleFsChange = () => {
-      const isFs = !!document.fullscreenElement;
-      setIsFullscreen(isFs);
+      // Chỉ bật/tắt theo CHÍNH wrapper này: nhiều viewer cùng mount (Home hero + Quick view)
+      // thì fullscreenchange toàn cục không được bật fullscreen cho các instance khác.
+      setIsFullscreen(document.fullscreenElement === rootWrapperRef.current);
     };
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && (isFullscreen || !!document.fullscreenElement)) {
-        if (document.fullscreenElement) {
-          document.exitFullscreen().catch(() => {});
-        }
-        setIsFullscreen(false);
+      if (e.key !== 'Escape') return;
+      // Esc của instance khác / popover phải đi tiếp — chỉ nuốt khi CHÍNH wrapper này fullscreen
+      // (native) hoặc đang dùng CSS-fallback của instance này.
+      const nativeMine = document.fullscreenElement === rootWrapperRef.current;
+      const target = resolveEscapeTarget({
+        isFullscreen: nativeMine || isFullscreen,
+        hasModal: false
+      });
+      if (target !== 'fullscreen') return;
+      e.preventDefault();
+      e.stopPropagation();
+      e.stopImmediatePropagation?.();
+      if (nativeMine) {
+        document.exitFullscreen().catch(() => {});
       }
+      setIsFullscreen(false);
     };
 
     document.addEventListener('fullscreenchange', handleFsChange);
     document.addEventListener('webkitfullscreenchange', handleFsChange);
-    window.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('keydown', handleKeyDown, true);
 
     return () => {
       document.removeEventListener('fullscreenchange', handleFsChange);
       document.removeEventListener('webkitfullscreenchange', handleFsChange);
-      window.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('keydown', handleKeyDown, true);
     };
   }, [isFullscreen]);
 

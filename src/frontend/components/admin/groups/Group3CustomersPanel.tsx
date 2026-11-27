@@ -2,6 +2,8 @@ import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react'
 import { useCustomerAdminStore, CustomerRow, isB2b } from '@frontend/stores/useCustomerAdminStore';
 import { dbService } from '../../../../backend/supabase/database';
 import { designerService } from '../../../../backend/services/designerService';
+import { getMarketplace } from '../../../../backend/marketplace';
+import { isMockMarketplace } from '../../../../backend/marketplace/mode';
 import { AppUserProfile } from '../../../../types';
 import { Badge, Button, ConfirmDialog, DataTable, EmptyState, Field, Icon, InfoTip, Input, Modal, Skeleton } from '@frontend/ui';
 import type { DataTableColumn } from '@frontend/ui';
@@ -47,6 +49,10 @@ const roleLabel = (role: string): string =>
 
 const accountStatusLabel = (status: string): string =>
   status === 'active' ? 'Đang hoạt động' : status === 'suspended' ? 'Tạm khoá' : status;
+
+/** M4-02b: nhãn toast sau commit của mock — không giả vờ đã ghi DB thật. */
+const committedMessage = (message: string) =>
+  isMockMarketplace() ? `DEMO — ${message}` : message;
 
 const toKycRow = (u: AppUserProfile): KycRow => {
   const raw = (u.kycStatus as string) || 'unverified';
@@ -123,7 +129,9 @@ export const Group3CustomersPanel: React.FC<Group3CustomersPanelProps> = ({
   const loadKycRows = useCallback(async () => {
     setIsKycLoading(true);
     try {
-      const rows = await dbService.getUsers();
+      const rows = isMockMarketplace()
+        ? await getMarketplace().admin.people.listCustomers()
+        : await dbService.getUsers();
       setKycRows(Array.isArray(rows) ? rows.map(toKycRow) : []);
     } catch (err: any) {
       onShowToastRef.current?.(
@@ -162,12 +170,14 @@ export const Group3CustomersPanel: React.FC<Group3CustomersPanelProps> = ({
     notes: string | undefined,
     successMessage: string
   ) => {
-    const result = await dbService.updateUserKyc(row.uid, status, notes);
+    const result = isMockMarketplace()
+      ? await getMarketplace().admin.people.reviewKyc(row.uid, status, notes)
+      : await dbService.updateUserKyc(row.uid, status, notes);
     if (result.success) {
       setKycRows((prev) =>
         prev.map((r) => (r.uid === row.uid ? { ...r, kycStatus: status, notes: notes || r.notes } : r))
       );
-      onShowToast?.(successMessage);
+      onShowToast?.(committedMessage(successMessage));
     } else {
       onShowToast?.(
         `Cập nhật KYC thất bại: ${result.error || 'lỗi không xác định'}`
@@ -265,9 +275,11 @@ export const Group3CustomersPanel: React.FC<Group3CustomersPanelProps> = ({
     }
     setIsPromoting(true);
     try {
-      const res = await designerService.promoteUserToDesigner(uid, {
-        displayName: target.name ?? undefined,
-      });
+      const res = isMockMarketplace()
+        ? await getMarketplace().admin.people.promoteToDesigner(uid)
+        : await designerService.promoteUserToDesigner(uid, {
+            displayName: target.name ?? undefined,
+          });
       if (!res.ok) {
         onShowToast?.(
           `Cấp quyền nhà thiết kế thất bại: ${res.error || 'lỗi không xác định'}`
@@ -275,7 +287,7 @@ export const Group3CustomersPanel: React.FC<Group3CustomersPanelProps> = ({
         return;
       }
       onShowToast?.(
-        `Đã cấp quyền nhà thiết kế cho ${target.name || target.email || uid}`
+        committedMessage(`Đã cấp quyền nhà thiết kế cho ${target.name || target.email || uid}`)
       );
       setCustomerToPromote(null);
       await loadCustomers();
@@ -324,10 +336,13 @@ export const Group3CustomersPanel: React.FC<Group3CustomersPanelProps> = ({
         );
         return;
       }
+      const source = isMockMarketplace() ? 'dữ liệu demo' : 'customer_profiles';
       onShowToast?.(
-        signed
-          ? `Đã ghi NDA đã ký cho ${label} vào customer_profiles`
-          : `Đã thu hồi NDA của ${label} trong customer_profiles`
+        committedMessage(
+          signed
+            ? `Đã ghi NDA đã ký cho ${label} (${source})`
+            : `Đã thu hồi NDA của ${label} (${source})`
+        )
       );
     } finally {
       setSavingNdaId(null);

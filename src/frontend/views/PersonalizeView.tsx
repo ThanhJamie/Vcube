@@ -448,6 +448,7 @@ const PersonalizeConfigurator: React.FC<PersonalizeViewProps & { product: Produc
                     <CanvasErrorBoundary fallbackHeight="h-full">
                       <PersonalizeModelViewer3D
                         modelType="arduino-case"
+                        displayName={product.name}
                         colorHex={selectedColorHex}
                         materialName={selectedMaterial || EMPTY_VALUE}
                         engravingText={engravingText}

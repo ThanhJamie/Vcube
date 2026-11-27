@@ -1,0 +1,4468 @@
+{
+  "base": "http://127.0.0.1:3075",
+  "generatedAt": "2026-11-17T09:47:34.064Z",
+  "results": [
+    {
+      "section": "overview",
+      "expectedLabel": "Tổng quan",
+      "viewport": 390,
+      "httpStatus": 200,
+      "gotoError": null,
+      "panelPresent": true,
+      "marker": "Việc cần xử lý hôm nay",
+      "h1": "Tổng quan",
+      "breadcrumb": "Tổng quan QT",
+      "activeNav": "Tổng quan",
+      "labelConsistent": {
+        "h1": true,
+        "activeNav": true,
+        "breadcrumbHasTitle": true
+      },
+      "pageErrorCount": 0,
+      "pageErrors": [],
+      "consoleErrorCount": 0,
+      "consoleErrors": [],
+      "overflow": false,
+      "docWidth": 390,
+      "innerWidth": 390,
+      "overflowOffenders": [],
+      "tables": 0,
+      "tablesScrolling": [],
+      "tabs": [],
+      "alerts": [],
+      "emptyStateText": true,
+      "skeletonAtLoad": false,
+      "interactiveCount": 17,
+      "smallButtonCount": 4,
+      "smallButtonSamples": [
+        {
+          "tag": "button",
+          "label": "Hôm Nay",
+          "h": 31,
+          "w": 82,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Tuần Này",
+          "h": 31,
+          "w": 84,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Tháng Này",
+          "h": 31,
+          "w": 94,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Quý Này",
+          "h": 31,
+          "w": 78,
+          "visible": true
+        }
+      ],
+      "primaryCta": {
+        "tag": "button",
+        "label": "Các chỉ số này được tính thế n",
+        "h": 44,
+        "w": 44,
+        "visible": true
+      },
+      "mainHead": "Tổng quan TỔNG QUAN Tổng Quan Điều Hành Hệ Sinh Thái VCUBE Hôm Nay Tuần Này Tháng Này Quý Này Xử lý đơn hôm nay Việc cần xử lý hôm nay Chờ thanh toán 1 Đơn Viet"
+    },
+    {
+      "section": "orders",
+      "expectedLabel": "Đơn hàng & điều phối",
+      "viewport": 390,
+      "httpStatus": 200,
+      "gotoError": null,
+      "panelPresent": true,
+      "marker": "Điều Phối Trạm In",
+      "h1": "Đơn hàng & điều phối",
+      "breadcrumb": "Đơn hàng & điều phối QT",
+      "activeNav": "Đơn hàng & điều phối3",
+      "labelConsistent": {
+        "h1": true,
+        "activeNav": false,
+        "breadcrumbHasTitle": true
+      },
+      "pageErrorCount": 0,
+      "pageErrors": [],
+      "consoleErrorCount": 0,
+      "consoleErrors": [],
+      "overflow": false,
+      "docWidth": 390,
+      "innerWidth": 390,
+      "overflowOffenders": [],
+      "tables": 0,
+      "tablesScrolling": [],
+      "tabs": [],
+      "alerts": [],
+      "emptyStateText": true,
+      "skeletonAtLoad": false,
+      "interactiveCount": 20,
+      "smallButtonCount": 0,
+      "smallButtonSamples": [],
+      "primaryCta": {
+        "tag": "button",
+        "label": "Điều phối sản xuất hoạt động t",
+        "h": 44,
+        "w": 44,
+        "visible": true
+      },
+      "mainHead": "Đơn hàng & điều phối VẬN HÀNH SẢN XUẤT Đơn Hàng & Điều Phối Trạm In TỔNG ĐƠN HÀNG ĐỢI 3 jobs ĐANG CHẠY MÁY 0 máy in CHƯA PHÂN BỔ 2 đơn Tải lại Bảng Kanban 8 Nấc"
+    },
+    {
+      "section": "users",
+      "expectedLabel": "Khách hàng",
+      "viewport": 390,
+      "httpStatus": 200,
+      "gotoError": null,
+      "panelPresent": true,
+      "marker": "Quản Trị Khách Hàng, NDA",
+      "h1": "Khách hàng",
+      "breadcrumb": "Khách hàng QT",
+      "activeNav": "Khách hàng",
+      "labelConsistent": {
+        "h1": true,
+        "activeNav": true,
+        "breadcrumbHasTitle": true
+      },
+      "pageErrorCount": 0,
+      "pageErrors": [],
+      "consoleErrorCount": 0,
+      "consoleErrors": [],
+      "overflow": false,
+      "docWidth": 390,
+      "innerWidth": 390,
+      "overflowOffenders": [],
+      "tables": 0,
+      "tablesScrolling": [],
+      "tabs": [],
+      "alerts": [],
+      "emptyStateText": true,
+      "skeletonAtLoad": false,
+      "interactiveCount": 22,
+      "smallButtonCount": 10,
+      "smallButtonSamples": [
+        {
+          "tag": "button",
+          "label": "Khách Hàng B2B/B2C",
+          "h": 31,
+          "w": 191,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Thỏa Thuận NDA",
+          "h": 31,
+          "w": 155,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Báo Giá Lô Lớn (chưa có nguồn)",
+          "h": 31,
+          "w": 254,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Hồ Sơ KYC1",
+          "h": 34,
+          "w": 145,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Tất cả",
+          "h": 31,
+          "w": 67,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Doanh nghiệp (B2B)",
+          "h": 43,
+          "w": 152,
+          "visible": true
+        }
+      ],
+      "primaryCta": {
+        "tag": "button",
+        "label": "Mục này quản trị những gì?",
+        "h": 44,
+        "w": 44,
+        "visible": true
+      },
+      "mainHead": "Khách hàng Khách hàng Quản Trị Khách Hàng, NDA & Đơn Lô Lớn RFQ Khách Hàng B2B/B2C Thỏa Thuận NDA Báo Giá Lô Lớn (chưa có nguồn) Hồ Sơ KYC 1 TỔNG KHÁCH HÀNG 3 1"
+    },
+    {
+      "section": "designers",
+      "expectedLabel": "Nhà thiết kế & bản quyền",
+      "viewport": 390,
+      "httpStatus": 200,
+      "gotoError": null,
+      "panelPresent": true,
+      "marker": "Quản Trị Nhà Thiết Kế",
+      "h1": "Nhà thiết kế & bản quyền",
+      "breadcrumb": "Nhà thiết kế & bản quyền QT",
+      "activeNav": "Nhà thiết kế & bản quyền",
+      "labelConsistent": {
+        "h1": true,
+        "activeNav": true,
+        "breadcrumbHasTitle": true
+      },
+      "pageErrorCount": 0,
+      "pageErrors": [],
+      "consoleErrorCount": 0,
+      "consoleErrors": [],
+      "overflow": false,
+      "docWidth": 390,
+      "innerWidth": 390,
+      "overflowOffenders": [],
+      "tables": 0,
+      "tablesScrolling": [],
+      "tabs": [],
+      "alerts": [],
+      "emptyStateText": true,
+      "skeletonAtLoad": false,
+      "interactiveCount": 11,
+      "smallButtonCount": 6,
+      "smallButtonSamples": [
+        {
+          "tag": "button",
+          "label": "Hồ Sơ Nhà Thiết Kế",
+          "h": 31,
+          "w": 172,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Lệnh Rút Tiền",
+          "h": 31,
+          "w": 135,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Doanh thu & bán hàng",
+          "h": 31,
+          "w": 189,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Tất cả",
+          "h": 31,
+          "w": 67,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Đã duyệt",
+          "h": 31,
+          "w": 83,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Chờ duyệt",
+          "h": 31,
+          "w": 90,
+          "visible": true
+        }
+      ],
+      "primaryCta": {
+        "tag": "button",
+        "label": "Mục này quản trị những gì?",
+        "h": 44,
+        "w": 44,
+        "visible": true
+      },
+      "mainHead": "Nhà thiết kế & bản quyền Nhà thiết kế Quản Trị Nhà Thiết Kế & Bản Quyền Hồ Sơ Nhà Thiết Kế Lệnh Rút Tiền Doanh thu & bán hàng TỔNG NHÀ THIẾT KẾ 2 Dữ liệu demo ("
+    },
+    {
+      "section": "products",
+      "expectedLabel": "Sản phẩm & catalog",
+      "viewport": 390,
+      "httpStatus": 200,
+      "gotoError": null,
+      "panelPresent": true,
+      "marker": "Thêm Sản Phẩm Mới",
+      "h1": "Sản phẩm & catalog",
+      "breadcrumb": "Sản phẩm & catalog QT",
+      "activeNav": "Sản phẩm & catalog7",
+      "labelConsistent": {
+        "h1": true,
+        "activeNav": false,
+        "breadcrumbHasTitle": true
+      },
+      "pageErrorCount": 0,
+      "pageErrors": [],
+      "consoleErrorCount": 0,
+      "consoleErrors": [],
+      "overflow": false,
+      "docWidth": 390,
+      "innerWidth": 390,
+      "overflowOffenders": [
+        {
+          "tag": "table",
+          "cls": "w-full border-separate border-spacing-0 text-left text-sm",
+          "right": 1316,
+          "text": "Danh sách sản phẩmẢnh & Sản PhẩmMã SKUDa"
+        },
+        {
+          "tag": "thead",
+          "cls": "bg-surface-muted text-xs uppercase tracking-wider text-fg-subtle",
+          "right": 1316,
+          "text": "Ảnh & Sản PhẩmMã SKUDanh MụcGiá Bản In ("
+        },
+        {
+          "tag": "tr",
+          "cls": "bg-surface-muted",
+          "right": 1316,
+          "text": "Ảnh & Sản PhẩmMã SKUDanh MụcGiá Bản In ("
+        },
+        {
+          "tag": "th",
+          "cls": "h-10 px-4 border-b border-line-subtle whitespace-nowrap align-middle f",
+          "right": 1316,
+          "text": "Thao Tác"
+        }
+      ],
+      "tables": 1,
+      "tablesScrolling": [
+        {
+          "scrollW": 1299,
+          "clientW": 356,
+          "scrolls": true
+        }
+      ],
+      "tabs": [],
+      "alerts": [],
+      "emptyStateText": true,
+      "skeletonAtLoad": false,
+      "interactiveCount": 27,
+      "smallButtonCount": 0,
+      "smallButtonSamples": [],
+      "primaryCta": {
+        "tag": "button",
+        "label": "Thêm Sản Phẩm Mới",
+        "h": 44,
+        "w": 167,
+        "visible": true
+      },
+      "mainHead": "Sản phẩm & catalog Tìm sản phẩm Lọc theo danh mục Tất Cả Danh Mục Linh kiện cơ khí & Robot Vỏ hộp IoT & Điện tử Mô hình kiến trúc & Khớp nối Mô hình mỹ thuật & "
+    },
+    {
+      "section": "partners",
+      "expectedLabel": "Xưởng in đối tác",
+      "viewport": 390,
+      "httpStatus": 200,
+      "gotoError": null,
+      "panelPresent": true,
+      "marker": "Quản Trị Mạng Lưới Xưởng In & Đội Máy",
+      "h1": "Xưởng in đối tác",
+      "breadcrumb": "Xưởng in đối tác QT",
+      "activeNav": "Xưởng in đối tác",
+      "labelConsistent": {
+        "h1": true,
+        "activeNav": true,
+        "breadcrumbHasTitle": true
+      },
+      "pageErrorCount": 0,
+      "pageErrors": [],
+      "consoleErrorCount": 0,
+      "consoleErrors": [],
+      "overflow": false,
+      "docWidth": 390,
+      "innerWidth": 390,
+      "overflowOffenders": [
+        {
+          "tag": "table",
+          "cls": "w-full border-separate border-spacing-0 text-left text-sm",
+          "right": 1235,
+          "text": "Đối tác xưởng inĐối tác / Địa chỉVùngLiê"
+        },
+        {
+          "tag": "thead",
+          "cls": "bg-surface-muted text-xs uppercase tracking-wider text-fg-subtle",
+          "right": 1235,
+          "text": "Đối tác / Địa chỉVùngLiên hệCông nghệMáy"
+        },
+        {
+          "tag": "tr",
+          "cls": "bg-surface-muted",
+          "right": 1235,
+          "text": "Đối tác / Địa chỉVùngLiên hệCông nghệMáy"
+        },
+        {
+          "tag": "th",
+          "cls": "h-10 px-4 border-b border-line-subtle whitespace-nowrap align-middle f",
+          "right": 1235,
+          "text": "Thao tác"
+        }
+      ],
+      "tables": 1,
+      "tablesScrolling": [
+        {
+          "scrollW": 1217,
+          "clientW": 354,
+          "scrolls": true
+        }
+      ],
+      "tabs": [],
+      "alerts": [],
+      "emptyStateText": false,
+      "skeletonAtLoad": false,
+      "interactiveCount": 13,
+      "smallButtonCount": 4,
+      "smallButtonSamples": [
+        {
+          "tag": "button",
+          "label": "Danh Sách Xưởng",
+          "h": 31,
+          "w": 162,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Đội Máy",
+          "h": 31,
+          "w": 101,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Tồn Kho Nhựa",
+          "h": 31,
+          "w": 137,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Đối Tác (DB)2",
+          "h": 34,
+          "w": 163,
+          "visible": true
+        }
+      ],
+      "primaryCta": {
+        "tag": "button",
+        "label": "Mục này quản trị những gì?",
+        "h": 44,
+        "w": 44,
+        "visible": true
+      },
+      "mainHead": "Xưởng in đối tác Xưởng in & Thiết bị Quản Trị Mạng Lưới Xưởng In & Đội Máy Danh Sách Xưởng Đội Máy Tồn Kho Nhựa Đối Tác (DB) 2 TỔNG XƯỞNG 2 2 Đã duyệt CHỜ DUYỆT"
+    },
+    {
+      "section": "machines",
+      "expectedLabel": "Máy in nền tảng",
+      "viewport": 390,
+      "httpStatus": 200,
+      "gotoError": null,
+      "panelPresent": true,
+      "marker": "Quản Trị Mạng Lưới Xưởng In & Đội Máy",
+      "h1": "Máy in nền tảng",
+      "breadcrumb": "Máy in nền tảng QT",
+      "activeNav": "Máy in nền tảng2",
+      "labelConsistent": {
+        "h1": true,
+        "activeNav": false,
+        "breadcrumbHasTitle": true
+      },
+      "pageErrorCount": 0,
+      "pageErrors": [],
+      "consoleErrorCount": 0,
+      "consoleErrors": [],
+      "overflow": false,
+      "docWidth": 390,
+      "innerWidth": 390,
+      "overflowOffenders": [],
+      "tables": 0,
+      "tablesScrolling": [],
+      "tabs": [],
+      "alerts": [],
+      "emptyStateText": false,
+      "skeletonAtLoad": false,
+      "interactiveCount": 11,
+      "smallButtonCount": 8,
+      "smallButtonSamples": [
+        {
+          "tag": "button",
+          "label": "Danh Sách Xưởng",
+          "h": 31,
+          "w": 162,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Đội Máy",
+          "h": 31,
+          "w": 101,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Tồn Kho Nhựa",
+          "h": 31,
+          "w": 137,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Đối Tác (DB)2",
+          "h": 34,
+          "w": 162,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Tất cả",
+          "h": 31,
+          "w": 67,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Rảnh",
+          "h": 31,
+          "w": 56,
+          "visible": true
+        }
+      ],
+      "primaryCta": {
+        "tag": "button",
+        "label": "Mục này quản trị những gì?",
+        "h": 44,
+        "w": 44,
+        "visible": true
+      },
+      "mainHead": "Máy in nền tảng Xưởng in & Thiết bị Quản Trị Mạng Lưới Xưởng In & Đội Máy Danh Sách Xưởng Đội Máy Tồn Kho Nhựa Đối Tác (DB) 2 TỔNG XƯỞNG 2 2 Đã duyệt CHỜ DUYỆT "
+    },
+    {
+      "section": "inventory",
+      "expectedLabel": "Kho xưởng",
+      "viewport": 390,
+      "httpStatus": 200,
+      "gotoError": null,
+      "panelPresent": true,
+      "marker": "TỔNG GIÁ TRỊ TỒN KHO",
+      "h1": "Kho xưởng",
+      "breadcrumb": "Kho xưởng QT",
+      "activeNav": "Kho xưởng2",
+      "labelConsistent": {
+        "h1": true,
+        "activeNav": false,
+        "breadcrumbHasTitle": true
+      },
+      "pageErrorCount": 0,
+      "pageErrors": [],
+      "consoleErrorCount": 0,
+      "consoleErrors": [],
+      "overflow": false,
+      "docWidth": 390,
+      "innerWidth": 390,
+      "overflowOffenders": [
+        {
+          "tag": "table",
+          "cls": "w-full border-separate border-spacing-0 text-left text-sm",
+          "right": 1223,
+          "text": "Tồn kho vật liệuTên Vật LiệuThương HiệuG"
+        },
+        {
+          "tag": "thead",
+          "cls": "bg-surface-muted text-xs uppercase tracking-wider text-fg-subtle",
+          "right": 1223,
+          "text": "Tên Vật LiệuThương HiệuGiá Vốn / kgGiá B"
+        },
+        {
+          "tag": "tr",
+          "cls": "bg-surface-muted",
+          "right": 1223,
+          "text": "Tên Vật LiệuThương HiệuGiá Vốn / kgGiá B"
+        },
+        {
+          "tag": "th",
+          "cls": "h-10 px-4 border-b border-line-subtle whitespace-nowrap align-middle f",
+          "right": 1223,
+          "text": "Nhập / Xuất Kho"
+        }
+      ],
+      "tables": 2,
+      "tablesScrolling": [
+        {
+          "scrollW": 1205,
+          "clientW": 354,
+          "scrolls": true
+        },
+        {
+          "scrollW": 1019,
+          "clientW": 354,
+          "scrolls": true
+        }
+      ],
+      "tabs": [],
+      "alerts": [],
+      "emptyStateText": false,
+      "skeletonAtLoad": false,
+      "interactiveCount": 28,
+      "smallButtonCount": 0,
+      "smallButtonSamples": [],
+      "primaryCta": {
+        "tag": "button",
+        "label": "Số lượng tồn kho này được dùng",
+        "h": 44,
+        "w": 44,
+        "visible": true
+      },
+      "mainHead": "Kho xưởng TỔNG GIÁ TRỊ TỒN KHO 3.520.000 ₫ Vật liệu: 2.940.000 ₫ • Phụ kiện: 580.000 ₫ VẬT LIỆU NHỰA & RESIN 7 cuộn / bình 3 chủng loại nhựa (PLA, PETG, ABS, TP"
+    },
+    {
+      "section": "materials",
+      "expectedLabel": "Kho catalog · Nhựa & Resin",
+      "viewport": 390,
+      "httpStatus": 200,
+      "gotoError": null,
+      "panelPresent": true,
+      "marker": "BỘ MÁY TÍNH CHI PHÍ IN 3D",
+      "h1": "Kho catalog · Nhựa & Resin",
+      "breadcrumb": "Kho catalog · Nhựa & Resin QT",
+      "activeNav": "Kho catalog · Nhựa & Resin3",
+      "labelConsistent": {
+        "h1": true,
+        "activeNav": false,
+        "breadcrumbHasTitle": true
+      },
+      "pageErrorCount": 0,
+      "pageErrors": [],
+      "consoleErrorCount": 0,
+      "consoleErrors": [],
+      "overflow": false,
+      "docWidth": 390,
+      "innerWidth": 390,
+      "overflowOffenders": [],
+      "tables": 0,
+      "tablesScrolling": [],
+      "tabs": [
+        {
+          "label": "1. Công Thức Tính Giá",
+          "selected": "false"
+        },
+        {
+          "label": "2. Nhựa In & Resin (3)",
+          "selected": "true"
+        },
+        {
+          "label": "3. Đội Máy In (2)",
+          "selected": "false"
+        },
+        {
+          "label": "4. Phụ Kiện & Đóng Gói (2)",
+          "selected": "false"
+        },
+        {
+          "label": "5. Kho & Vị Trí Kệ",
+          "selected": "false"
+        },
+        {
+          "label": "6. Dự Toán BOM Nội Bộ",
+          "selected": "false"
+        }
+      ],
+      "alerts": [],
+      "emptyStateText": false,
+      "skeletonAtLoad": false,
+      "interactiveCount": 16,
+      "smallButtonCount": 0,
+      "smallButtonSamples": [],
+      "primaryCta": {
+        "tag": "button",
+        "label": "Giá thành gồm những biến số nà",
+        "h": 44,
+        "w": 44,
+        "visible": true
+      },
+      "mainHead": "Kho catalog · Nhựa & Resin DANH MỤC & ĐỊNH GIÁ Cấu hình tham số giá, khấu hao máy in, định mức nhựa & dự toán BOM BỘ MÁY TÍNH CHI PHÍ IN 3D INKIRI V3.4 Mô hình "
+    },
+    {
+      "section": "hardware",
+      "expectedLabel": "Kho catalog · Phụ kiện",
+      "viewport": 390,
+      "httpStatus": 200,
+      "gotoError": null,
+      "panelPresent": true,
+      "marker": "BỘ MÁY TÍNH CHI PHÍ IN 3D",
+      "h1": "Kho catalog · Phụ kiện",
+      "breadcrumb": "Kho catalog · Phụ kiện QT",
+      "activeNav": "Kho catalog · Phụ kiện2",
+      "labelConsistent": {
+        "h1": true,
+        "activeNav": false,
+        "breadcrumbHasTitle": true
+      },
+      "pageErrorCount": 0,
+      "pageErrors": [],
+      "consoleErrorCount": 0,
+      "consoleErrors": [],
+      "overflow": false,
+      "docWidth": 390,
+      "innerWidth": 390,
+      "overflowOffenders": [
+        {
+          "tag": "table",
+          "cls": "w-full border-separate border-spacing-0 text-left text-sm",
+          "right": 1377,
+          "text": "Danh sách phụ kiệnTên Phụ Kiện / SKUPhân"
+        },
+        {
+          "tag": "thead",
+          "cls": "bg-surface-muted text-xs uppercase tracking-wider text-fg-subtle",
+          "right": 1377,
+          "text": "Tên Phụ Kiện / SKUPhân LoạiGiá Vốn Xưởng"
+        },
+        {
+          "tag": "tr",
+          "cls": "bg-surface-muted",
+          "right": 1377,
+          "text": "Tên Phụ Kiện / SKUPhân LoạiGiá Vốn Xưởng"
+        },
+        {
+          "tag": "th",
+          "cls": "h-10 px-4 border-b border-line-subtle whitespace-nowrap align-middle f",
+          "right": 1377,
+          "text": "Thao Tác"
+        }
+      ],
+      "tables": 1,
+      "tablesScrolling": [
+        {
+          "scrollW": 1360,
+          "clientW": 356,
+          "scrolls": true
+        }
+      ],
+      "tabs": [
+        {
+          "label": "1. Công Thức Tính Giá",
+          "selected": "false"
+        },
+        {
+          "label": "2. Nhựa In & Resin (3)",
+          "selected": "false"
+        },
+        {
+          "label": "3. Đội Máy In (2)",
+          "selected": "false"
+        },
+        {
+          "label": "4. Phụ Kiện & Đóng Gói (2)",
+          "selected": "true"
+        },
+        {
+          "label": "5. Kho & Vị Trí Kệ",
+          "selected": "false"
+        },
+        {
+          "label": "6. Dự Toán BOM Nội Bộ",
+          "selected": "false"
+        }
+      ],
+      "alerts": [],
+      "emptyStateText": false,
+      "skeletonAtLoad": false,
+      "interactiveCount": 27,
+      "smallButtonCount": 0,
+      "smallButtonSamples": [],
+      "primaryCta": {
+        "tag": "button",
+        "label": "Giá thành gồm những biến số nà",
+        "h": 44,
+        "w": 44,
+        "visible": true
+      },
+      "mainHead": "Kho catalog · Phụ kiện DANH MỤC & ĐỊNH GIÁ Cấu hình tham số giá, khấu hao máy in, định mức nhựa & dự toán BOM BỘ MÁY TÍNH CHI PHÍ IN 3D INKIRI V3.4 Mô hình định"
+    },
+    {
+      "section": "pricing",
+      "expectedLabel": "Công thức giá",
+      "viewport": 390,
+      "httpStatus": 200,
+      "gotoError": null,
+      "panelPresent": true,
+      "marker": "BỘ MÁY TÍNH CHI PHÍ IN 3D",
+      "h1": "Công thức giá",
+      "breadcrumb": "Công thức giá QT",
+      "activeNav": "Công thức giá",
+      "labelConsistent": {
+        "h1": true,
+        "activeNav": true,
+        "breadcrumbHasTitle": true
+      },
+      "pageErrorCount": 0,
+      "pageErrors": [],
+      "consoleErrorCount": 0,
+      "consoleErrors": [],
+      "overflow": false,
+      "docWidth": 390,
+      "innerWidth": 390,
+      "overflowOffenders": [
+        {
+          "tag": "table",
+          "cls": "w-full text-left text-sm",
+          "right": 642,
+          "text": "Số lượng tối thiểuSố lượng tối đaMức giả"
+        },
+        {
+          "tag": "thead",
+          "cls": "bg-surface-muted text-xs uppercase tracking-wider text-fg-subtle",
+          "right": 642,
+          "text": "Số lượng tối thiểuSố lượng tối đaMức giả"
+        },
+        {
+          "tag": "tr",
+          "cls": "",
+          "right": 642,
+          "text": "Số lượng tối thiểuSố lượng tối đaMức giả"
+        },
+        {
+          "tag": "th",
+          "cls": "h-10 px-4 text-right font-semibold",
+          "right": 642,
+          "text": "Thao tác"
+        }
+      ],
+      "tables": 2,
+      "tablesScrolling": [
+        {
+          "scrollW": 308,
+          "clientW": 306,
+          "scrolls": true
+        },
+        {
+          "scrollW": 600,
+          "clientW": 306,
+          "scrolls": true
+        }
+      ],
+      "tabs": [
+        {
+          "label": "1. Công Thức Tính Giá",
+          "selected": "true"
+        },
+        {
+          "label": "2. Nhựa In & Resin (3)",
+          "selected": "false"
+        },
+        {
+          "label": "3. Đội Máy In (2)",
+          "selected": "false"
+        },
+        {
+          "label": "4. Phụ Kiện & Đóng Gói (2)",
+          "selected": "false"
+        },
+        {
+          "label": "5. Kho & Vị Trí Kệ",
+          "selected": "false"
+        },
+        {
+          "label": "6. Dự Toán BOM Nội Bộ",
+          "selected": "false"
+        }
+      ],
+      "alerts": [],
+      "emptyStateText": false,
+      "skeletonAtLoad": false,
+      "interactiveCount": 76,
+      "smallButtonCount": 0,
+      "smallButtonSamples": [],
+      "primaryCta": {
+        "tag": "button",
+        "label": "Giá thành gồm những biến số nà",
+        "h": 44,
+        "w": 44,
+        "visible": true
+      },
+      "mainHead": "Công thức giá DANH MỤC & ĐỊNH GIÁ Cấu hình tham số giá, khấu hao máy in, định mức nhựa & dự toán BOM BỘ MÁY TÍNH CHI PHÍ IN 3D INKIRI V3.4 Mô hình định giá theo"
+    },
+    {
+      "section": "quote-calc",
+      "expectedLabel": "Báo giá dự toán",
+      "viewport": 390,
+      "httpStatus": 200,
+      "gotoError": null,
+      "panelPresent": true,
+      "marker": "BỘ MÁY TÍNH CHI PHÍ IN 3D",
+      "h1": "Báo giá dự toán",
+      "breadcrumb": "Báo giá dự toán QT",
+      "activeNav": "Báo giá dự toán",
+      "labelConsistent": {
+        "h1": true,
+        "activeNav": true,
+        "breadcrumbHasTitle": true
+      },
+      "pageErrorCount": 0,
+      "pageErrors": [],
+      "consoleErrorCount": 0,
+      "consoleErrors": [],
+      "overflow": false,
+      "docWidth": 390,
+      "innerWidth": 390,
+      "overflowOffenders": [
+        {
+          "tag": "span",
+          "cls": "text-fg-muted font-bold",
+          "right": 527,
+          "text": "Kho còn: 120 chiếc ([DEMO] Kệ B2)"
+        },
+        {
+          "tag": "span",
+          "cls": "text-fg-muted font-bold",
+          "right": 518,
+          "text": "Kho còn: 50 hộp ([DEMO] Kệ A1)"
+        }
+      ],
+      "tables": 0,
+      "tablesScrolling": [],
+      "tabs": [
+        {
+          "label": "1. Công Thức Tính Giá",
+          "selected": "false"
+        },
+        {
+          "label": "2. Nhựa In & Resin (3)",
+          "selected": "false"
+        },
+        {
+          "label": "3. Đội Máy In (2)",
+          "selected": "false"
+        },
+        {
+          "label": "4. Phụ Kiện & Đóng Gói (2)",
+          "selected": "false"
+        },
+        {
+          "label": "5. Kho & Vị Trí Kệ",
+          "selected": "false"
+        },
+        {
+          "label": "6. Dự Toán BOM Nội Bộ",
+          "selected": "true"
+        }
+      ],
+      "alerts": [],
+      "emptyStateText": true,
+      "skeletonAtLoad": false,
+      "interactiveCount": 29,
+      "smallButtonCount": 0,
+      "smallButtonSamples": [],
+      "primaryCta": {
+        "tag": "button",
+        "label": "Giá thành gồm những biến số nà",
+        "h": 44,
+        "w": 44,
+        "visible": true
+      },
+      "mainHead": "Báo giá dự toán DANH MỤC & ĐỊNH GIÁ Cấu hình tham số giá, khấu hao máy in, định mức nhựa & dự toán BOM BỘ MÁY TÍNH CHI PHÍ IN 3D INKIRI V3.4 Mô hình định giá th"
+    },
+    {
+      "section": "storefront",
+      "expectedLabel": "Trang chủ & nội dung",
+      "viewport": 390,
+      "httpStatus": 200,
+      "gotoError": null,
+      "panelPresent": true,
+      "marker": "Quản Trị Nội Dung Trang Chủ",
+      "h1": "Trang chủ & nội dung",
+      "breadcrumb": "Trang chủ & nội dung QT",
+      "activeNav": "Trang chủ & nội dung",
+      "labelConsistent": {
+        "h1": true,
+        "activeNav": true,
+        "breadcrumbHasTitle": true
+      },
+      "pageErrorCount": 0,
+      "pageErrors": [],
+      "consoleErrorCount": 0,
+      "consoleErrors": [],
+      "overflow": false,
+      "docWidth": 390,
+      "innerWidth": 390,
+      "overflowOffenders": [
+        {
+          "tag": "button",
+          "cls": "flex items-center gap-2 whitespace-nowrap rounded-sm px-3 py-1.5 text-",
+          "right": 1297,
+          "text": "Dịch Vụ CAD Theo Yêu Cầu"
+        },
+        {
+          "tag": "span",
+          "cls": "",
+          "right": 1285,
+          "text": "Dịch Vụ CAD Theo Yêu Cầu"
+        },
+        {
+          "tag": "svg",
+          "cls": "[object SVGAnimatedString]",
+          "right": 1105,
+          "text": ""
+        },
+        {
+          "tag": "path",
+          "cls": "[object SVGAnimatedString]",
+          "right": 1104,
+          "text": ""
+        }
+      ],
+      "tables": 0,
+      "tablesScrolling": [],
+      "tabs": [],
+      "alerts": [],
+      "emptyStateText": false,
+      "skeletonAtLoad": false,
+      "interactiveCount": 23,
+      "smallButtonCount": 0,
+      "smallButtonSamples": [],
+      "primaryCta": {
+        "tag": "button",
+        "label": "Cấu hình trang chủ sửa được nh",
+        "h": 44,
+        "w": 44,
+        "visible": true
+      },
+      "mainHead": "Trang chủ & nội dung CẤU HÌNH TRANG CHỦ // GIAO DIỆN CỬA HÀNG Quản lý 100% nội dung hiển thị trên trang chủ Quản Trị Nội Dung Trang Chủ VCUBE Đã Lưu Nội Dung Kh"
+    },
+    {
+      "section": "seo",
+      "expectedLabel": "SEO",
+      "viewport": 390,
+      "httpStatus": 200,
+      "gotoError": null,
+      "panelPresent": true,
+      "marker": "Quản Trị SEO Toàn Diện",
+      "h1": "SEO",
+      "breadcrumb": "SEO QT",
+      "activeNav": "SEO",
+      "labelConsistent": {
+        "h1": true,
+        "activeNav": true,
+        "breadcrumbHasTitle": true
+      },
+      "pageErrorCount": 0,
+      "pageErrors": [],
+      "consoleErrorCount": 0,
+      "consoleErrors": [],
+      "overflow": false,
+      "docWidth": 390,
+      "innerWidth": 390,
+      "overflowOffenders": [
+        {
+          "tag": "button",
+          "cls": "flex items-center gap-2 whitespace-nowrap rounded-sm px-3 py-1.5 text-",
+          "right": 851,
+          "text": "Schema.org & Robots"
+        },
+        {
+          "tag": "span",
+          "cls": "",
+          "right": 839,
+          "text": "Schema.org & Robots"
+        },
+        {
+          "tag": "svg",
+          "cls": "[object SVGAnimatedString]",
+          "right": 692,
+          "text": ""
+        },
+        {
+          "tag": "rect",
+          "cls": "[object SVGAnimatedString]",
+          "right": 690,
+          "text": ""
+        }
+      ],
+      "tables": 0,
+      "tablesScrolling": [],
+      "tabs": [],
+      "alerts": [],
+      "emptyStateText": false,
+      "skeletonAtLoad": false,
+      "interactiveCount": 12,
+      "smallButtonCount": 0,
+      "smallButtonSamples": [],
+      "primaryCta": {
+        "tag": "button",
+        "label": "Đã Lưu SEO",
+        "h": 44,
+        "w": 133,
+        "visible": true
+      },
+      "mainHead": "SEO CẤU HÌNH SEO // KẾT QUẢ TÌM KIẾM & THẺ MÔ TẢ Sẵn sàng cho tìm kiếm Google & mạng xã hội Quản Trị SEO Toàn Diện Tùy chỉnh thẻ tiêu đề & mô tả, xem trước kết "
+    },
+    {
+      "section": "settings",
+      "expectedLabel": "Cài đặt hệ thống",
+      "viewport": 390,
+      "httpStatus": 200,
+      "gotoError": null,
+      "panelPresent": true,
+      "marker": "Cài Đặt Hệ Thống / Pháp Lý",
+      "h1": "Cài đặt hệ thống",
+      "breadcrumb": "Cài đặt hệ thống QT",
+      "activeNav": "Cài đặt hệ thống",
+      "labelConsistent": {
+        "h1": true,
+        "activeNav": true,
+        "breadcrumbHasTitle": true
+      },
+      "pageErrorCount": 0,
+      "pageErrors": [],
+      "consoleErrorCount": 0,
+      "consoleErrors": [],
+      "overflow": false,
+      "docWidth": 390,
+      "innerWidth": 390,
+      "overflowOffenders": [],
+      "tables": 0,
+      "tablesScrolling": [],
+      "tabs": [],
+      "alerts": [],
+      "emptyStateText": true,
+      "skeletonAtLoad": false,
+      "interactiveCount": 10,
+      "smallButtonCount": 0,
+      "smallButtonSamples": [],
+      "primaryCta": {
+        "tag": "button",
+        "label": "Mục này gồm những trường nào?",
+        "h": 44,
+        "w": 44,
+        "visible": true
+      },
+      "mainHead": "Cài đặt hệ thống CÀI ĐẶT HỆ THỐNG / PHÁP LÝ Nguồn dữ liệu: fixture DEMO Cài Đặt Hệ Thống / Pháp Lý Chế độ DEMO — cài đặt đọc từ fixture [DEMO], không ghi cơ sở "
+    },
+    {
+      "section": "audit-log",
+      "expectedLabel": "Nhật ký thay đổi",
+      "viewport": 390,
+      "httpStatus": 200,
+      "gotoError": null,
+      "panelPresent": true,
+      "marker": "Nhật ký thay đổi cấu hình",
+      "h1": "Nhật ký thay đổi",
+      "breadcrumb": "Nhật ký thay đổi QT",
+      "activeNav": "Nhật ký thay đổi",
+      "labelConsistent": {
+        "h1": true,
+        "activeNav": true,
+        "breadcrumbHasTitle": true
+      },
+      "pageErrorCount": 0,
+      "pageErrors": [],
+      "consoleErrorCount": 0,
+      "consoleErrors": [],
+      "overflow": false,
+      "docWidth": 390,
+      "innerWidth": 390,
+      "overflowOffenders": [],
+      "tables": 0,
+      "tablesScrolling": [],
+      "tabs": [],
+      "alerts": [
+        "Không tải được nhật ký thay đổiBản demo không có nhật ký thay đổi (DEMO read-only).Thử lại"
+      ],
+      "emptyStateText": false,
+      "skeletonAtLoad": false,
+      "interactiveCount": 4,
+      "smallButtonCount": 0,
+      "smallButtonSamples": [],
+      "primaryCta": {
+        "tag": "button",
+        "label": "Làm mới",
+        "h": 44,
+        "w": 100,
+        "visible": true
+      },
+      "mainHead": "Nhật ký thay đổi Nhật ký thay đổi cấu hình Ai đã đổi cấu hình nào, giá trị cũ/mới và thời điểm — đọc trực tiếp bảng setting_audit. Hiển thị tối đa 200 bản ghi m"
+    },
+    {
+      "section": "subrole-403:catalog->/pricing",
+      "expectedLabel": "denied",
+      "viewport": 390,
+      "panelPresent": true,
+      "h1": null,
+      "breadcrumb": null,
+      "activeNav": null,
+      "denied": false,
+      "overflow": false,
+      "pageErrorCount": 0,
+      "pageErrors": [],
+      "alerts": [],
+      "mainHead": "DEMO Khách hàng Nhà thiết kế Xưởng in Quản trị Đặt lại dữ liệu demo Đang xác thực phiên đăng nhập…",
+      "smallButtonCount": 0
+    },
+    {
+      "section": "subrole-403:finance->/orders",
+      "expectedLabel": "allowed",
+      "viewport": 390,
+      "panelPresent": true,
+      "h1": null,
+      "breadcrumb": null,
+      "activeNav": null,
+      "denied": false,
+      "overflow": false,
+      "pageErrorCount": 0,
+      "pageErrors": [],
+      "alerts": [],
+      "mainHead": "DEMO Khách hàng Nhà thiết kế Xưởng in Quản trị Đặt lại dữ liệu demo Đang xác thực phiên đăng nhập…",
+      "smallButtonCount": 0
+    },
+    {
+      "section": "subrole-403:ops->/users",
+      "expectedLabel": "denied",
+      "viewport": 390,
+      "panelPresent": true,
+      "h1": "Đang tải trang, vui lòng chờ…",
+      "breadcrumb": null,
+      "activeNav": null,
+      "denied": false,
+      "overflow": false,
+      "pageErrorCount": 0,
+      "pageErrors": [],
+      "alerts": [],
+      "mainHead": "DEMO Khách hàng Nhà thiết kế Xưởng in Quản trị Đặt lại dữ liệu demo Đang tải trang, vui lòng chờ… / HỆ THỐNG VCUBE ĐANG KHỞI TẠO Đang nạp mô-đun kỹ thuật... Đan",
+      "smallButtonCount": 0
+    },
+    {
+      "section": "overview",
+      "expectedLabel": "Tổng quan",
+      "viewport": 768,
+      "httpStatus": 200,
+      "gotoError": null,
+      "panelPresent": true,
+      "marker": "Việc cần xử lý hôm nay",
+      "h1": "Tổng quan",
+      "breadcrumb": "VCUBE Hệ điều hành xưởng in Tổng quan Báo giá BOM QT",
+      "activeNav": "Tổng quan",
+      "labelConsistent": {
+        "h1": true,
+        "activeNav": true,
+        "breadcrumbHasTitle": true
+      },
+      "pageErrorCount": 0,
+      "pageErrors": [],
+      "consoleErrorCount": 0,
+      "consoleErrors": [],
+      "overflow": false,
+      "docWidth": 768,
+      "innerWidth": 768,
+      "overflowOffenders": [],
+      "tables": 0,
+      "tablesScrolling": [],
+      "tabs": [],
+      "alerts": [],
+      "emptyStateText": true,
+      "skeletonAtLoad": false,
+      "interactiveCount": 17,
+      "smallButtonCount": 13,
+      "smallButtonSamples": [
+        {
+          "tag": "button",
+          "label": "Các chỉ số này được tính thế n",
+          "h": 24,
+          "w": 24,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Hôm Nay",
+          "h": 31,
+          "w": 82,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Tuần Này",
+          "h": 31,
+          "w": 84,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Tháng Này",
+          "h": 31,
+          "w": 94,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Quý Này",
+          "h": 31,
+          "w": 78,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Xử lý đơn hôm nay",
+          "h": 40,
+          "w": 174,
+          "visible": true
+        }
+      ],
+      "primaryCta": {
+        "tag": "button",
+        "label": "Các chỉ số này được tính thế n",
+        "h": 24,
+        "w": 24,
+        "visible": true
+      },
+      "mainHead": "Tổng quan TỔNG QUAN Tổng Quan Điều Hành Hệ Sinh Thái VCUBE Hôm Nay Tuần Này Tháng Này Quý Này Xử lý đơn hôm nay Việc cần xử lý hôm nay Chờ thanh toán 1 Đơn Viet"
+    },
+    {
+      "section": "orders",
+      "expectedLabel": "Đơn hàng & điều phối",
+      "viewport": 768,
+      "httpStatus": 200,
+      "gotoError": null,
+      "panelPresent": true,
+      "marker": "Điều Phối Trạm In",
+      "h1": "Đơn hàng & điều phối",
+      "breadcrumb": "VCUBE Hệ điều hành xưởng in Đơn hàng & điều phối Báo giá BOM QT",
+      "activeNav": "Đơn hàng & điều phối3",
+      "labelConsistent": {
+        "h1": true,
+        "activeNav": false,
+        "breadcrumbHasTitle": true
+      },
+      "pageErrorCount": 0,
+      "pageErrors": [],
+      "consoleErrorCount": 0,
+      "consoleErrors": [],
+      "overflow": false,
+      "docWidth": 768,
+      "innerWidth": 768,
+      "overflowOffenders": [],
+      "tables": 0,
+      "tablesScrolling": [],
+      "tabs": [],
+      "alerts": [],
+      "emptyStateText": true,
+      "skeletonAtLoad": false,
+      "interactiveCount": 20,
+      "smallButtonCount": 15,
+      "smallButtonSamples": [
+        {
+          "tag": "button",
+          "label": "Điều phối sản xuất hoạt động t",
+          "h": 24,
+          "w": 24,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Tải lại",
+          "h": 36,
+          "w": 86,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Bảng Kanban 8 Nấc3",
+          "h": 34,
+          "w": 199,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Danh Sách Đơn & Điều Phối2",
+          "h": 34,
+          "w": 249,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Trạm Xưởng & Đội Máy0 trạm",
+          "h": 34,
+          "w": 255,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Toàn Quốc",
+          "h": 31,
+          "w": 94,
+          "visible": true
+        }
+      ],
+      "primaryCta": {
+        "tag": "button",
+        "label": "Điều phối sản xuất hoạt động t",
+        "h": 24,
+        "w": 24,
+        "visible": true
+      },
+      "mainHead": "Đơn hàng & điều phối VẬN HÀNH SẢN XUẤT Đơn Hàng & Điều Phối Trạm In TỔNG ĐƠN HÀNG ĐỢI 3 jobs ĐANG CHẠY MÁY 0 máy in CHƯA PHÂN BỔ 2 đơn Tải lại Bảng Kanban 8 Nấc"
+    },
+    {
+      "section": "users",
+      "expectedLabel": "Khách hàng",
+      "viewport": 768,
+      "httpStatus": 200,
+      "gotoError": null,
+      "panelPresent": true,
+      "marker": "Quản Trị Khách Hàng, NDA",
+      "h1": "Khách hàng",
+      "breadcrumb": "VCUBE Hệ điều hành xưởng in Khách hàng Báo giá BOM QT",
+      "activeNav": "Khách hàng",
+      "labelConsistent": {
+        "h1": true,
+        "activeNav": true,
+        "breadcrumbHasTitle": true
+      },
+      "pageErrorCount": 0,
+      "pageErrors": [],
+      "consoleErrorCount": 0,
+      "consoleErrors": [],
+      "overflow": false,
+      "docWidth": 768,
+      "innerWidth": 768,
+      "overflowOffenders": [],
+      "tables": 0,
+      "tablesScrolling": [],
+      "tabs": [],
+      "alerts": [],
+      "emptyStateText": true,
+      "skeletonAtLoad": false,
+      "interactiveCount": 22,
+      "smallButtonCount": 21,
+      "smallButtonSamples": [
+        {
+          "tag": "button",
+          "label": "Mục này quản trị những gì?",
+          "h": 24,
+          "w": 24,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Khách Hàng B2B/B2C",
+          "h": 31,
+          "w": 191,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Thỏa Thuận NDA",
+          "h": 31,
+          "w": 155,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Báo Giá Lô Lớn (chưa có nguồn)",
+          "h": 31,
+          "w": 254,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Hồ Sơ KYC1",
+          "h": 34,
+          "w": 145,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Tất cả",
+          "h": 31,
+          "w": 67,
+          "visible": true
+        }
+      ],
+      "primaryCta": {
+        "tag": "button",
+        "label": "Mục này quản trị những gì?",
+        "h": 24,
+        "w": 24,
+        "visible": true
+      },
+      "mainHead": "Khách hàng Khách hàng Quản Trị Khách Hàng, NDA & Đơn Lô Lớn RFQ Khách Hàng B2B/B2C Thỏa Thuận NDA Báo Giá Lô Lớn (chưa có nguồn) Hồ Sơ KYC 1 TỔNG KHÁCH HÀNG 3 1"
+    },
+    {
+      "section": "designers",
+      "expectedLabel": "Nhà thiết kế & bản quyền",
+      "viewport": 768,
+      "httpStatus": 200,
+      "gotoError": null,
+      "panelPresent": true,
+      "marker": "Quản Trị Nhà Thiết Kế",
+      "h1": "Nhà thiết kế & bản quyền",
+      "breadcrumb": "VCUBE Hệ điều hành xưởng in Nhà thiết kế & bản quyền Báo giá BOM QT",
+      "activeNav": "Nhà thiết kế & bản quyền",
+      "labelConsistent": {
+        "h1": true,
+        "activeNav": true,
+        "breadcrumbHasTitle": true
+      },
+      "pageErrorCount": 0,
+      "pageErrors": [],
+      "consoleErrorCount": 0,
+      "consoleErrors": [],
+      "overflow": false,
+      "docWidth": 768,
+      "innerWidth": 768,
+      "overflowOffenders": [],
+      "tables": 0,
+      "tablesScrolling": [],
+      "tabs": [],
+      "alerts": [],
+      "emptyStateText": true,
+      "skeletonAtLoad": false,
+      "interactiveCount": 11,
+      "smallButtonCount": 10,
+      "smallButtonSamples": [
+        {
+          "tag": "button",
+          "label": "Mục này quản trị những gì?",
+          "h": 24,
+          "w": 24,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Hồ Sơ Nhà Thiết Kế",
+          "h": 31,
+          "w": 172,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Lệnh Rút Tiền",
+          "h": 31,
+          "w": 135,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Doanh thu & bán hàng",
+          "h": 31,
+          "w": 189,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Tất cả",
+          "h": 31,
+          "w": 67,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Đã duyệt",
+          "h": 31,
+          "w": 83,
+          "visible": true
+        }
+      ],
+      "primaryCta": {
+        "tag": "button",
+        "label": "Mục này quản trị những gì?",
+        "h": 24,
+        "w": 24,
+        "visible": true
+      },
+      "mainHead": "Nhà thiết kế & bản quyền Nhà thiết kế Quản Trị Nhà Thiết Kế & Bản Quyền Hồ Sơ Nhà Thiết Kế Lệnh Rút Tiền Doanh thu & bán hàng TỔNG NHÀ THIẾT KẾ 2 Dữ liệu demo ("
+    },
+    {
+      "section": "products",
+      "expectedLabel": "Sản phẩm & catalog",
+      "viewport": 768,
+      "httpStatus": 200,
+      "gotoError": null,
+      "panelPresent": true,
+      "marker": "Thêm Sản Phẩm Mới",
+      "h1": "Sản phẩm & catalog",
+      "breadcrumb": "VCUBE Hệ điều hành xưởng in Sản phẩm & catalog Báo giá BOM QT",
+      "activeNav": "Sản phẩm & catalog7",
+      "labelConsistent": {
+        "h1": true,
+        "activeNav": false,
+        "breadcrumbHasTitle": true
+      },
+      "pageErrorCount": 0,
+      "pageErrors": [],
+      "consoleErrorCount": 0,
+      "consoleErrors": [],
+      "overflow": false,
+      "docWidth": 768,
+      "innerWidth": 768,
+      "overflowOffenders": [
+        {
+          "tag": "table",
+          "cls": "w-full border-separate border-spacing-0 text-left text-sm",
+          "right": 1308,
+          "text": "Danh sách sản phẩmẢnh & Sản PhẩmMã SKUDa"
+        },
+        {
+          "tag": "thead",
+          "cls": "bg-surface-muted text-xs uppercase tracking-wider text-fg-subtle",
+          "right": 1308,
+          "text": "Ảnh & Sản PhẩmMã SKUDanh MụcGiá Bản In ("
+        },
+        {
+          "tag": "tr",
+          "cls": "bg-surface-muted",
+          "right": 1308,
+          "text": "Ảnh & Sản PhẩmMã SKUDanh MụcGiá Bản In ("
+        },
+        {
+          "tag": "th",
+          "cls": "h-10 px-4 border-b border-line-subtle whitespace-nowrap align-middle f",
+          "right": 1308,
+          "text": "Thao Tác"
+        }
+      ],
+      "tables": 1,
+      "tablesScrolling": [
+        {
+          "scrollW": 1283,
+          "clientW": 718,
+          "scrolls": true
+        }
+      ],
+      "tabs": [],
+      "alerts": [],
+      "emptyStateText": true,
+      "skeletonAtLoad": false,
+      "interactiveCount": 27,
+      "smallButtonCount": 17,
+      "smallButtonSamples": [
+        {
+          "tag": "button",
+          "label": "Thêm Sản Phẩm Mới",
+          "h": 36,
+          "w": 167,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Sửa [DEMO] Đồ gá lắp ráp",
+          "h": 40,
+          "w": 40,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Xoá [DEMO] Đồ gá lắp ráp",
+          "h": 40,
+          "w": 40,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Sửa [DEMO] Giá đỡ cảm biến",
+          "h": 40,
+          "w": 40,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Xoá [DEMO] Giá đỡ cảm biến",
+          "h": 40,
+          "w": 40,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Sửa [DEMO] Hộp bảo vệ mạch",
+          "h": 40,
+          "w": 40,
+          "visible": true
+        }
+      ],
+      "primaryCta": {
+        "tag": "button",
+        "label": "Thêm Sản Phẩm Mới",
+        "h": 36,
+        "w": 167,
+        "visible": true
+      },
+      "mainHead": "Sản phẩm & catalog Tìm sản phẩm Lọc theo danh mục Tất Cả Danh Mục Linh kiện cơ khí & Robot Vỏ hộp IoT & Điện tử Mô hình kiến trúc & Khớp nối Mô hình mỹ thuật & "
+    },
+    {
+      "section": "partners",
+      "expectedLabel": "Xưởng in đối tác",
+      "viewport": 768,
+      "httpStatus": 200,
+      "gotoError": null,
+      "panelPresent": true,
+      "marker": "Quản Trị Mạng Lưới Xưởng In & Đội Máy",
+      "h1": "Xưởng in đối tác",
+      "breadcrumb": "VCUBE Hệ điều hành xưởng in Xưởng in đối tác Báo giá BOM QT",
+      "activeNav": "Xưởng in đối tác",
+      "labelConsistent": {
+        "h1": true,
+        "activeNav": true,
+        "breadcrumbHasTitle": true
+      },
+      "pageErrorCount": 0,
+      "pageErrors": [],
+      "consoleErrorCount": 0,
+      "consoleErrors": [],
+      "overflow": false,
+      "docWidth": 768,
+      "innerWidth": 768,
+      "overflowOffenders": [
+        {
+          "tag": "table",
+          "cls": "w-full border-separate border-spacing-0 text-left text-sm",
+          "right": 847,
+          "text": "Đối tác xưởng inĐối tác / Địa chỉVùngLiê"
+        },
+        {
+          "tag": "thead",
+          "cls": "bg-surface-muted text-xs uppercase tracking-wider text-fg-subtle",
+          "right": 847,
+          "text": "Đối tác / Địa chỉVùngLiên hệCông nghệMáy"
+        },
+        {
+          "tag": "tr",
+          "cls": "bg-surface-muted",
+          "right": 847,
+          "text": "Đối tác / Địa chỉVùngLiên hệCông nghệMáy"
+        },
+        {
+          "tag": "th",
+          "cls": "h-10 px-4 border-b border-line-subtle whitespace-nowrap align-middle f",
+          "right": 847,
+          "text": "Thao tác"
+        }
+      ],
+      "tables": 1,
+      "tablesScrolling": [
+        {
+          "scrollW": 821,
+          "clientW": 716,
+          "scrolls": true
+        }
+      ],
+      "tabs": [],
+      "alerts": [],
+      "emptyStateText": false,
+      "skeletonAtLoad": false,
+      "interactiveCount": 7,
+      "smallButtonCount": 7,
+      "smallButtonSamples": [
+        {
+          "tag": "button",
+          "label": "Mục này quản trị những gì?",
+          "h": 24,
+          "w": 24,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Danh Sách Xưởng",
+          "h": 31,
+          "w": 162,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Đội Máy",
+          "h": 31,
+          "w": 101,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Tồn Kho Nhựa",
+          "h": 31,
+          "w": 137,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Đối Tác (DB)",
+          "h": 31,
+          "w": 131,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Tải Lại",
+          "h": 36,
+          "w": 91,
+          "visible": true
+        }
+      ],
+      "primaryCta": {
+        "tag": "button",
+        "label": "Mục này quản trị những gì?",
+        "h": 24,
+        "w": 24,
+        "visible": true
+      },
+      "mainHead": "Xưởng in đối tác Xưởng in & Thiết bị Quản Trị Mạng Lưới Xưởng In & Đội Máy Danh Sách Xưởng Đội Máy Tồn Kho Nhựa Đối Tác (DB) TỔNG XƯỞNG … 0 Đã duyệt CHỜ DUYỆT 0"
+    },
+    {
+      "section": "machines",
+      "expectedLabel": "Máy in nền tảng",
+      "viewport": 768,
+      "httpStatus": 200,
+      "gotoError": null,
+      "panelPresent": true,
+      "marker": "Quản Trị Mạng Lưới Xưởng In & Đội Máy",
+      "h1": "Máy in nền tảng",
+      "breadcrumb": "VCUBE Hệ điều hành xưởng in Máy in nền tảng Báo giá BOM QT",
+      "activeNav": "Máy in nền tảng2",
+      "labelConsistent": {
+        "h1": true,
+        "activeNav": false,
+        "breadcrumbHasTitle": true
+      },
+      "pageErrorCount": 0,
+      "pageErrors": [],
+      "consoleErrorCount": 0,
+      "consoleErrors": [],
+      "overflow": false,
+      "docWidth": 768,
+      "innerWidth": 768,
+      "overflowOffenders": [],
+      "tables": 0,
+      "tablesScrolling": [],
+      "tabs": [],
+      "alerts": [],
+      "emptyStateText": false,
+      "skeletonAtLoad": false,
+      "interactiveCount": 11,
+      "smallButtonCount": 11,
+      "smallButtonSamples": [
+        {
+          "tag": "button",
+          "label": "Mục này quản trị những gì?",
+          "h": 24,
+          "w": 24,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Danh Sách Xưởng",
+          "h": 31,
+          "w": 162,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Đội Máy",
+          "h": 31,
+          "w": 101,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Tồn Kho Nhựa",
+          "h": 31,
+          "w": 137,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Đối Tác (DB)",
+          "h": 31,
+          "w": 130,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Tất cả",
+          "h": 31,
+          "w": 67,
+          "visible": true
+        }
+      ],
+      "primaryCta": {
+        "tag": "button",
+        "label": "Mục này quản trị những gì?",
+        "h": 24,
+        "w": 24,
+        "visible": true
+      },
+      "mainHead": "Máy in nền tảng Xưởng in & Thiết bị Quản Trị Mạng Lưới Xưởng In & Đội Máy Danh Sách Xưởng Đội Máy Tồn Kho Nhựa Đối Tác (DB) TỔNG XƯỞNG … 0 Đã duyệt CHỜ DUYỆT 0 "
+    },
+    {
+      "section": "inventory",
+      "expectedLabel": "Kho xưởng",
+      "viewport": 768,
+      "httpStatus": 200,
+      "gotoError": null,
+      "panelPresent": true,
+      "marker": "TỔNG GIÁ TRỊ TỒN KHO",
+      "h1": "Kho xưởng",
+      "breadcrumb": "VCUBE Hệ điều hành xưởng in Kho xưởng Báo giá BOM QT",
+      "activeNav": "Kho xưởng2",
+      "labelConsistent": {
+        "h1": true,
+        "activeNav": false,
+        "breadcrumbHasTitle": true
+      },
+      "pageErrorCount": 0,
+      "pageErrors": [],
+      "consoleErrorCount": 0,
+      "consoleErrors": [],
+      "overflow": false,
+      "docWidth": 768,
+      "innerWidth": 768,
+      "overflowOffenders": [
+        {
+          "tag": "table",
+          "cls": "w-full border-separate border-spacing-0 text-left text-sm",
+          "right": 1231,
+          "text": "Tồn kho vật liệuTên Vật LiệuThương HiệuG"
+        },
+        {
+          "tag": "thead",
+          "cls": "bg-surface-muted text-xs uppercase tracking-wider text-fg-subtle",
+          "right": 1231,
+          "text": "Tên Vật LiệuThương HiệuGiá Vốn / kgGiá B"
+        },
+        {
+          "tag": "tr",
+          "cls": "bg-surface-muted",
+          "right": 1231,
+          "text": "Tên Vật LiệuThương HiệuGiá Vốn / kgGiá B"
+        },
+        {
+          "tag": "th",
+          "cls": "h-10 px-4 border-b border-line-subtle whitespace-nowrap align-middle f",
+          "right": 1231,
+          "text": "Nhập / Xuất Kho"
+        }
+      ],
+      "tables": 2,
+      "tablesScrolling": [
+        {
+          "scrollW": 1205,
+          "clientW": 716,
+          "scrolls": true
+        },
+        {
+          "scrollW": 1019,
+          "clientW": 716,
+          "scrolls": true
+        }
+      ],
+      "tabs": [],
+      "alerts": [],
+      "emptyStateText": false,
+      "skeletonAtLoad": false,
+      "interactiveCount": 28,
+      "smallButtonCount": 27,
+      "smallButtonSamples": [
+        {
+          "tag": "button",
+          "label": "Số lượng tồn kho này được dùng",
+          "h": 24,
+          "w": 24,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Tất Cả Kệ",
+          "h": 24,
+          "w": 80,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "[DEMO] Kệ A1",
+          "h": 24,
+          "w": 103,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "[DEMO] Kệ B2",
+          "h": 24,
+          "w": 105,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Tất Cả Tồn Kho",
+          "h": 31,
+          "w": 125,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Nhựa In & Resin (3)",
+          "h": 31,
+          "w": 144,
+          "visible": true
+        }
+      ],
+      "primaryCta": {
+        "tag": "button",
+        "label": "Số lượng tồn kho này được dùng",
+        "h": 24,
+        "w": 24,
+        "visible": true
+      },
+      "mainHead": "Kho xưởng TỔNG GIÁ TRỊ TỒN KHO 3.520.000 ₫ Vật liệu: 2.940.000 ₫ • Phụ kiện: 580.000 ₫ VẬT LIỆU NHỰA & RESIN 7 cuộn / bình 3 chủng loại nhựa (PLA, PETG, ABS, TP"
+    },
+    {
+      "section": "materials",
+      "expectedLabel": "Kho catalog · Nhựa & Resin",
+      "viewport": 768,
+      "httpStatus": 200,
+      "gotoError": null,
+      "panelPresent": true,
+      "marker": "BỘ MÁY TÍNH CHI PHÍ IN 3D",
+      "h1": "Kho catalog · Nhựa & Resin",
+      "breadcrumb": "VCUBE Hệ điều hành xưởng in Kho catalog · Nhựa & Resin Báo giá BOM QT",
+      "activeNav": "Kho catalog · Nhựa & Resin3",
+      "labelConsistent": {
+        "h1": true,
+        "activeNav": false,
+        "breadcrumbHasTitle": true
+      },
+      "pageErrorCount": 0,
+      "pageErrors": [],
+      "consoleErrorCount": 0,
+      "consoleErrors": [],
+      "overflow": false,
+      "docWidth": 768,
+      "innerWidth": 768,
+      "overflowOffenders": [],
+      "tables": 0,
+      "tablesScrolling": [],
+      "tabs": [
+        {
+          "label": "1. Công Thức Tính Giá",
+          "selected": "false"
+        },
+        {
+          "label": "2. Nhựa In & Resin (3)",
+          "selected": "true"
+        },
+        {
+          "label": "3. Đội Máy In (2)",
+          "selected": "false"
+        },
+        {
+          "label": "4. Phụ Kiện & Đóng Gói (2)",
+          "selected": "false"
+        },
+        {
+          "label": "5. Kho & Vị Trí Kệ",
+          "selected": "false"
+        },
+        {
+          "label": "6. Dự Toán BOM Nội Bộ",
+          "selected": "false"
+        }
+      ],
+      "alerts": [],
+      "emptyStateText": false,
+      "skeletonAtLoad": false,
+      "interactiveCount": 16,
+      "smallButtonCount": 16,
+      "smallButtonSamples": [
+        {
+          "tag": "button",
+          "label": "Giá thành gồm những biến số nà",
+          "h": 24,
+          "w": 24,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Điền lại gợi ý Inkiri",
+          "h": 40,
+          "w": 174,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Lưu Toàn Bộ Cấu Hình",
+          "h": 40,
+          "w": 195,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "1. Công Thức Tính Giá",
+          "h": 31,
+          "w": 184,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "2. Nhựa In & Resin (3)",
+          "h": 31,
+          "w": 184,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "3. Đội Máy In (2)",
+          "h": 31,
+          "w": 151,
+          "visible": true
+        }
+      ],
+      "primaryCta": {
+        "tag": "button",
+        "label": "Giá thành gồm những biến số nà",
+        "h": 24,
+        "w": 24,
+        "visible": true
+      },
+      "mainHead": "Kho catalog · Nhựa & Resin DANH MỤC & ĐỊNH GIÁ Cấu hình tham số giá, khấu hao máy in, định mức nhựa & dự toán BOM BỘ MÁY TÍNH CHI PHÍ IN 3D INKIRI V3.4 Mô hình "
+    },
+    {
+      "section": "hardware",
+      "expectedLabel": "Kho catalog · Phụ kiện",
+      "viewport": 768,
+      "httpStatus": 200,
+      "gotoError": null,
+      "panelPresent": true,
+      "marker": "BỘ MÁY TÍNH CHI PHÍ IN 3D",
+      "h1": "Kho catalog · Phụ kiện",
+      "breadcrumb": "VCUBE Hệ điều hành xưởng in Kho catalog · Phụ kiện Báo giá BOM QT",
+      "activeNav": "Kho catalog · Phụ kiện2",
+      "labelConsistent": {
+        "h1": true,
+        "activeNav": false,
+        "breadcrumbHasTitle": true
+      },
+      "pageErrorCount": 0,
+      "pageErrors": [],
+      "consoleErrorCount": 0,
+      "consoleErrors": [],
+      "overflow": false,
+      "docWidth": 768,
+      "innerWidth": 768,
+      "overflowOffenders": [
+        {
+          "tag": "table",
+          "cls": "w-full border-separate border-spacing-0 text-left text-sm",
+          "right": 1369,
+          "text": "Danh sách phụ kiệnTên Phụ Kiện / SKUPhân"
+        },
+        {
+          "tag": "thead",
+          "cls": "bg-surface-muted text-xs uppercase tracking-wider text-fg-subtle",
+          "right": 1369,
+          "text": "Tên Phụ Kiện / SKUPhân LoạiGiá Vốn Xưởng"
+        },
+        {
+          "tag": "tr",
+          "cls": "bg-surface-muted",
+          "right": 1369,
+          "text": "Tên Phụ Kiện / SKUPhân LoạiGiá Vốn Xưởng"
+        },
+        {
+          "tag": "th",
+          "cls": "h-10 px-4 border-b border-line-subtle whitespace-nowrap align-middle f",
+          "right": 1369,
+          "text": "Thao Tác"
+        }
+      ],
+      "tables": 1,
+      "tablesScrolling": [
+        {
+          "scrollW": 1344,
+          "clientW": 718,
+          "scrolls": true
+        }
+      ],
+      "tabs": [
+        {
+          "label": "1. Công Thức Tính Giá",
+          "selected": "false"
+        },
+        {
+          "label": "2. Nhựa In & Resin (3)",
+          "selected": "false"
+        },
+        {
+          "label": "3. Đội Máy In (2)",
+          "selected": "false"
+        },
+        {
+          "label": "4. Phụ Kiện & Đóng Gói (2)",
+          "selected": "true"
+        },
+        {
+          "label": "5. Kho & Vị Trí Kệ",
+          "selected": "false"
+        },
+        {
+          "label": "6. Dự Toán BOM Nội Bộ",
+          "selected": "false"
+        }
+      ],
+      "alerts": [],
+      "emptyStateText": false,
+      "skeletonAtLoad": false,
+      "interactiveCount": 27,
+      "smallButtonCount": 25,
+      "smallButtonSamples": [
+        {
+          "tag": "button",
+          "label": "Giá thành gồm những biến số nà",
+          "h": 24,
+          "w": 24,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Điền lại gợi ý Inkiri",
+          "h": 40,
+          "w": 174,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Lưu Toàn Bộ Cấu Hình",
+          "h": 40,
+          "w": 195,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "1. Công Thức Tính Giá",
+          "h": 31,
+          "w": 184,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "2. Nhựa In & Resin (3)",
+          "h": 31,
+          "w": 182,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "3. Đội Máy In (2)",
+          "h": 31,
+          "w": 151,
+          "visible": true
+        }
+      ],
+      "primaryCta": {
+        "tag": "button",
+        "label": "Giá thành gồm những biến số nà",
+        "h": 24,
+        "w": 24,
+        "visible": true
+      },
+      "mainHead": "Kho catalog · Phụ kiện DANH MỤC & ĐỊNH GIÁ Cấu hình tham số giá, khấu hao máy in, định mức nhựa & dự toán BOM BỘ MÁY TÍNH CHI PHÍ IN 3D INKIRI V3.4 Mô hình định"
+    },
+    {
+      "section": "pricing",
+      "expectedLabel": "Công thức giá",
+      "viewport": 768,
+      "httpStatus": 200,
+      "gotoError": null,
+      "panelPresent": true,
+      "marker": "BỘ MÁY TÍNH CHI PHÍ IN 3D",
+      "h1": "Công thức giá",
+      "breadcrumb": "VCUBE Hệ điều hành xưởng in Công thức giá Báo giá BOM QT",
+      "activeNav": "Công thức giá",
+      "labelConsistent": {
+        "h1": true,
+        "activeNav": true,
+        "breadcrumbHasTitle": true
+      },
+      "pageErrorCount": 0,
+      "pageErrors": [],
+      "consoleErrorCount": 0,
+      "consoleErrors": [],
+      "overflow": false,
+      "docWidth": 768,
+      "innerWidth": 768,
+      "overflowOffenders": [],
+      "tables": 2,
+      "tablesScrolling": [
+        {
+          "scrollW": 668,
+          "clientW": 668,
+          "scrolls": false
+        },
+        {
+          "scrollW": 668,
+          "clientW": 668,
+          "scrolls": false
+        }
+      ],
+      "tabs": [
+        {
+          "label": "1. Công Thức Tính Giá",
+          "selected": "true"
+        },
+        {
+          "label": "2. Nhựa In & Resin (3)",
+          "selected": "false"
+        },
+        {
+          "label": "3. Đội Máy In (2)",
+          "selected": "false"
+        },
+        {
+          "label": "4. Phụ Kiện & Đóng Gói (2)",
+          "selected": "false"
+        },
+        {
+          "label": "5. Kho & Vị Trí Kệ",
+          "selected": "false"
+        },
+        {
+          "label": "6. Dự Toán BOM Nội Bộ",
+          "selected": "false"
+        }
+      ],
+      "alerts": [],
+      "emptyStateText": false,
+      "skeletonAtLoad": false,
+      "interactiveCount": 76,
+      "smallButtonCount": 18,
+      "smallButtonSamples": [
+        {
+          "tag": "button",
+          "label": "Giá thành gồm những biến số nà",
+          "h": 24,
+          "w": 24,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Điền lại gợi ý Inkiri",
+          "h": 40,
+          "w": 174,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Lưu Toàn Bộ Cấu Hình",
+          "h": 40,
+          "w": 195,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "1. Công Thức Tính Giá",
+          "h": 31,
+          "w": 185,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "2. Nhựa In & Resin (3)",
+          "h": 31,
+          "w": 182,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "3. Đội Máy In (2)",
+          "h": 31,
+          "w": 151,
+          "visible": true
+        }
+      ],
+      "primaryCta": {
+        "tag": "button",
+        "label": "Giá thành gồm những biến số nà",
+        "h": 24,
+        "w": 24,
+        "visible": true
+      },
+      "mainHead": "Công thức giá DANH MỤC & ĐỊNH GIÁ Cấu hình tham số giá, khấu hao máy in, định mức nhựa & dự toán BOM BỘ MÁY TÍNH CHI PHÍ IN 3D INKIRI V3.4 Mô hình định giá theo"
+    },
+    {
+      "section": "quote-calc",
+      "expectedLabel": "Báo giá dự toán",
+      "viewport": 768,
+      "httpStatus": 200,
+      "gotoError": null,
+      "panelPresent": true,
+      "marker": "BỘ MÁY TÍNH CHI PHÍ IN 3D",
+      "h1": "Báo giá dự toán",
+      "breadcrumb": "VCUBE Hệ điều hành xưởng in Báo giá dự toán QT",
+      "activeNav": "Báo giá dự toán",
+      "labelConsistent": {
+        "h1": true,
+        "activeNav": true,
+        "breadcrumbHasTitle": true
+      },
+      "pageErrorCount": 0,
+      "pageErrors": [],
+      "consoleErrorCount": 0,
+      "consoleErrors": [],
+      "overflow": false,
+      "docWidth": 768,
+      "innerWidth": 768,
+      "overflowOffenders": [],
+      "tables": 0,
+      "tablesScrolling": [],
+      "tabs": [
+        {
+          "label": "1. Công Thức Tính Giá",
+          "selected": "false"
+        },
+        {
+          "label": "2. Nhựa In & Resin (3)",
+          "selected": "false"
+        },
+        {
+          "label": "3. Đội Máy In (2)",
+          "selected": "false"
+        },
+        {
+          "label": "4. Phụ Kiện & Đóng Gói (2)",
+          "selected": "false"
+        },
+        {
+          "label": "5. Kho & Vị Trí Kệ",
+          "selected": "false"
+        },
+        {
+          "label": "6. Dự Toán BOM Nội Bộ",
+          "selected": "true"
+        }
+      ],
+      "alerts": [],
+      "emptyStateText": true,
+      "skeletonAtLoad": false,
+      "interactiveCount": 29,
+      "smallButtonCount": 19,
+      "smallButtonSamples": [
+        {
+          "tag": "button",
+          "label": "Giá thành gồm những biến số nà",
+          "h": 24,
+          "w": 24,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Điền lại gợi ý Inkiri",
+          "h": 40,
+          "w": 174,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Lưu Toàn Bộ Cấu Hình",
+          "h": 40,
+          "w": 195,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "1. Công Thức Tính Giá",
+          "h": 31,
+          "w": 184,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "2. Nhựa In & Resin (3)",
+          "h": 31,
+          "w": 182,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "3. Đội Máy In (2)",
+          "h": 31,
+          "w": 151,
+          "visible": true
+        }
+      ],
+      "primaryCta": {
+        "tag": "button",
+        "label": "Giá thành gồm những biến số nà",
+        "h": 24,
+        "w": 24,
+        "visible": true
+      },
+      "mainHead": "Báo giá dự toán DANH MỤC & ĐỊNH GIÁ Cấu hình tham số giá, khấu hao máy in, định mức nhựa & dự toán BOM BỘ MÁY TÍNH CHI PHÍ IN 3D INKIRI V3.4 Mô hình định giá th"
+    },
+    {
+      "section": "storefront",
+      "expectedLabel": "Trang chủ & nội dung",
+      "viewport": 768,
+      "httpStatus": 200,
+      "gotoError": null,
+      "panelPresent": true,
+      "marker": "Quản Trị Nội Dung Trang Chủ",
+      "h1": "Trang chủ & nội dung",
+      "breadcrumb": "VCUBE Hệ điều hành xưởng in Trang chủ & nội dung Báo giá BOM QT",
+      "activeNav": "Trang chủ & nội dung",
+      "labelConsistent": {
+        "h1": true,
+        "activeNav": true,
+        "breadcrumbHasTitle": true
+      },
+      "pageErrorCount": 0,
+      "pageErrors": [],
+      "consoleErrorCount": 0,
+      "consoleErrors": [],
+      "overflow": false,
+      "docWidth": 768,
+      "innerWidth": 768,
+      "overflowOffenders": [
+        {
+          "tag": "button",
+          "cls": "flex items-center gap-2 whitespace-nowrap rounded-sm px-3 py-1.5 text-",
+          "right": 1305,
+          "text": "Dịch Vụ CAD Theo Yêu Cầu"
+        },
+        {
+          "tag": "span",
+          "cls": "",
+          "right": 1293,
+          "text": "Dịch Vụ CAD Theo Yêu Cầu"
+        },
+        {
+          "tag": "svg",
+          "cls": "[object SVGAnimatedString]",
+          "right": 1113,
+          "text": ""
+        },
+        {
+          "tag": "path",
+          "cls": "[object SVGAnimatedString]",
+          "right": 1112,
+          "text": ""
+        }
+      ],
+      "tables": 0,
+      "tablesScrolling": [],
+      "tabs": [],
+      "alerts": [],
+      "emptyStateText": false,
+      "skeletonAtLoad": false,
+      "interactiveCount": 23,
+      "smallButtonCount": 10,
+      "smallButtonSamples": [
+        {
+          "tag": "button",
+          "label": "Cấu hình trang chủ sửa được nh",
+          "h": 24,
+          "w": 24,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Đã Lưu Nội Dung",
+          "h": 40,
+          "w": 164,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Khối Đầu Trang & Chỉ Số Đo Kiể",
+          "h": 31,
+          "w": 262,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Dải Thông Báo Đầu Trang",
+          "h": 31,
+          "w": 211,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Quy Trình Xưởng 3 Bước",
+          "h": 31,
+          "w": 202,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Bộ Tính Giá Nhanh",
+          "h": 31,
+          "w": 165,
+          "visible": true
+        }
+      ],
+      "primaryCta": {
+        "tag": "button",
+        "label": "Cấu hình trang chủ sửa được nh",
+        "h": 24,
+        "w": 24,
+        "visible": true
+      },
+      "mainHead": "Trang chủ & nội dung CẤU HÌNH TRANG CHỦ // GIAO DIỆN CỬA HÀNG Quản lý 100% nội dung hiển thị trên trang chủ Quản Trị Nội Dung Trang Chủ VCUBE Đã Lưu Nội Dung Kh"
+    },
+    {
+      "section": "seo",
+      "expectedLabel": "SEO",
+      "viewport": 768,
+      "httpStatus": 200,
+      "gotoError": null,
+      "panelPresent": true,
+      "marker": "Quản Trị SEO Toàn Diện",
+      "h1": "SEO",
+      "breadcrumb": "VCUBE Hệ điều hành xưởng in SEO Báo giá BOM QT",
+      "activeNav": "SEO",
+      "labelConsistent": {
+        "h1": true,
+        "activeNav": true,
+        "breadcrumbHasTitle": true
+      },
+      "pageErrorCount": 0,
+      "pageErrors": [],
+      "consoleErrorCount": 0,
+      "consoleErrors": [],
+      "overflow": false,
+      "docWidth": 768,
+      "innerWidth": 768,
+      "overflowOffenders": [
+        {
+          "tag": "button",
+          "cls": "flex items-center gap-2 whitespace-nowrap rounded-sm px-3 py-1.5 text-",
+          "right": 859,
+          "text": "Schema.org & Robots"
+        },
+        {
+          "tag": "span",
+          "cls": "",
+          "right": 847,
+          "text": "Schema.org & Robots"
+        }
+      ],
+      "tables": 0,
+      "tablesScrolling": [],
+      "tabs": [],
+      "alerts": [],
+      "emptyStateText": false,
+      "skeletonAtLoad": false,
+      "interactiveCount": 12,
+      "smallButtonCount": 7,
+      "smallButtonSamples": [
+        {
+          "tag": "button",
+          "label": "Đã Lưu SEO",
+          "h": 40,
+          "w": 133,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Thẻ Tiêu Đề & Từ Khoá",
+          "h": 31,
+          "w": 194,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Mô Phỏng Kết Quả Tìm Kiếm",
+          "h": 31,
+          "w": 229,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Thẻ Chia Sẻ Mạng Xã Hội",
+          "h": 31,
+          "w": 208,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Schema.org & Robots",
+          "h": 31,
+          "w": 187,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Tiêu đề trang xuất hiện ở đâu?",
+          "h": 24,
+          "w": 24,
+          "visible": true
+        }
+      ],
+      "primaryCta": {
+        "tag": "button",
+        "label": "Đã Lưu SEO",
+        "h": 40,
+        "w": 133,
+        "visible": true
+      },
+      "mainHead": "SEO CẤU HÌNH SEO // KẾT QUẢ TÌM KIẾM & THẺ MÔ TẢ Sẵn sàng cho tìm kiếm Google & mạng xã hội Quản Trị SEO Toàn Diện Tùy chỉnh thẻ tiêu đề & mô tả, xem trước kết "
+    },
+    {
+      "section": "settings",
+      "expectedLabel": "Cài đặt hệ thống",
+      "viewport": 768,
+      "httpStatus": 200,
+      "gotoError": null,
+      "panelPresent": true,
+      "marker": "Cài Đặt Hệ Thống / Pháp Lý",
+      "h1": "Cài đặt hệ thống",
+      "breadcrumb": "VCUBE Hệ điều hành xưởng in Cài đặt hệ thống Báo giá BOM QT",
+      "activeNav": "Cài đặt hệ thống",
+      "labelConsistent": {
+        "h1": true,
+        "activeNav": true,
+        "breadcrumbHasTitle": true
+      },
+      "pageErrorCount": 0,
+      "pageErrors": [],
+      "consoleErrorCount": 0,
+      "consoleErrors": [],
+      "overflow": false,
+      "docWidth": 768,
+      "innerWidth": 768,
+      "overflowOffenders": [],
+      "tables": 0,
+      "tablesScrolling": [],
+      "tabs": [],
+      "alerts": [],
+      "emptyStateText": true,
+      "skeletonAtLoad": false,
+      "interactiveCount": 10,
+      "smallButtonCount": 1,
+      "smallButtonSamples": [
+        {
+          "tag": "button",
+          "label": "Mục này gồm những trường nào?",
+          "h": 24,
+          "w": 24,
+          "visible": true
+        }
+      ],
+      "primaryCta": {
+        "tag": "button",
+        "label": "Mục này gồm những trường nào?",
+        "h": 24,
+        "w": 24,
+        "visible": true
+      },
+      "mainHead": "Cài đặt hệ thống CÀI ĐẶT HỆ THỐNG / PHÁP LÝ Nguồn dữ liệu: fixture DEMO Cài Đặt Hệ Thống / Pháp Lý Chế độ DEMO — cài đặt đọc từ fixture [DEMO], không ghi cơ sở "
+    },
+    {
+      "section": "audit-log",
+      "expectedLabel": "Nhật ký thay đổi",
+      "viewport": 768,
+      "httpStatus": 200,
+      "gotoError": null,
+      "panelPresent": true,
+      "marker": "Nhật ký thay đổi cấu hình",
+      "h1": "Nhật ký thay đổi",
+      "breadcrumb": "VCUBE Hệ điều hành xưởng in Nhật ký thay đổi Báo giá BOM QT",
+      "activeNav": "Nhật ký thay đổi",
+      "labelConsistent": {
+        "h1": true,
+        "activeNav": true,
+        "breadcrumbHasTitle": true
+      },
+      "pageErrorCount": 0,
+      "pageErrors": [],
+      "consoleErrorCount": 0,
+      "consoleErrors": [],
+      "overflow": false,
+      "docWidth": 768,
+      "innerWidth": 768,
+      "overflowOffenders": [],
+      "tables": 0,
+      "tablesScrolling": [],
+      "tabs": [],
+      "alerts": [
+        "Không tải được nhật ký thay đổiBản demo không có nhật ký thay đổi (DEMO read-only).Thử lại"
+      ],
+      "emptyStateText": false,
+      "skeletonAtLoad": false,
+      "interactiveCount": 4,
+      "smallButtonCount": 2,
+      "smallButtonSamples": [
+        {
+          "tag": "button",
+          "label": "Làm mới",
+          "h": 36,
+          "w": 100,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Thử lại",
+          "h": 36,
+          "w": 65,
+          "visible": true
+        }
+      ],
+      "primaryCta": {
+        "tag": "button",
+        "label": "Làm mới",
+        "h": 36,
+        "w": 100,
+        "visible": true
+      },
+      "mainHead": "Nhật ký thay đổi Nhật ký thay đổi cấu hình Ai đã đổi cấu hình nào, giá trị cũ/mới và thời điểm — đọc trực tiếp bảng setting_audit. Hiển thị tối đa 200 bản ghi m"
+    },
+    {
+      "section": "subrole-403:catalog->/pricing",
+      "expectedLabel": "denied",
+      "viewport": 768,
+      "panelPresent": true,
+      "h1": "Không có quyền xem mục",
+      "breadcrumb": "VCUBE Hệ điều hành xưởng in Không có quyền xem mục QT",
+      "activeNav": null,
+      "denied": true,
+      "overflow": false,
+      "pageErrorCount": 0,
+      "pageErrors": [],
+      "alerts": [],
+      "mainHead": "Không có quyền xem mục Không có quyền xem mục “Công thức giá” Vai trò admin demo “Danh mục” không được mở mục này. Đây là màn 403 mô phỏng: không cấp quyền DB v",
+      "smallButtonCount": 1
+    },
+    {
+      "section": "subrole-403:finance->/orders",
+      "expectedLabel": "allowed",
+      "viewport": 768,
+      "panelPresent": true,
+      "h1": "Đơn hàng & điều phối",
+      "breadcrumb": "VCUBE Hệ điều hành xưởng in Đơn hàng & điều phối Báo giá BOM QT",
+      "activeNav": "Đơn hàng & điều phối3",
+      "denied": false,
+      "overflow": false,
+      "pageErrorCount": 0,
+      "pageErrors": [],
+      "alerts": [],
+      "mainHead": "Đơn hàng & điều phối VẬN HÀNH SẢN XUẤT Đơn Hàng & Điều Phối Trạm In TỔNG ĐƠN HÀNG ĐỢI 3 jobs ĐANG CHẠY MÁY 0 máy in CHƯA PHÂN BỔ 2 đơn Tải lại Bảng Kanban 8 Nấc",
+      "smallButtonCount": 15
+    },
+    {
+      "section": "subrole-403:ops->/users",
+      "expectedLabel": "denied",
+      "viewport": 768,
+      "panelPresent": true,
+      "h1": "Không có quyền xem mục",
+      "breadcrumb": "VCUBE Hệ điều hành xưởng in Không có quyền xem mục QT",
+      "activeNav": null,
+      "denied": true,
+      "overflow": false,
+      "pageErrorCount": 0,
+      "pageErrors": [],
+      "alerts": [],
+      "mainHead": "Không có quyền xem mục Không có quyền xem mục “Khách hàng” Vai trò admin demo “Vận hành” không được mở mục này. Đây là màn 403 mô phỏng: không cấp quyền DB và k",
+      "smallButtonCount": 1
+    },
+    {
+      "section": "overview",
+      "expectedLabel": "Tổng quan",
+      "viewport": 1440,
+      "httpStatus": 200,
+      "gotoError": null,
+      "panelPresent": true,
+      "marker": "Việc cần xử lý hôm nay",
+      "h1": "Tổng quan",
+      "breadcrumb": "VCUBE Hệ điều hành xưởng in VCUBE / Tổng quan / Tổng quan Báo giá BOM Về cửa hàng QT",
+      "activeNav": "Tổng quan",
+      "labelConsistent": {
+        "h1": true,
+        "activeNav": true,
+        "breadcrumbHasTitle": true
+      },
+      "pageErrorCount": 0,
+      "pageErrors": [],
+      "consoleErrorCount": 0,
+      "consoleErrors": [],
+      "overflow": false,
+      "docWidth": 1440,
+      "innerWidth": 1440,
+      "overflowOffenders": [],
+      "tables": 0,
+      "tablesScrolling": [],
+      "tabs": [],
+      "alerts": [],
+      "emptyStateText": true,
+      "skeletonAtLoad": false,
+      "interactiveCount": 17,
+      "smallButtonCount": 13,
+      "smallButtonSamples": [
+        {
+          "tag": "button",
+          "label": "Các chỉ số này được tính thế n",
+          "h": 24,
+          "w": 24,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Hôm Nay",
+          "h": 31,
+          "w": 82,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Tuần Này",
+          "h": 31,
+          "w": 84,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Tháng Này",
+          "h": 31,
+          "w": 94,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Quý Này",
+          "h": 31,
+          "w": 78,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Xử lý đơn hôm nay",
+          "h": 40,
+          "w": 174,
+          "visible": true
+        }
+      ],
+      "primaryCta": {
+        "tag": "button",
+        "label": "Các chỉ số này được tính thế n",
+        "h": 24,
+        "w": 24,
+        "visible": true
+      },
+      "mainHead": "Tổng quan TỔNG QUAN Tổng Quan Điều Hành Hệ Sinh Thái VCUBE Hôm Nay Tuần Này Tháng Này Quý Này Xử lý đơn hôm nay Việc cần xử lý hôm nay Chờ thanh toán 1 Đơn Viet"
+    },
+    {
+      "section": "orders",
+      "expectedLabel": "Đơn hàng & điều phối",
+      "viewport": 1440,
+      "httpStatus": 200,
+      "gotoError": null,
+      "panelPresent": true,
+      "marker": "Điều Phối Trạm In",
+      "h1": "Đơn hàng & điều phối",
+      "breadcrumb": "VCUBE Hệ điều hành xưởng in VCUBE / Đơn & khách / Đơn hàng & điều phối Báo giá BOM Về cửa hàng QT",
+      "activeNav": "Đơn hàng & điều phối3",
+      "labelConsistent": {
+        "h1": true,
+        "activeNav": false,
+        "breadcrumbHasTitle": true
+      },
+      "pageErrorCount": 0,
+      "pageErrors": [],
+      "consoleErrorCount": 0,
+      "consoleErrors": [],
+      "overflow": false,
+      "docWidth": 1440,
+      "innerWidth": 1440,
+      "overflowOffenders": [],
+      "tables": 0,
+      "tablesScrolling": [],
+      "tabs": [],
+      "alerts": [],
+      "emptyStateText": true,
+      "skeletonAtLoad": false,
+      "interactiveCount": 20,
+      "smallButtonCount": 15,
+      "smallButtonSamples": [
+        {
+          "tag": "button",
+          "label": "Điều phối sản xuất hoạt động t",
+          "h": 24,
+          "w": 24,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Tải lại",
+          "h": 36,
+          "w": 86,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Bảng Kanban 8 Nấc3",
+          "h": 34,
+          "w": 199,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Danh Sách Đơn & Điều Phối2",
+          "h": 34,
+          "w": 249,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Trạm Xưởng & Đội Máy0 trạm",
+          "h": 34,
+          "w": 255,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Toàn Quốc",
+          "h": 31,
+          "w": 94,
+          "visible": true
+        }
+      ],
+      "primaryCta": {
+        "tag": "button",
+        "label": "Điều phối sản xuất hoạt động t",
+        "h": 24,
+        "w": 24,
+        "visible": true
+      },
+      "mainHead": "Đơn hàng & điều phối VẬN HÀNH SẢN XUẤT Đơn Hàng & Điều Phối Trạm In TỔNG ĐƠN HÀNG ĐỢI 3 jobs ĐANG CHẠY MÁY 0 máy in CHƯA PHÂN BỔ 2 đơn Tải lại Bảng Kanban 8 Nấc"
+    },
+    {
+      "section": "users",
+      "expectedLabel": "Khách hàng",
+      "viewport": 1440,
+      "httpStatus": 200,
+      "gotoError": null,
+      "panelPresent": true,
+      "marker": "Quản Trị Khách Hàng, NDA",
+      "h1": "Khách hàng",
+      "breadcrumb": "VCUBE Hệ điều hành xưởng in VCUBE / Đơn & khách / Khách hàng Báo giá BOM Về cửa hàng QT",
+      "activeNav": "Khách hàng",
+      "labelConsistent": {
+        "h1": true,
+        "activeNav": true,
+        "breadcrumbHasTitle": true
+      },
+      "pageErrorCount": 0,
+      "pageErrors": [],
+      "consoleErrorCount": 0,
+      "consoleErrors": [],
+      "overflow": false,
+      "docWidth": 1440,
+      "innerWidth": 1440,
+      "overflowOffenders": [],
+      "tables": 0,
+      "tablesScrolling": [],
+      "tabs": [],
+      "alerts": [],
+      "emptyStateText": true,
+      "skeletonAtLoad": false,
+      "interactiveCount": 22,
+      "smallButtonCount": 21,
+      "smallButtonSamples": [
+        {
+          "tag": "button",
+          "label": "Mục này quản trị những gì?",
+          "h": 24,
+          "w": 24,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Khách Hàng B2B/B2C",
+          "h": 31,
+          "w": 191,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Thỏa Thuận NDA",
+          "h": 31,
+          "w": 155,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Báo Giá Lô Lớn (chưa có nguồn)",
+          "h": 31,
+          "w": 254,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Hồ Sơ KYC1",
+          "h": 34,
+          "w": 145,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Tất cả",
+          "h": 31,
+          "w": 67,
+          "visible": true
+        }
+      ],
+      "primaryCta": {
+        "tag": "button",
+        "label": "Mục này quản trị những gì?",
+        "h": 24,
+        "w": 24,
+        "visible": true
+      },
+      "mainHead": "Khách hàng Khách hàng Quản Trị Khách Hàng, NDA & Đơn Lô Lớn RFQ Khách Hàng B2B/B2C Thỏa Thuận NDA Báo Giá Lô Lớn (chưa có nguồn) Hồ Sơ KYC 1 TỔNG KHÁCH HÀNG 3 1"
+    },
+    {
+      "section": "designers",
+      "expectedLabel": "Nhà thiết kế & bản quyền",
+      "viewport": 1440,
+      "httpStatus": 200,
+      "gotoError": null,
+      "panelPresent": true,
+      "marker": "Quản Trị Nhà Thiết Kế",
+      "h1": "Nhà thiết kế & bản quyền",
+      "breadcrumb": "VCUBE Hệ điều hành xưởng in VCUBE / Designer & sản phẩm / Nhà thiết kế & bản quyền Báo giá BOM Về cửa hàng QT",
+      "activeNav": "Nhà thiết kế & bản quyền",
+      "labelConsistent": {
+        "h1": true,
+        "activeNav": true,
+        "breadcrumbHasTitle": true
+      },
+      "pageErrorCount": 0,
+      "pageErrors": [],
+      "consoleErrorCount": 0,
+      "consoleErrors": [],
+      "overflow": false,
+      "docWidth": 1440,
+      "innerWidth": 1440,
+      "overflowOffenders": [],
+      "tables": 0,
+      "tablesScrolling": [],
+      "tabs": [],
+      "alerts": [],
+      "emptyStateText": true,
+      "skeletonAtLoad": false,
+      "interactiveCount": 11,
+      "smallButtonCount": 10,
+      "smallButtonSamples": [
+        {
+          "tag": "button",
+          "label": "Mục này quản trị những gì?",
+          "h": 24,
+          "w": 24,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Hồ Sơ Nhà Thiết Kế",
+          "h": 31,
+          "w": 172,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Lệnh Rút Tiền",
+          "h": 31,
+          "w": 135,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Doanh thu & bán hàng",
+          "h": 31,
+          "w": 189,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Tất cả",
+          "h": 31,
+          "w": 67,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Đã duyệt",
+          "h": 31,
+          "w": 83,
+          "visible": true
+        }
+      ],
+      "primaryCta": {
+        "tag": "button",
+        "label": "Mục này quản trị những gì?",
+        "h": 24,
+        "w": 24,
+        "visible": true
+      },
+      "mainHead": "Nhà thiết kế & bản quyền Nhà thiết kế Quản Trị Nhà Thiết Kế & Bản Quyền Hồ Sơ Nhà Thiết Kế Lệnh Rút Tiền Doanh thu & bán hàng TỔNG NHÀ THIẾT KẾ 2 Dữ liệu demo ("
+    },
+    {
+      "section": "products",
+      "expectedLabel": "Sản phẩm & catalog",
+      "viewport": 1440,
+      "httpStatus": 200,
+      "gotoError": null,
+      "panelPresent": true,
+      "marker": "Thêm Sản Phẩm Mới",
+      "h1": "Sản phẩm & catalog",
+      "breadcrumb": "VCUBE Hệ điều hành xưởng in VCUBE / Designer & sản phẩm / Sản phẩm & catalog Báo giá BOM Về cửa hàng QT",
+      "activeNav": "Sản phẩm & catalog7",
+      "labelConsistent": {
+        "h1": true,
+        "activeNav": false,
+        "breadcrumbHasTitle": true
+      },
+      "pageErrorCount": 0,
+      "pageErrors": [],
+      "consoleErrorCount": 0,
+      "consoleErrors": [],
+      "overflow": false,
+      "docWidth": 1440,
+      "innerWidth": 1440,
+      "overflowOffenders": [
+        {
+          "tag": "table",
+          "cls": "w-full border-separate border-spacing-0 text-left text-sm",
+          "right": 1556,
+          "text": "Danh sách sản phẩmẢnh & Sản PhẩmMã SKUDa"
+        },
+        {
+          "tag": "thead",
+          "cls": "bg-surface-muted text-xs uppercase tracking-wider text-fg-subtle",
+          "right": 1556,
+          "text": "Ảnh & Sản PhẩmMã SKUDanh MụcGiá Bản In ("
+        },
+        {
+          "tag": "tr",
+          "cls": "bg-surface-muted",
+          "right": 1556,
+          "text": "Ảnh & Sản PhẩmMã SKUDanh MụcGiá Bản In ("
+        },
+        {
+          "tag": "th",
+          "cls": "h-10 px-4 border-b border-line-subtle whitespace-nowrap align-middle f",
+          "right": 1556,
+          "text": "Thao Tác"
+        }
+      ],
+      "tables": 1,
+      "tablesScrolling": [
+        {
+          "scrollW": 1283,
+          "clientW": 1134,
+          "scrolls": true
+        }
+      ],
+      "tabs": [],
+      "alerts": [],
+      "emptyStateText": true,
+      "skeletonAtLoad": false,
+      "interactiveCount": 27,
+      "smallButtonCount": 17,
+      "smallButtonSamples": [
+        {
+          "tag": "button",
+          "label": "Thêm Sản Phẩm Mới",
+          "h": 36,
+          "w": 167,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Sửa [DEMO] Đồ gá lắp ráp",
+          "h": 40,
+          "w": 40,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Xoá [DEMO] Đồ gá lắp ráp",
+          "h": 40,
+          "w": 40,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Sửa [DEMO] Giá đỡ cảm biến",
+          "h": 40,
+          "w": 40,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Xoá [DEMO] Giá đỡ cảm biến",
+          "h": 40,
+          "w": 40,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Sửa [DEMO] Hộp bảo vệ mạch",
+          "h": 40,
+          "w": 40,
+          "visible": true
+        }
+      ],
+      "primaryCta": {
+        "tag": "button",
+        "label": "Thêm Sản Phẩm Mới",
+        "h": 36,
+        "w": 167,
+        "visible": true
+      },
+      "mainHead": "Sản phẩm & catalog Tìm sản phẩm Lọc theo danh mục Tất Cả Danh Mục Linh kiện cơ khí & Robot Vỏ hộp IoT & Điện tử Mô hình kiến trúc & Khớp nối Mô hình mỹ thuật & "
+    },
+    {
+      "section": "partners",
+      "expectedLabel": "Xưởng in đối tác",
+      "viewport": 1440,
+      "httpStatus": 200,
+      "gotoError": null,
+      "panelPresent": true,
+      "marker": "Quản Trị Mạng Lưới Xưởng In & Đội Máy",
+      "h1": "Xưởng in đối tác",
+      "breadcrumb": "VCUBE Hệ điều hành xưởng in VCUBE / Xưởng & sản xuất / Xưởng in đối tác Báo giá BOM Về cửa hàng QT",
+      "activeNav": "Xưởng in đối tác",
+      "labelConsistent": {
+        "h1": true,
+        "activeNav": true,
+        "breadcrumbHasTitle": true
+      },
+      "pageErrorCount": 0,
+      "pageErrors": [],
+      "consoleErrorCount": 0,
+      "consoleErrors": [],
+      "overflow": false,
+      "docWidth": 1440,
+      "innerWidth": 1440,
+      "overflowOffenders": [
+        {
+          "tag": "table",
+          "cls": "w-full border-separate border-spacing-0 text-left text-sm",
+          "right": 1491,
+          "text": "Đối tác xưởng inĐối tác / Địa chỉVùngLiê"
+        },
+        {
+          "tag": "thead",
+          "cls": "bg-surface-muted text-xs uppercase tracking-wider text-fg-subtle",
+          "right": 1491,
+          "text": "Đối tác / Địa chỉVùngLiên hệCông nghệMáy"
+        },
+        {
+          "tag": "tr",
+          "cls": "bg-surface-muted",
+          "right": 1491,
+          "text": "Đối tác / Địa chỉVùngLiên hệCông nghệMáy"
+        },
+        {
+          "tag": "th",
+          "cls": "h-10 px-4 border-b border-line-subtle whitespace-nowrap align-middle f",
+          "right": 1491,
+          "text": "Thao tác"
+        }
+      ],
+      "tables": 1,
+      "tablesScrolling": [
+        {
+          "scrollW": 1217,
+          "clientW": 1132,
+          "scrolls": true
+        }
+      ],
+      "tabs": [],
+      "alerts": [],
+      "emptyStateText": false,
+      "skeletonAtLoad": false,
+      "interactiveCount": 13,
+      "smallButtonCount": 13,
+      "smallButtonSamples": [
+        {
+          "tag": "button",
+          "label": "Mục này quản trị những gì?",
+          "h": 24,
+          "w": 24,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Danh Sách Xưởng",
+          "h": 31,
+          "w": 162,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Đội Máy",
+          "h": 31,
+          "w": 101,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Tồn Kho Nhựa",
+          "h": 31,
+          "w": 137,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Đối Tác (DB)2",
+          "h": 34,
+          "w": 163,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Tải Lại",
+          "h": 36,
+          "w": 91,
+          "visible": true
+        }
+      ],
+      "primaryCta": {
+        "tag": "button",
+        "label": "Mục này quản trị những gì?",
+        "h": 24,
+        "w": 24,
+        "visible": true
+      },
+      "mainHead": "Xưởng in đối tác Xưởng in & Thiết bị Quản Trị Mạng Lưới Xưởng In & Đội Máy Danh Sách Xưởng Đội Máy Tồn Kho Nhựa Đối Tác (DB) 2 TỔNG XƯỞNG 2 2 Đã duyệt CHỜ DUYỆT"
+    },
+    {
+      "section": "machines",
+      "expectedLabel": "Máy in nền tảng",
+      "viewport": 1440,
+      "httpStatus": 200,
+      "gotoError": null,
+      "panelPresent": true,
+      "marker": "Quản Trị Mạng Lưới Xưởng In & Đội Máy",
+      "h1": "Máy in nền tảng",
+      "breadcrumb": "VCUBE Hệ điều hành xưởng in VCUBE / Xưởng & sản xuất / Máy in nền tảng Báo giá BOM Về cửa hàng QT",
+      "activeNav": "Máy in nền tảng2",
+      "labelConsistent": {
+        "h1": true,
+        "activeNav": false,
+        "breadcrumbHasTitle": true
+      },
+      "pageErrorCount": 0,
+      "pageErrors": [],
+      "consoleErrorCount": 0,
+      "consoleErrors": [],
+      "overflow": false,
+      "docWidth": 1440,
+      "innerWidth": 1440,
+      "overflowOffenders": [],
+      "tables": 0,
+      "tablesScrolling": [],
+      "tabs": [],
+      "alerts": [],
+      "emptyStateText": false,
+      "skeletonAtLoad": false,
+      "interactiveCount": 25,
+      "smallButtonCount": 25,
+      "smallButtonSamples": [
+        {
+          "tag": "button",
+          "label": "Mục này quản trị những gì?",
+          "h": 24,
+          "w": 24,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Danh Sách Xưởng",
+          "h": 31,
+          "w": 162,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Đội Máy",
+          "h": 31,
+          "w": 101,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Tồn Kho Nhựa",
+          "h": 31,
+          "w": 137,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Đối Tác (DB)2",
+          "h": 34,
+          "w": 162,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Tất cả",
+          "h": 31,
+          "w": 67,
+          "visible": true
+        }
+      ],
+      "primaryCta": {
+        "tag": "button",
+        "label": "Mục này quản trị những gì?",
+        "h": 24,
+        "w": 24,
+        "visible": true
+      },
+      "mainHead": "Máy in nền tảng Xưởng in & Thiết bị Quản Trị Mạng Lưới Xưởng In & Đội Máy Danh Sách Xưởng Đội Máy Tồn Kho Nhựa Đối Tác (DB) 2 TỔNG XƯỞNG … 0 Đã duyệt CHỜ DUYỆT "
+    },
+    {
+      "section": "inventory",
+      "expectedLabel": "Kho xưởng",
+      "viewport": 1440,
+      "httpStatus": 200,
+      "gotoError": null,
+      "panelPresent": true,
+      "marker": "TỔNG GIÁ TRỊ TỒN KHO",
+      "h1": "Kho xưởng",
+      "breadcrumb": "VCUBE Hệ điều hành xưởng in VCUBE / Xưởng & sản xuất / Kho xưởng Báo giá BOM Về cửa hàng QT",
+      "activeNav": "Kho xưởng2",
+      "labelConsistent": {
+        "h1": true,
+        "activeNav": false,
+        "breadcrumbHasTitle": true
+      },
+      "pageErrorCount": 0,
+      "pageErrors": [],
+      "consoleErrorCount": 0,
+      "consoleErrors": [],
+      "overflow": false,
+      "docWidth": 1440,
+      "innerWidth": 1440,
+      "overflowOffenders": [
+        {
+          "tag": "table",
+          "cls": "w-full border-separate border-spacing-0 text-left text-sm",
+          "right": 1479,
+          "text": "Tồn kho vật liệuTên Vật LiệuThương HiệuG"
+        },
+        {
+          "tag": "thead",
+          "cls": "bg-surface-muted text-xs uppercase tracking-wider text-fg-subtle",
+          "right": 1479,
+          "text": "Tên Vật LiệuThương HiệuGiá Vốn / kgGiá B"
+        },
+        {
+          "tag": "tr",
+          "cls": "bg-surface-muted",
+          "right": 1479,
+          "text": "Tên Vật LiệuThương HiệuGiá Vốn / kgGiá B"
+        },
+        {
+          "tag": "th",
+          "cls": "h-10 px-4 border-b border-line-subtle whitespace-nowrap align-middle f",
+          "right": 1479,
+          "text": "Nhập / Xuất Kho"
+        }
+      ],
+      "tables": 2,
+      "tablesScrolling": [
+        {
+          "scrollW": 1205,
+          "clientW": 1132,
+          "scrolls": true
+        },
+        {
+          "scrollW": 1132,
+          "clientW": 1132,
+          "scrolls": false
+        }
+      ],
+      "tabs": [],
+      "alerts": [],
+      "emptyStateText": false,
+      "skeletonAtLoad": false,
+      "interactiveCount": 28,
+      "smallButtonCount": 27,
+      "smallButtonSamples": [
+        {
+          "tag": "button",
+          "label": "Số lượng tồn kho này được dùng",
+          "h": 24,
+          "w": 24,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Tất Cả Kệ",
+          "h": 24,
+          "w": 80,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "[DEMO] Kệ A1",
+          "h": 24,
+          "w": 103,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "[DEMO] Kệ B2",
+          "h": 24,
+          "w": 105,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Tất Cả Tồn Kho",
+          "h": 31,
+          "w": 125,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Nhựa In & Resin (3)",
+          "h": 31,
+          "w": 144,
+          "visible": true
+        }
+      ],
+      "primaryCta": {
+        "tag": "button",
+        "label": "Số lượng tồn kho này được dùng",
+        "h": 24,
+        "w": 24,
+        "visible": true
+      },
+      "mainHead": "Kho xưởng TỔNG GIÁ TRỊ TỒN KHO 3.520.000 ₫ Vật liệu: 2.940.000 ₫ • Phụ kiện: 580.000 ₫ VẬT LIỆU NHỰA & RESIN 7 cuộn / bình 3 chủng loại nhựa (PLA, PETG, ABS, TP"
+    },
+    {
+      "section": "materials",
+      "expectedLabel": "Kho catalog · Nhựa & Resin",
+      "viewport": 1440,
+      "httpStatus": 200,
+      "gotoError": null,
+      "panelPresent": true,
+      "marker": "BỘ MÁY TÍNH CHI PHÍ IN 3D",
+      "h1": "Kho catalog · Nhựa & Resin",
+      "breadcrumb": "VCUBE Hệ điều hành xưởng in VCUBE / Xưởng & sản xuất / Kho catalog · Nhựa & Resin Báo giá BOM Về cửa hàng QT",
+      "activeNav": "Kho catalog · Nhựa & Resin3",
+      "labelConsistent": {
+        "h1": true,
+        "activeNav": false,
+        "breadcrumbHasTitle": true
+      },
+      "pageErrorCount": 0,
+      "pageErrors": [],
+      "consoleErrorCount": 0,
+      "consoleErrors": [],
+      "overflow": false,
+      "docWidth": 1440,
+      "innerWidth": 1440,
+      "overflowOffenders": [],
+      "tables": 0,
+      "tablesScrolling": [],
+      "tabs": [
+        {
+          "label": "1. Công Thức Tính Giá",
+          "selected": "false"
+        },
+        {
+          "label": "2. Nhựa In & Resin (3)",
+          "selected": "true"
+        },
+        {
+          "label": "3. Đội Máy In (2)",
+          "selected": "false"
+        },
+        {
+          "label": "4. Phụ Kiện & Đóng Gói (2)",
+          "selected": "false"
+        },
+        {
+          "label": "5. Kho & Vị Trí Kệ",
+          "selected": "false"
+        },
+        {
+          "label": "6. Dự Toán BOM Nội Bộ",
+          "selected": "false"
+        }
+      ],
+      "alerts": [],
+      "emptyStateText": false,
+      "skeletonAtLoad": false,
+      "interactiveCount": 16,
+      "smallButtonCount": 16,
+      "smallButtonSamples": [
+        {
+          "tag": "button",
+          "label": "Giá thành gồm những biến số nà",
+          "h": 24,
+          "w": 24,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Điền lại gợi ý Inkiri",
+          "h": 40,
+          "w": 174,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Lưu Toàn Bộ Cấu Hình",
+          "h": 40,
+          "w": 195,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "1. Công Thức Tính Giá",
+          "h": 31,
+          "w": 184,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "2. Nhựa In & Resin (3)",
+          "h": 31,
+          "w": 184,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "3. Đội Máy In (2)",
+          "h": 31,
+          "w": 151,
+          "visible": true
+        }
+      ],
+      "primaryCta": {
+        "tag": "button",
+        "label": "Giá thành gồm những biến số nà",
+        "h": 24,
+        "w": 24,
+        "visible": true
+      },
+      "mainHead": "Kho catalog · Nhựa & Resin DANH MỤC & ĐỊNH GIÁ Cấu hình tham số giá, khấu hao máy in, định mức nhựa & dự toán BOM BỘ MÁY TÍNH CHI PHÍ IN 3D INKIRI V3.4 Mô hình "
+    },
+    {
+      "section": "hardware",
+      "expectedLabel": "Kho catalog · Phụ kiện",
+      "viewport": 1440,
+      "httpStatus": 200,
+      "gotoError": null,
+      "panelPresent": true,
+      "marker": "BỘ MÁY TÍNH CHI PHÍ IN 3D",
+      "h1": "Kho catalog · Phụ kiện",
+      "breadcrumb": "VCUBE Hệ điều hành xưởng in VCUBE / Xưởng & sản xuất / Kho catalog · Phụ kiện Báo giá BOM Về cửa hàng QT",
+      "activeNav": "Kho catalog · Phụ kiện2",
+      "labelConsistent": {
+        "h1": true,
+        "activeNav": false,
+        "breadcrumbHasTitle": true
+      },
+      "pageErrorCount": 0,
+      "pageErrors": [],
+      "consoleErrorCount": 0,
+      "consoleErrors": [],
+      "overflow": false,
+      "docWidth": 1440,
+      "innerWidth": 1440,
+      "overflowOffenders": [
+        {
+          "tag": "table",
+          "cls": "w-full border-separate border-spacing-0 text-left text-sm",
+          "right": 1617,
+          "text": "Danh sách phụ kiệnTên Phụ Kiện / SKUPhân"
+        },
+        {
+          "tag": "thead",
+          "cls": "bg-surface-muted text-xs uppercase tracking-wider text-fg-subtle",
+          "right": 1617,
+          "text": "Tên Phụ Kiện / SKUPhân LoạiGiá Vốn Xưởng"
+        },
+        {
+          "tag": "tr",
+          "cls": "bg-surface-muted",
+          "right": 1617,
+          "text": "Tên Phụ Kiện / SKUPhân LoạiGiá Vốn Xưởng"
+        },
+        {
+          "tag": "th",
+          "cls": "h-10 px-4 border-b border-line-subtle whitespace-nowrap align-middle f",
+          "right": 1617,
+          "text": "Thao Tác"
+        }
+      ],
+      "tables": 1,
+      "tablesScrolling": [
+        {
+          "scrollW": 1344,
+          "clientW": 1134,
+          "scrolls": true
+        }
+      ],
+      "tabs": [
+        {
+          "label": "1. Công Thức Tính Giá",
+          "selected": "false"
+        },
+        {
+          "label": "2. Nhựa In & Resin (3)",
+          "selected": "false"
+        },
+        {
+          "label": "3. Đội Máy In (2)",
+          "selected": "false"
+        },
+        {
+          "label": "4. Phụ Kiện & Đóng Gói (2)",
+          "selected": "true"
+        },
+        {
+          "label": "5. Kho & Vị Trí Kệ",
+          "selected": "false"
+        },
+        {
+          "label": "6. Dự Toán BOM Nội Bộ",
+          "selected": "false"
+        }
+      ],
+      "alerts": [],
+      "emptyStateText": false,
+      "skeletonAtLoad": false,
+      "interactiveCount": 27,
+      "smallButtonCount": 25,
+      "smallButtonSamples": [
+        {
+          "tag": "button",
+          "label": "Giá thành gồm những biến số nà",
+          "h": 24,
+          "w": 24,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Điền lại gợi ý Inkiri",
+          "h": 40,
+          "w": 174,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Lưu Toàn Bộ Cấu Hình",
+          "h": 40,
+          "w": 195,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "1. Công Thức Tính Giá",
+          "h": 31,
+          "w": 184,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "2. Nhựa In & Resin (3)",
+          "h": 31,
+          "w": 182,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "3. Đội Máy In (2)",
+          "h": 31,
+          "w": 151,
+          "visible": true
+        }
+      ],
+      "primaryCta": {
+        "tag": "button",
+        "label": "Giá thành gồm những biến số nà",
+        "h": 24,
+        "w": 24,
+        "visible": true
+      },
+      "mainHead": "Kho catalog · Phụ kiện DANH MỤC & ĐỊNH GIÁ Cấu hình tham số giá, khấu hao máy in, định mức nhựa & dự toán BOM BỘ MÁY TÍNH CHI PHÍ IN 3D INKIRI V3.4 Mô hình định"
+    },
+    {
+      "section": "pricing",
+      "expectedLabel": "Công thức giá",
+      "viewport": 1440,
+      "httpStatus": 200,
+      "gotoError": null,
+      "panelPresent": true,
+      "marker": "BỘ MÁY TÍNH CHI PHÍ IN 3D",
+      "h1": "Công thức giá",
+      "breadcrumb": "VCUBE Hệ điều hành xưởng in VCUBE / Tiền & đối soát / Công thức giá Báo giá BOM Về cửa hàng QT",
+      "activeNav": "Công thức giá",
+      "labelConsistent": {
+        "h1": true,
+        "activeNav": true,
+        "breadcrumbHasTitle": true
+      },
+      "pageErrorCount": 0,
+      "pageErrors": [],
+      "consoleErrorCount": 0,
+      "consoleErrors": [],
+      "overflow": false,
+      "docWidth": 1440,
+      "innerWidth": 1440,
+      "overflowOffenders": [],
+      "tables": 2,
+      "tablesScrolling": [
+        {
+          "scrollW": 1084,
+          "clientW": 1084,
+          "scrolls": false
+        },
+        {
+          "scrollW": 1084,
+          "clientW": 1084,
+          "scrolls": false
+        }
+      ],
+      "tabs": [
+        {
+          "label": "1. Công Thức Tính Giá",
+          "selected": "true"
+        },
+        {
+          "label": "2. Nhựa In & Resin (3)",
+          "selected": "false"
+        },
+        {
+          "label": "3. Đội Máy In (2)",
+          "selected": "false"
+        },
+        {
+          "label": "4. Phụ Kiện & Đóng Gói (2)",
+          "selected": "false"
+        },
+        {
+          "label": "5. Kho & Vị Trí Kệ",
+          "selected": "false"
+        },
+        {
+          "label": "6. Dự Toán BOM Nội Bộ",
+          "selected": "false"
+        }
+      ],
+      "alerts": [],
+      "emptyStateText": false,
+      "skeletonAtLoad": false,
+      "interactiveCount": 76,
+      "smallButtonCount": 18,
+      "smallButtonSamples": [
+        {
+          "tag": "button",
+          "label": "Giá thành gồm những biến số nà",
+          "h": 24,
+          "w": 24,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Điền lại gợi ý Inkiri",
+          "h": 40,
+          "w": 174,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Lưu Toàn Bộ Cấu Hình",
+          "h": 40,
+          "w": 195,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "1. Công Thức Tính Giá",
+          "h": 31,
+          "w": 185,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "2. Nhựa In & Resin (3)",
+          "h": 31,
+          "w": 182,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "3. Đội Máy In (2)",
+          "h": 31,
+          "w": 151,
+          "visible": true
+        }
+      ],
+      "primaryCta": {
+        "tag": "button",
+        "label": "Giá thành gồm những biến số nà",
+        "h": 24,
+        "w": 24,
+        "visible": true
+      },
+      "mainHead": "Công thức giá DANH MỤC & ĐỊNH GIÁ Cấu hình tham số giá, khấu hao máy in, định mức nhựa & dự toán BOM BỘ MÁY TÍNH CHI PHÍ IN 3D INKIRI V3.4 Mô hình định giá theo"
+    },
+    {
+      "section": "quote-calc",
+      "expectedLabel": "Báo giá dự toán",
+      "viewport": 1440,
+      "httpStatus": 200,
+      "gotoError": null,
+      "panelPresent": true,
+      "marker": "BỘ MÁY TÍNH CHI PHÍ IN 3D",
+      "h1": "Báo giá dự toán",
+      "breadcrumb": "VCUBE Hệ điều hành xưởng in VCUBE / Tiền & đối soát / Báo giá dự toán Về cửa hàng QT",
+      "activeNav": "Báo giá dự toán",
+      "labelConsistent": {
+        "h1": true,
+        "activeNav": true,
+        "breadcrumbHasTitle": true
+      },
+      "pageErrorCount": 0,
+      "pageErrors": [],
+      "consoleErrorCount": 0,
+      "consoleErrors": [],
+      "overflow": false,
+      "docWidth": 1440,
+      "innerWidth": 1440,
+      "overflowOffenders": [],
+      "tables": 0,
+      "tablesScrolling": [],
+      "tabs": [
+        {
+          "label": "1. Công Thức Tính Giá",
+          "selected": "false"
+        },
+        {
+          "label": "2. Nhựa In & Resin (3)",
+          "selected": "false"
+        },
+        {
+          "label": "3. Đội Máy In (2)",
+          "selected": "false"
+        },
+        {
+          "label": "4. Phụ Kiện & Đóng Gói (2)",
+          "selected": "false"
+        },
+        {
+          "label": "5. Kho & Vị Trí Kệ",
+          "selected": "false"
+        },
+        {
+          "label": "6. Dự Toán BOM Nội Bộ",
+          "selected": "true"
+        }
+      ],
+      "alerts": [],
+      "emptyStateText": true,
+      "skeletonAtLoad": false,
+      "interactiveCount": 29,
+      "smallButtonCount": 19,
+      "smallButtonSamples": [
+        {
+          "tag": "button",
+          "label": "Giá thành gồm những biến số nà",
+          "h": 24,
+          "w": 24,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Điền lại gợi ý Inkiri",
+          "h": 40,
+          "w": 174,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Lưu Toàn Bộ Cấu Hình",
+          "h": 40,
+          "w": 195,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "1. Công Thức Tính Giá",
+          "h": 31,
+          "w": 184,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "2. Nhựa In & Resin (3)",
+          "h": 31,
+          "w": 182,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "3. Đội Máy In (2)",
+          "h": 31,
+          "w": 151,
+          "visible": true
+        }
+      ],
+      "primaryCta": {
+        "tag": "button",
+        "label": "Giá thành gồm những biến số nà",
+        "h": 24,
+        "w": 24,
+        "visible": true
+      },
+      "mainHead": "Báo giá dự toán DANH MỤC & ĐỊNH GIÁ Cấu hình tham số giá, khấu hao máy in, định mức nhựa & dự toán BOM BỘ MÁY TÍNH CHI PHÍ IN 3D INKIRI V3.4 Mô hình định giá th"
+    },
+    {
+      "section": "storefront",
+      "expectedLabel": "Trang chủ & nội dung",
+      "viewport": 1440,
+      "httpStatus": 200,
+      "gotoError": null,
+      "panelPresent": true,
+      "marker": "Quản Trị Nội Dung Trang Chủ",
+      "h1": "Trang chủ & nội dung",
+      "breadcrumb": "VCUBE Hệ điều hành xưởng in VCUBE / Nội dung & quản trị / Trang chủ & nội dung Báo giá BOM Về cửa hàng QT",
+      "activeNav": "Trang chủ & nội dung",
+      "labelConsistent": {
+        "h1": true,
+        "activeNav": true,
+        "breadcrumbHasTitle": true
+      },
+      "pageErrorCount": 0,
+      "pageErrors": [],
+      "consoleErrorCount": 0,
+      "consoleErrors": [],
+      "overflow": false,
+      "docWidth": 1440,
+      "innerWidth": 1440,
+      "overflowOffenders": [
+        {
+          "tag": "button",
+          "cls": "flex items-center gap-2 whitespace-nowrap rounded-sm px-3 py-1.5 text-",
+          "right": 1553,
+          "text": "Dịch Vụ CAD Theo Yêu Cầu"
+        },
+        {
+          "tag": "span",
+          "cls": "",
+          "right": 1541,
+          "text": "Dịch Vụ CAD Theo Yêu Cầu"
+        }
+      ],
+      "tables": 0,
+      "tablesScrolling": [],
+      "tabs": [],
+      "alerts": [],
+      "emptyStateText": false,
+      "skeletonAtLoad": false,
+      "interactiveCount": 23,
+      "smallButtonCount": 10,
+      "smallButtonSamples": [
+        {
+          "tag": "button",
+          "label": "Cấu hình trang chủ sửa được nh",
+          "h": 24,
+          "w": 24,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Đã Lưu Nội Dung",
+          "h": 40,
+          "w": 164,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Khối Đầu Trang & Chỉ Số Đo Kiể",
+          "h": 31,
+          "w": 262,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Dải Thông Báo Đầu Trang",
+          "h": 31,
+          "w": 211,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Quy Trình Xưởng 3 Bước",
+          "h": 31,
+          "w": 202,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Bộ Tính Giá Nhanh",
+          "h": 31,
+          "w": 165,
+          "visible": true
+        }
+      ],
+      "primaryCta": {
+        "tag": "button",
+        "label": "Cấu hình trang chủ sửa được nh",
+        "h": 24,
+        "w": 24,
+        "visible": true
+      },
+      "mainHead": "Trang chủ & nội dung CẤU HÌNH TRANG CHỦ // GIAO DIỆN CỬA HÀNG Quản lý 100% nội dung hiển thị trên trang chủ Quản Trị Nội Dung Trang Chủ VCUBE Đã Lưu Nội Dung Kh"
+    },
+    {
+      "section": "seo",
+      "expectedLabel": "SEO",
+      "viewport": 1440,
+      "httpStatus": 200,
+      "gotoError": null,
+      "panelPresent": true,
+      "marker": "Quản Trị SEO Toàn Diện",
+      "h1": "SEO",
+      "breadcrumb": "VCUBE Hệ điều hành xưởng in VCUBE / Nội dung & quản trị / SEO Báo giá BOM Về cửa hàng QT",
+      "activeNav": "SEO",
+      "labelConsistent": {
+        "h1": true,
+        "activeNav": true,
+        "breadcrumbHasTitle": true
+      },
+      "pageErrorCount": 0,
+      "pageErrors": [],
+      "consoleErrorCount": 0,
+      "consoleErrors": [],
+      "overflow": false,
+      "docWidth": 1440,
+      "innerWidth": 1440,
+      "overflowOffenders": [],
+      "tables": 0,
+      "tablesScrolling": [],
+      "tabs": [],
+      "alerts": [],
+      "emptyStateText": false,
+      "skeletonAtLoad": false,
+      "interactiveCount": 12,
+      "smallButtonCount": 7,
+      "smallButtonSamples": [
+        {
+          "tag": "button",
+          "label": "Đã Lưu SEO",
+          "h": 40,
+          "w": 133,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Thẻ Tiêu Đề & Từ Khoá",
+          "h": 31,
+          "w": 194,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Mô Phỏng Kết Quả Tìm Kiếm",
+          "h": 31,
+          "w": 229,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Thẻ Chia Sẻ Mạng Xã Hội",
+          "h": 31,
+          "w": 208,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Schema.org & Robots",
+          "h": 31,
+          "w": 187,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Tiêu đề trang xuất hiện ở đâu?",
+          "h": 24,
+          "w": 24,
+          "visible": true
+        }
+      ],
+      "primaryCta": {
+        "tag": "button",
+        "label": "Đã Lưu SEO",
+        "h": 40,
+        "w": 133,
+        "visible": true
+      },
+      "mainHead": "SEO CẤU HÌNH SEO // KẾT QUẢ TÌM KIẾM & THẺ MÔ TẢ Sẵn sàng cho tìm kiếm Google & mạng xã hội Quản Trị SEO Toàn Diện Tùy chỉnh thẻ tiêu đề & mô tả, xem trước kết "
+    },
+    {
+      "section": "settings",
+      "expectedLabel": "Cài đặt hệ thống",
+      "viewport": 1440,
+      "httpStatus": 200,
+      "gotoError": null,
+      "panelPresent": true,
+      "marker": "Cài Đặt Hệ Thống / Pháp Lý",
+      "h1": "Cài đặt hệ thống",
+      "breadcrumb": "VCUBE Hệ điều hành xưởng in VCUBE / Nội dung & quản trị / Cài đặt hệ thống Báo giá BOM Về cửa hàng QT",
+      "activeNav": "Cài đặt hệ thống",
+      "labelConsistent": {
+        "h1": true,
+        "activeNav": true,
+        "breadcrumbHasTitle": true
+      },
+      "pageErrorCount": 0,
+      "pageErrors": [],
+      "consoleErrorCount": 0,
+      "consoleErrors": [],
+      "overflow": false,
+      "docWidth": 1440,
+      "innerWidth": 1440,
+      "overflowOffenders": [],
+      "tables": 0,
+      "tablesScrolling": [],
+      "tabs": [],
+      "alerts": [],
+      "emptyStateText": true,
+      "skeletonAtLoad": false,
+      "interactiveCount": 10,
+      "smallButtonCount": 1,
+      "smallButtonSamples": [
+        {
+          "tag": "button",
+          "label": "Mục này gồm những trường nào?",
+          "h": 24,
+          "w": 24,
+          "visible": true
+        }
+      ],
+      "primaryCta": {
+        "tag": "button",
+        "label": "Mục này gồm những trường nào?",
+        "h": 24,
+        "w": 24,
+        "visible": true
+      },
+      "mainHead": "Cài đặt hệ thống CÀI ĐẶT HỆ THỐNG / PHÁP LÝ Nguồn dữ liệu: fixture DEMO Cài Đặt Hệ Thống / Pháp Lý Chế độ DEMO — cài đặt đọc từ fixture [DEMO], không ghi cơ sở "
+    },
+    {
+      "section": "audit-log",
+      "expectedLabel": "Nhật ký thay đổi",
+      "viewport": 1440,
+      "httpStatus": 200,
+      "gotoError": null,
+      "panelPresent": true,
+      "marker": "Nhật ký thay đổi cấu hình",
+      "h1": "Nhật ký thay đổi",
+      "breadcrumb": "VCUBE Hệ điều hành xưởng in VCUBE / Nội dung & quản trị / Nhật ký thay đổi Báo giá BOM Về cửa hàng QT",
+      "activeNav": "Nhật ký thay đổi",
+      "labelConsistent": {
+        "h1": true,
+        "activeNav": true,
+        "breadcrumbHasTitle": true
+      },
+      "pageErrorCount": 0,
+      "pageErrors": [],
+      "consoleErrorCount": 0,
+      "consoleErrors": [],
+      "overflow": false,
+      "docWidth": 1440,
+      "innerWidth": 1440,
+      "overflowOffenders": [],
+      "tables": 0,
+      "tablesScrolling": [],
+      "tabs": [],
+      "alerts": [
+        "Không tải được nhật ký thay đổiBản demo không có nhật ký thay đổi (DEMO read-only).Thử lại"
+      ],
+      "emptyStateText": false,
+      "skeletonAtLoad": false,
+      "interactiveCount": 4,
+      "smallButtonCount": 2,
+      "smallButtonSamples": [
+        {
+          "tag": "button",
+          "label": "Làm mới",
+          "h": 36,
+          "w": 100,
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "label": "Thử lại",
+          "h": 36,
+          "w": 65,
+          "visible": true
+        }
+      ],
+      "primaryCta": {
+        "tag": "button",
+        "label": "Làm mới",
+        "h": 36,
+        "w": 100,
+        "visible": true
+      },
+      "mainHead": "Nhật ký thay đổi Nhật ký thay đổi cấu hình Ai đã đổi cấu hình nào, giá trị cũ/mới và thời điểm — đọc trực tiếp bảng setting_audit. Hiển thị tối đa 200 bản ghi m"
+    },
+    {
+      "section": "subrole-403:catalog->/pricing",
+      "expectedLabel": "denied",
+      "viewport": 1440,
+      "panelPresent": true,
+      "h1": "Không có quyền xem mục",
+      "breadcrumb": "VCUBE Hệ điều hành xưởng in VCUBE / Quyền truy cập / Không có quyền xem mục Về cửa hàng QT",
+      "activeNav": null,
+      "denied": true,
+      "overflow": false,
+      "pageErrorCount": 0,
+      "pageErrors": [],
+      "alerts": [],
+      "mainHead": "Không có quyền xem mục Không có quyền xem mục “Công thức giá” Vai trò admin demo “Danh mục” không được mở mục này. Đây là màn 403 mô phỏng: không cấp quyền DB v",
+      "smallButtonCount": 1
+    },
+    {
+      "section": "subrole-403:finance->/orders",
+      "expectedLabel": "allowed",
+      "viewport": 1440,
+      "panelPresent": true,
+      "h1": "Đơn hàng & điều phối",
+      "breadcrumb": "VCUBE Hệ điều hành xưởng in VCUBE / Đơn & khách / Đơn hàng & điều phối Báo giá BOM Về cửa hàng QT",
+      "activeNav": "Đơn hàng & điều phối3",
+      "denied": false,
+      "overflow": false,
+      "pageErrorCount": 0,
+      "pageErrors": [],
+      "alerts": [],
+      "mainHead": "Đơn hàng & điều phối VẬN HÀNH SẢN XUẤT Đơn Hàng & Điều Phối Trạm In TỔNG ĐƠN HÀNG ĐỢI 3 jobs ĐANG CHẠY MÁY 0 máy in CHƯA PHÂN BỔ 2 đơn Tải lại Bảng Kanban 8 Nấc",
+      "smallButtonCount": 15
+    },
+    {
+      "section": "subrole-403:ops->/users",
+      "expectedLabel": "denied",
+      "viewport": 1440,
+      "panelPresent": true,
+      "h1": "Không có quyền xem mục",
+      "breadcrumb": "VCUBE Hệ điều hành xưởng in VCUBE / Quyền truy cập / Không có quyền xem mục Về cửa hàng QT",
+      "activeNav": null,
+      "denied": true,
+      "overflow": false,
+      "pageErrorCount": 0,
+      "pageErrors": [],
+      "alerts": [],
+      "mainHead": "Không có quyền xem mục Không có quyền xem mục “Khách hàng” Vai trò admin demo “Vận hành” không được mở mục này. Đây là màn 403 mô phỏng: không cấp quyền DB và k",
+      "smallButtonCount": 1
+    }
+  ]
+}

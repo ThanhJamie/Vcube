@@ -102,7 +102,6 @@ interface HeroChassisModel {
   id: 'gear' | 'drone' | 'box' | 'arch';
   labelVi: string;
   labelEn: string;
-  titleVi: string;
   titleEn: string;
   dims: string;
   material: string;
@@ -115,7 +114,6 @@ const HERO_CHASSIS_MODELS: HeroChassisModel[] = [
     id: 'gear',
     labelVi: 'Bánh răng',
     labelEn: 'Spur Gear',
-    titleVi: 'Bánh Răng Truyền Động (Module 2.5)',
     titleEn: 'Mechanical Spur Gear (Module 2.5)',
     dims: '95 × 95 × 22 mm',
     material: 'PA12-CF / Nylon',
@@ -126,7 +124,6 @@ const HERO_CHASSIS_MODELS: HeroChassisModel[] = [
     id: 'drone',
     labelVi: 'Drone',
     labelEn: 'Drone Arm',
-    titleVi: 'Cánh Tay Drone Gia Cường Carbon',
     titleEn: 'Carbon-Reinforced Drone Arm',
     dims: '160 × 42 × 18 mm',
     material: 'Carbon Fiber PLA',
@@ -137,7 +134,6 @@ const HERO_CHASSIS_MODELS: HeroChassisModel[] = [
     id: 'box',
     labelVi: 'Vỏ hộp',
     labelEn: 'IoT Case',
-    titleVi: 'Vỏ Hộp Điện Tử IoT Kháng Nước IP65',
     titleEn: 'Water-Resistant IP65 IoT Enclosure',
     dims: '115 × 80 × 38 mm',
     material: 'PETG Chịu Lực',
@@ -148,7 +144,6 @@ const HERO_CHASSIS_MODELS: HeroChassisModel[] = [
     id: 'arch',
     labelVi: 'Vòm',
     labelEn: 'Arch Truss',
-    titleVi: 'Cấu Trúc Vòm Chịu Lực FEM',
     titleEn: 'FEM Topology Load Arch Bracket',
     dims: '130 × 65 × 50 mm',
     material: 'Resin High-Temp',
@@ -515,29 +510,17 @@ export const HomeView: React.FC<HomeViewProps> = ({
                       color={activeHeroModelMeta.color}
                       showGrid={true}
                       autoRotate={true}
+                      variant="ambient"
                       className="h-full w-full border-0 rounded-none"
                     />
                   </CanvasErrorBoundary>
-
-                  {/* HUD chip sáng trên viewport tối (§3.8) — mô hình minh họa, KHÔNG phải
-                      sản phẩm thật nên không in số đo/vật liệu cụ thể (tránh khẳng định sai). */}
-                  <div className="pointer-events-none absolute bottom-3 left-3 z-10 max-w-[calc(100%-1.5rem)]">
-                    <div className="space-y-0.5 rounded-md border border-line bg-surface/90 px-3 py-2 shadow-e2 backdrop-blur-sm">
-                      <p className="max-w-[260px] truncate font-mono text-xs font-bold text-fg">
-                        {activeHeroModelMeta.titleVi}
-                      </p>
-                      <p className="font-mono text-xs text-fg-muted">
-                        Mô hình minh họa theo danh mục
-                      </p>
-                    </div>
-                  </div>
                 </div>
 
                 {/* Thanh chân khung — sáng */}
                 <div className="z-10 flex items-center justify-center gap-2 border-t border-line bg-surface px-4 py-3">
                   <Icon name="touch_app" size={16} className="shrink-0 text-fg-muted" aria-hidden="true" />
-                  <span className="text-center font-mono text-xs text-fg-muted">
-                    Kéo chuột để xoay 360° • Cuộn để thu phóng
+                  <span className="min-w-0 text-center font-mono text-xs leading-relaxed text-fg-muted">
+                    Mô hình minh hoạ theo danh mục • Kéo chuột để xoay 360° • Cuộn để thu phóng
                   </span>
                 </div>
               </div>

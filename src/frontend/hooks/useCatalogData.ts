@@ -6,6 +6,11 @@
  * - `products` là nguồn DUY NHẤT từ DB (không fixture/localStorage); `loadProducts` chống
  *   double-fetch (StrictMode/retry), revision-guard để fetch cũ không đè cập nhật mới của
  *   realtime/admin, và xếp hàng refetch khi auth context đổi giữa chừng.
+ * - Mock mode (`VITE_MOCK_MARKETPLACE=true`): `loadProducts` đọc `getMarketplace().catalog`
+ *   thay `dbService.getProducts()` (0 request `/rest/v1/products`); role `admin` đọc
+ *   `admin.catalog.listAll` (mọi trạng thái + hồ sơ chờ duyệt), còn lại chỉ 6 published.
+ *   materials/printers/accessories lấy fixture `[DEMO]` (`mock/settings.ts`, task M1-05) —
+ *   0 REST 3 bảng này; handler ghi kho là no-op. Live mode giữ nguyên 100%.
  * - Realtime `public:products` giữ nguyên channel/table/callback/cleanup (`removeChannel`).
  * - materials/printers/accessories nạp 1 lần từ DB; bảng RỖNG là dữ liệu thật ⇒ `[]`.
  * - CRUD sản phẩm: optimistic update + rollback + toast khi DB lỗi (giữ nguyên flow).
@@ -13,11 +18,19 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AccessoryItem, MaterialProfile, PrinterProfile, Product } from '@/types';
+import { getMarketplace } from '@backend/marketplace';
+import { isMockMarketplace } from '@backend/marketplace/mode';
+import {
+  listMockAccessories,
+  listMockMaterials,
+  listMockPrinters,
+} from '@backend/marketplace/mock/settings';
 import { dbService } from '@backend/supabase/database';
 import { rowToProduct } from '@backend/supabase/mappers';
 import { supabase } from '@backend/supabase/client';
 import type { WriteResult } from '@backend/lib/result';
 import { fail, ok } from '@backend/lib/result';
+import { normalizeProductStatus } from '@frontend/lib/productStatus';
 import { useAuth } from '@frontend/context/AuthContext';
 
 export interface CatalogData {
@@ -38,6 +51,7 @@ export interface CatalogData {
 
 export function useCatalogData({ showToast }: { showToast: (msg: string) => void }): CatalogData {
   const { user, role, loading: authLoading } = useAuth();
+  const mockMode = isMockMarketplace();
 
   // Core App State — DB là nguồn duy nhất cho dữ liệu DB-backed (products/site content/
   // materials/printers). Khởi tạo RỖNG rồi nạp từ Supabase; KHÔNG còn cache localStorage
@@ -63,14 +77,21 @@ export function useCatalogData({ showToast }: { showToast: (msg: string) => void
   const activeAuthKeyRef = useRef<string | null>(null);
   const pendingRefetchRef = useRef<string | null>(null);
 
-  const [materials, setMaterials] = useState<MaterialProfile[]>([]);
+  const [materials, setMaterials] = useState<MaterialProfile[]>(() =>
+    mockMode ? listMockMaterials() : []
+  );
 
-  const [printers, setPrinters] = useState<PrinterProfile[]>([]);
+  const [printers, setPrinters] = useState<PrinterProfile[]>(() =>
+    mockMode ? listMockPrinters() : []
+  );
 
   // Đợt T: danh mục phụ kiện do DB quyết định — khởi tạo rỗng.
   // Trước đây state gán fixture rỗng trong mockData nhưng
   // KHÔNG có chỗ nào nạp từ bảng `accessories`, nên trang quản trị luôn trống.
-  const [accessories, setAccessories] = useState<AccessoryItem[]>([]);
+  // Mock mode: đọc fixture `[DEMO]` (task M1-05), không REST.
+  const [accessories, setAccessories] = useState<AccessoryItem[]>(() =>
+    mockMode ? listMockAccessories() : []
+  );
 
   /**
    * Ref tới giá trị MỚI NHẤT cho các handler CRUD — để handler giữ **identity ổn định**
@@ -85,9 +106,11 @@ export function useCatalogData({ showToast }: { showToast: (msg: string) => void
   const materialsRef = useRef<MaterialProfile[]>([]);
   const printersRef = useRef<PrinterProfile[]>([]);
   const accessoriesRef = useRef<AccessoryItem[]>([]);
+  /** Vai trò mới nhất cho `loadProducts` (callback deps rỗng, không được đọc `role` trực tiếp). */
+  const roleRef = useRef(role);
   /** OPS-28: chỉ cho ghi kho SAU khi lần đọc đầu tiên đã xong (kể cả DB rỗng). */
-  const materialsLoadedRef = useRef(false);
-  const accessoriesLoadedRef = useRef(false);
+  const materialsLoadedRef = useRef(mockMode);
+  const accessoriesLoadedRef = useRef(mockMode);
   const showToastRef = useRef(showToast);
 
   useEffect(() => {
@@ -95,8 +118,9 @@ export function useCatalogData({ showToast }: { showToast: (msg: string) => void
     materialsRef.current = materials;
     printersRef.current = printers;
     accessoriesRef.current = accessories;
+    roleRef.current = role;
     showToastRef.current = showToast;
-  }, [products, materials, printers, accessories, showToast]);
+  }, [products, materials, printers, accessories, role, showToast]);
 
   // Synchronize products from Supabase DB on startup (retryable, revision-guarded)
   //
@@ -117,7 +141,11 @@ export function useCatalogData({ showToast }: { showToast: (msg: string) => void
     setProductsError(false);
     const startRev = productsRevisionRef.current;
     try {
-      const remote = await dbService.getProducts();          // RLS quyết định; KHÔNG seed fixture
+      const remote = isMockMarketplace()
+        ? roleRef.current === 'admin'
+          ? await getMarketplace().admin.catalog.listAll()      // mock admin: mọi trạng thái + chờ duyệt
+          : await getMarketplace().catalog.listPublished()      // mock storefront: 6 published
+        : await dbService.getProducts();                        // live: RLS quyết định; KHÔNG seed fixture
       if (!mountedRef.current) return;
       if (productsRevisionRef.current !== startRev) return;  // nhường realtime/admin mới hơn
       // DB rỗng + không lỗi ⇒ [] là dữ liệu THẬT (empty-state nói thật). Không còn cache
@@ -156,6 +184,9 @@ export function useCatalogData({ showToast }: { showToast: (msg: string) => void
 
   // Supabase Realtime Channel for Multi-user Sync — tách riêng khỏi fetch (D6).
   useEffect(() => {
+    // Mock mode: không join realtime `public:products` (không có kênh Supabase); cleanup no-op.
+    if (isMockMarketplace()) return;
+
     let isMounted = true;
 
     const channel = supabase
@@ -218,6 +249,8 @@ export function useCatalogData({ showToast }: { showToast: (msg: string) => void
   // (Phần pricing config / site content nằm ở `useSiteSettings` — tách theo domain; mỗi
   // effect vẫn giữ deps `[]` và cleanup `isMounted` như bản gộp trước đây.)
   useEffect(() => {
+    // Mock mode: materials/printers/accessories đã là fixture đồng bộ — 0 REST 3 bảng này.
+    if (mockMode) return;
     let isMounted = true;
 
     dbService.getMaterials().then((remoteMats) => {
@@ -240,7 +273,7 @@ export function useCatalogData({ showToast }: { showToast: (msg: string) => void
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [mockMode]);
 
   // Identity ỔN ĐỊNH (useCallback + ref) — xem khối `*Ref` ở trên.
   //
@@ -249,6 +282,11 @@ export function useCatalogData({ showToast }: { showToast: (msg: string) => void
   // tức lệnh delete phá dữ liệu. Chốt an toàn dưới đây chặn đúng trường hợp đó.
   // OPS-32: chỉ báo kết quả sau khi DB trả về; lỗi ⇒ rollback state, KHÔNG báo thành công.
   const handleUpdateMaterials = useCallback(async (newMaterials: MaterialProfile[]): Promise<WriteResult> => {
+    // Mock mode: fixture chỉ đọc — không ghi bảng `materials` từ demo.
+    if (isMockMarketplace()) {
+      showToastRef.current('Bản demo chỉ đọc — không ghi kho vật liệu vào Supabase.');
+      return fail('DEMO read-only: bản demo không ghi kho vật liệu.');
+    }
     const previous = materialsRef.current;
 
     if (!materialsLoadedRef.current) {
@@ -285,6 +323,8 @@ export function useCatalogData({ showToast }: { showToast: (msg: string) => void
   }, []);
 
   const handleUpdatePrinters = useCallback((newPrinters: PrinterProfile[]) => {
+    // Mock mode: fixture chỉ đọc — không ghi bảng `printer_fleet` từ demo.
+    if (isMockMarketplace()) return;
     const removed = printersRef.current.filter((p) => !newPrinters.some((n) => n.id === p.id));
     setPrinters(newPrinters);
     newPrinters.forEach((p) => {
@@ -297,6 +337,11 @@ export function useCatalogData({ showToast }: { showToast: (msg: string) => void
 
   /** Cùng hợp đồng an toàn như `handleUpdateMaterials` (OPS-28 + OPS-32). */
   const handleUpdateAccessories = useCallback(async (newAccessories: AccessoryItem[]): Promise<WriteResult> => {
+    // Mock mode: fixture chỉ đọc — không ghi bảng `accessories` từ demo.
+    if (isMockMarketplace()) {
+      showToastRef.current('Bản demo chỉ đọc — không ghi kho phụ kiện vào Supabase.');
+      return fail('DEMO read-only: bản demo không ghi kho phụ kiện.');
+    }
     const previous = accessoriesRef.current;
 
     if (!accessoriesLoadedRef.current) {
@@ -332,6 +377,24 @@ export function useCatalogData({ showToast }: { showToast: (msg: string) => void
 
   // Product Handlers — DB (Supabase) là nguồn duy nhất, optimistic update + rollback khi lỗi.
   const handleAddNewProduct = useCallback(async (prod: Product) => {
+    // Mock mode (M4-02a): admin ghi thẳng mock store — 0 request Supabase, toast sau commit
+    // do panel gọi (handler chỉ báo lỗi tại đây).
+    if (isMockMarketplace()) {
+      try {
+        const saved = await getMarketplace().admin.catalog.update(prod);
+        setProducts((prev) => {
+          productsRevisionRef.current++;
+          return [saved, ...prev];
+        });
+      } catch (err) {
+        showToastRef.current(
+          err instanceof Error ? `DEMO — ${err.message}` : 'DEMO — không thêm được sản phẩm.'
+        );
+        throw err;
+      }
+      return;
+    }
+
     const previous = [...productsRef.current];
     // Optimistic UI update
     setProducts((prev) => {
@@ -357,6 +420,31 @@ export function useCatalogData({ showToast }: { showToast: (msg: string) => void
   }, []);
 
   const handleUpdateProduct = useCallback(async (updated: Product) => {
+    // Mock mode (M4-02a): publish (draft/under review → published) đi qua cổng metadata của
+    // `admin.catalog`; sửa thường dùng `update`. Không optimistic — chỉ set state sau commit.
+    if (isMockMarketplace()) {
+      try {
+        const catalog = getMarketplace().admin.catalog;
+        const previousProduct = productsRef.current.find((p) => p.id === updated.id);
+        const enteringPublish =
+          normalizeProductStatus(updated.status) === 'published' &&
+          normalizeProductStatus(previousProduct?.status) !== 'published';
+        const saved = enteringPublish
+          ? await catalog.publish(updated.id, updated)
+          : await catalog.update(updated);
+        setProducts((prev) => {
+          productsRevisionRef.current++;
+          return prev.map((p) => (p.id === saved.id ? saved : p));
+        });
+      } catch (err) {
+        showToastRef.current(
+          err instanceof Error ? `DEMO — ${err.message}` : 'DEMO — không cập nhật được sản phẩm.'
+        );
+        throw err;
+      }
+      return;
+    }
+
     const previous = [...productsRef.current];
     // Optimistic UI update
     setProducts((prev) => {
@@ -383,6 +471,23 @@ export function useCatalogData({ showToast }: { showToast: (msg: string) => void
   }, []);
 
   const handleDeleteProduct = useCallback(async (productId: string) => {
+    // Mock mode (M4-02a): delete idempotent trong mock store; state chỉ đổi sau commit.
+    if (isMockMarketplace()) {
+      try {
+        await getMarketplace().admin.catalog.delete(productId);
+        setProducts((prev) => {
+          productsRevisionRef.current++;
+          return prev.filter((p) => p.id !== productId);
+        });
+      } catch (err) {
+        showToastRef.current(
+          err instanceof Error ? `DEMO — ${err.message}` : 'DEMO — không xoá được sản phẩm.'
+        );
+        throw err;
+      }
+      return;
+    }
+
     const previous = [...productsRef.current];
     // Optimistic UI update
     setProducts((prev) => {

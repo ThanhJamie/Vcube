@@ -1,6 +1,6 @@
 // W-14 — dẫn xuất HÀNG ĐỢI dùng chung cho bảng desktop (>=lg/1024) và danh sách card mobile (<lg).
-// Chỉ TÍNH trạng thái từ guard sẵn có (`productionRules` + `printFileReadiness`); không giữ state,
-// không ghi DB, không nới fail-closed. Một nguồn cho nhãn/khóa ⇒ hai bề mặt không lệch nhau.
+// Phần đầu chỉ TÍNH trạng thái từ guard sẵn có (`productionRules` + `printFileReadiness`); không
+// ghi DB, không nới fail-closed. Phần cuối là view-model DEMO M3-02 (sessionStorage, chỉ mock).
 import {
   canAcceptJob,
   canAdvanceTo,
@@ -8,6 +8,28 @@ import {
   canStartProduction,
   isTerminalOrderStatus,
 } from '@frontend/lib/productionRules';
+import { formatCurrency } from '@frontend/lib/format';
+import { useRef, useState, type Dispatch, type SetStateAction } from 'react';
+import type {
+  MarketplaceMockState,
+  MockActor,
+  PrintJob,
+  PrintQuote,
+} from '@/types/marketplaceMock';
+import { actorForRole } from '@backend/marketplace/mock/fixtures';
+import { loadMockState, saveMockState, type MockStorage } from '@backend/marketplace/mock/store';
+import {
+  acceptMockJob,
+  acceptMockQuote,
+  declineQuote,
+  isMockPrintError,
+  listWorkshopRfqRows,
+  quoteRfq,
+  reassignMockJob,
+  type MockPrintMutation,
+  type WorkshopRfqRow,
+} from '@backend/marketplace/mock/print';
+
 import {
   blocksEnteringPrinting,
   evaluatePrintFileGate,
@@ -175,4 +197,278 @@ export function matchesQueueFilter(row: QueueOrderLike, query: string): boolean 
     row.orderNumber.toLowerCase().includes(q) ||
     row.items.some((it) => it.name.toLowerCase().includes(q))
   );
+}
+
+/* ------------------------------------------------------------------ */
+/* Mock marketplace M3-02 — view-model cho hàng đợi RFQ/báo giá (DEMO) */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Hồ sơ xưởng A của mock mode. Không khai kiểu từ `backend/services` (gate import-boundaries);
+ * view gán vào `MyWorkshopProfile` bằng structural typing.
+ */
+export const MOCK_WORKSHOP_PROFILE = {
+  id: 'demo-workshop-profile-a',
+  userId: 'demo-user',
+  partnerId: 'demo-workshop-a',
+  workshopName: '[DEMO] Xưởng in A',
+  address: '[DEMO] Địa chỉ xưởng mẫu',
+  region: 'Bắc',
+  verifiedStatus: 'Verified',
+  contactPhone: '—',
+  contactEmail: 'demo-workshop-a@demo.vcube.local',
+  electricityRateOverride: null,
+  laborRateOverride: null,
+  totalMachines: null,
+  activeMachinesNow: null,
+  createdAt: '2026-01-01T00:00:00.000Z',
+  updatedAt: '2026-01-01T00:00:00.000Z',
+};
+
+export const RFQ_STATUS_LABELS: Record<string, string> = {
+  submitted: 'Chờ báo giá',
+  quoted: 'Đã báo giá',
+  accepted: 'Đã chấp nhận',
+  declined: 'Đã từ chối',
+  expired: 'Hết hạn',
+};
+
+export const JOB_STATUS_LABELS: Record<PrintJob['status'], string> = {
+  queued: 'Chờ nhận việc',
+  accepted: 'Đã nhận việc',
+  printing: 'Đang in',
+  qc: 'Kiểm QC',
+  shipped: 'Đã gửi đi',
+  cancelled: 'Đã huỷ',
+};
+
+export const QUOTE_STATUS_LABELS: Record<PrintQuote['status'], string> = {
+  active: 'Đang hiệu lực',
+  superseded: 'Đã bị thay thế',
+  accepted: 'Đã chấp nhận',
+  declined: 'Đã từ chối',
+};
+
+function mockTabStorage(): MockStorage | null {
+  try {
+    return typeof window === 'undefined' ? null : window.sessionStorage;
+  } catch {
+    return null;
+  }
+}
+
+export interface MockQuoteForm {
+  kind: 'quote' | 'decline';
+  rfqId: string;
+  quoteId: string;
+  price: string;
+  etaDays: string;
+  expiryDate: string;
+  reason: string;
+}
+
+export interface MockRfqQueueModel {
+  workshop: MockActor;
+  rows: WorkshopRfqRow[];
+  notice: { text: string; tone: 'success' | 'error' } | null;
+  busy: boolean;
+  form: MockQuoteForm | null;
+  targetWorkshopId: string;
+  openQuote(row: WorkshopRfqRow): void;
+  setForm: Dispatch<SetStateAction<MockQuoteForm | null>>;
+  setField(field: keyof MockQuoteForm, value: string): void;
+  submitForm(row: WorkshopRfqRow): void;
+  acceptQuote(row: WorkshopRfqRow): void;
+  toggleDecline(row: WorkshopRfqRow): void;
+  acceptJob(row: WorkshopRfqRow): void;
+  reassignJob(row: WorkshopRfqRow): void;
+}
+
+/**
+ * View-model thuần UI cho hàng đợi RFQ demo: đọc/ghi `sessionStorage` qua reducer
+ * `mock/print.ts`, KHÔNG gọi WorkshopService/Supabase/realtime và KHÔNG tạo đơn/thanh toán.
+ * Chỉ báo thành công sau khi reducer trả state mới; lỗi typed `MockPrintError` hiện mã + message.
+ *
+ * shortcut: cache state trong `marketplace/index.ts` có thể cũ tới khi F5 (M2-01 gặp cùng
+ * giới hạn) — nâng cấp khi port mở mutation decline/reassign/acceptJob.
+ */
+export function useMockRfqQueue(): MockRfqQueueModel {
+  const workshop = actorForRole('workshop');
+  const [state, setState] = useState<MarketplaceMockState>(() => loadMockState(mockTabStorage()));
+  const [notice, setNotice] = useState<{ text: string; tone: 'success' | 'error' } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [form, setForm] = useState<MockQuoteForm | null>(null);
+  const seq = useRef(0);
+  const lock = useRef(false);
+
+  const rows = listWorkshopRfqRows(state, workshop.id, new Date().toISOString());
+  const targetWorkshopId =
+    workshop.id === 'demo-workshop-a' ? 'demo-workshop-b' : 'demo-workshop-a';
+  const now = () => new Date().toISOString();
+  const nextKey = (action: string, id: string) => {
+    seq.current += 1;
+    return `demo-print-${action}-${id}-${seq.current}`;
+  };
+  const setField = (field: keyof MockQuoteForm, value: string) =>
+    setForm((current) => (current ? { ...current, [field]: value } : current));
+  const ok = (text: string) => setNotice({ text: `DEMO — ${text}`, tone: 'success' });
+
+  /** Chạy reducer trên state MỚI NHẤT; chỉ ghi state khi reducer không ném lỗi. */
+  const run = <T,>(action: (current: MarketplaceMockState) => MockPrintMutation<T>): T | null => {
+    // Khoá đồng bộ chặn double-click trước khi `busy` kịp render.
+    if (lock.current) return null;
+    lock.current = true;
+    setBusy(true);
+    try {
+      const result = action(loadMockState(mockTabStorage()));
+      saveMockState(result.state, mockTabStorage());
+      setState(result.state);
+      return result.value;
+    } catch (error) {
+      setNotice({
+        text: isMockPrintError(error)
+          ? `${error.code}: ${error.message}`
+          : error instanceof Error
+            ? error.message
+            : 'Thao tác demo thất bại — dữ liệu chưa đổi.',
+        tone: 'error',
+      });
+      return null;
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
+  };
+
+  const openQuote = (row: WorkshopRfqRow) =>
+    setForm({
+      kind: 'quote',
+      rfqId: row.rfq.id,
+      quoteId: row.quote?.id ?? '',
+      price: row.quote ? String(row.quote.unitPrice) : '',
+      etaDays: row.quote ? String(row.quote.etaDays) : '3',
+      expiryDate: new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10),
+      reason: '',
+    });
+
+  const submitForm = (row: WorkshopRfqRow) => {
+    if (!form) return;
+    if (form.kind === 'quote') {
+      const quote = run((current) =>
+        quoteRfq(
+          current,
+          row.rfq.id,
+          {
+            workshopId: workshop.id,
+            unitPrice: Number(form.price),
+            etaDays: Number(form.etaDays),
+            expiresAt: form.expiryDate ? `${form.expiryDate}T23:59:59.000Z` : '',
+            idempotencyKey: nextKey('quote', row.rfq.id),
+          },
+          now()
+        )
+      );
+      if (!quote) return;
+      setForm(null);
+      ok(
+        `đã gửi báo giá v${quote.version}: ${formatCurrency(quote.totalPrice)}, ETA ${quote.etaDays} ngày.`
+      );
+      return;
+    }
+    const declined = run((current) =>
+      declineQuote(
+        current,
+        row.rfq.id,
+        form.quoteId,
+        {
+          workshopId: workshop.id,
+          reason: form.reason,
+          idempotencyKey: nextKey('decline', form.quoteId),
+        },
+        now()
+      )
+    );
+    if (!declined) return;
+    setForm(null);
+    ok(`đã từ chối báo giá v${declined.quote.version}: ${declined.reason}.`);
+  };
+
+  const acceptQuote = (row: WorkshopRfqRow) => {
+    if (!row.quote) return;
+    const accepted = run((current) =>
+      acceptMockQuote(
+        current,
+        row.rfq.id,
+        row.quote!.id,
+        { idempotencyKey: nextKey('accept', row.quote!.id) },
+        now()
+      )
+    );
+    if (accepted) ok(`đã chấp nhận báo giá v${accepted.version}; việc in chờ xưởng nhận.`);
+  };
+
+  const toggleDecline = (row: WorkshopRfqRow) => {
+    if (!row.quote) return;
+    setForm(
+      form?.rfqId === row.rfq.id && form.kind === 'decline'
+        ? null
+        : {
+            kind: 'decline',
+            rfqId: row.rfq.id,
+            quoteId: row.quote.id,
+            price: '',
+            etaDays: '',
+            expiryDate: '',
+            reason: '',
+          }
+    );
+  };
+
+  const acceptJob = (row: WorkshopRfqRow) => {
+    if (!row.job) return;
+    const job = run((current) =>
+      acceptMockJob(
+        current,
+        row.job!.id,
+        { workshopId: workshop.id, idempotencyKey: nextKey('job', row.job!.id) },
+        now()
+      )
+    );
+    if (job) ok(`đã nhận việc in ${job.id} (nấc ${job.stageIndex + 1}).`);
+  };
+
+  const reassignJob = (row: WorkshopRfqRow) => {
+    if (!row.job) return;
+    const moved = run((current) =>
+      reassignMockJob(
+        current,
+        row.job!.id,
+        {
+          fromWorkshopId: workshop.id,
+          toWorkshopId: targetWorkshopId,
+          reason: '[DEMO] xưởng trả việc',
+          idempotencyKey: nextKey('move', row.job!.id),
+        },
+        now()
+      )
+    );
+    if (moved) ok(`đã chuyển việc in sang ${moved.workshopId}.`);
+  };
+
+  return {
+    workshop,
+    rows,
+    notice,
+    busy,
+    form,
+    targetWorkshopId,
+    openQuote,
+    setForm,
+    setField,
+    submitForm,
+    acceptQuote,
+    toggleDecline,
+    acceptJob,
+    reassignJob,
+  };
 }

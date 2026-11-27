@@ -11,6 +11,8 @@ import { SettingsBanners } from '../components/workshop/settings/SettingsBanners
 import { SettingsLoadingState, SettingsErrorState, SettingsMissingProfile } from '../components/workshop/settings/SettingsStates';
 import { WorkshopStatsCards } from '../components/workshop/settings/WorkshopStatsCards';
 import { QueueTab } from '../components/workshop/settings/QueueTab';
+import { MOCK_WORKSHOP_PROFILE } from '../components/workshop/settings/queueRowModel';
+import { isMockMarketplace } from '@backend/marketplace/mode';
 import { MachinesTab } from '../components/workshop/settings/MachinesTab';
 import { MaterialsTab } from '../components/workshop/settings/MaterialsTab';
 import { AccessoriesTab } from '../components/workshop/settings/AccessoriesTab';
@@ -50,11 +52,13 @@ export const WorkshopSettingsView: React.FC<WorkshopSettingsViewProps> = ({
   onShowToast,
 }) => {
   const { user, loading: authLoading } = useAuth();
+  /** Mock M3-02: hồ sơ+RFQ trong sessionStorage; không gọi workshopService/Supabase. */
+  const mockMode = isMockMarketplace();
 
-  const [profile, setProfile] = useState<MyWorkshopProfile | null>(null);
+  const [profile, setProfile] = useState<MyWorkshopProfile | null>(mockMode ? MOCK_WORKSHOP_PROFILE : null);
   const [profileError, setProfileError] = useState<string | null>(null);
   const [duplicateProfiles, setDuplicateProfiles] = useState(0);
-  const [loadingProfile, setLoadingProfile] = useState(true);
+  const [loadingProfile, setLoadingProfile] = useState(!mockMode);
 
   const [orders, setOrders] = useState<MyQueueOrder[]>([]);
   const [ordersError, setOrdersError] = useState<string | null>(null);
@@ -110,18 +114,15 @@ export const WorkshopSettingsView: React.FC<WorkshopSettingsViewProps> = ({
   /* Nạp hồ sơ xưởng của chính mình                                      */
   /* ------------------------------------------------------------------ */
   const loadProfile = useCallback(async () => {
-    if (!user?.id) {
-      setProfile(null);
-      setLoadingProfile(false);
-      return;
-    }
+    if (mockMode) { setLoadingProfile(false); return; }
+    if (!user?.id) { setProfile(null); setLoadingProfile(false); return; }
     setLoadingProfile(true);
     const res = await workshopService.getMyWorkshopProfile();
     setProfile(res.profile);
     setProfileError(res.error ?? null);
     setDuplicateProfiles(res.duplicateCount);
     setLoadingProfile(false);
-  }, [user?.id]);
+  }, [user?.id, mockMode]);
 
   useEffect(() => {
     void loadProfile();
@@ -131,29 +132,25 @@ export const WorkshopSettingsView: React.FC<WorkshopSettingsViewProps> = ({
   /* Nạp dữ liệu con — CHỈ của hồ sơ xưởng này                           */
   /* ------------------------------------------------------------------ */
   const loadQueue = useCallback(async () => {
-    if (!partnerId) {
-      setOrders([]);
-      setOrdersError(null);
-      return;
-    }
+    if (mockMode || !partnerId) { setOrders([]); setOrdersError(null); setLoadingOrders(false); return; }
     setLoadingOrders(true);
     const res = await workshopService.getMyQueueOrders(partnerId);
     setOrders(res.data);
     setOrdersError(res.error ?? null);
     setLoadingOrders(false);
-  }, [partnerId]);
+  }, [partnerId, mockMode]);
 
   const loadMachines = useCallback(async () => {
-    if (!workshopKey) return;
+    if (mockMode || !workshopKey) return;
     setLoadingMachines(true);
     const res = await workshopService.getMyMachines(workshopKey);
     setMachines(res.data);
     setMachinesError(res.error ?? null);
     setLoadingMachines(false);
-  }, [workshopKey]);
+  }, [workshopKey, mockMode]);
 
   const loadMaterialsAndLogs = useCallback(async () => {
-    if (!workshopKey) return;
+    if (mockMode || !workshopKey) return;
     setLoadingMaterials(true);
     const res = await workshopService.getMyMaterials(workshopKey);
     setMaterials(res.data);
@@ -162,16 +159,16 @@ export const WorkshopSettingsView: React.FC<WorkshopSettingsViewProps> = ({
     setLogs(logRes.data);
     setLogsError(logRes.error ?? null);
     setLoadingMaterials(false);
-  }, [workshopKey]);
+  }, [workshopKey, mockMode]);
 
   const loadAccessories = useCallback(async () => {
-    if (!workshopKey) return;
+    if (mockMode || !workshopKey) return;
     setLoadingAccessories(true);
     const res = await workshopService.getMyAccessories(workshopKey);
     setAccessories(res.data);
     setAccessoriesError(res.error ?? null);
     setLoadingAccessories(false);
-  }, [workshopKey]);
+  }, [workshopKey, mockMode]);
 
   useEffect(() => {
     void loadQueue();
@@ -185,6 +182,7 @@ export const WorkshopSettingsView: React.FC<WorkshopSettingsViewProps> = ({
 
   /* Danh mục tham chiếu của nền tảng — chỉ để GỢI Ý thông số khi khai báo. */
   useEffect(() => {
+    if (mockMode) return;
     let alive = true;
     void (async () => {
       const [fleet, mats] = await Promise.all([
@@ -198,7 +196,7 @@ export const WorkshopSettingsView: React.FC<WorkshopSettingsViewProps> = ({
     return () => {
       alive = false;
     };
-  }, []);
+  }, [mockMode]);
 
   const refreshAll = useCallback(async () => {
     await Promise.all([loadProfile(), loadQueue(), loadMachines(), loadMaterialsAndLogs(), loadAccessories()]);
@@ -868,7 +866,7 @@ export const WorkshopSettingsView: React.FC<WorkshopSettingsViewProps> = ({
       <div className="w-full">
         <SettingsBanners ctl={controller} />
 
-        <WorkshopStatsCards ctl={controller} />
+        {!mockMode && <WorkshopStatsCards ctl={controller} />}
 
         {/* Chỉ phần NỘI DUNG tab vào host; header/banners/stats/modal/gate giữ ngoài. */}
         <DashboardPanelHost tabs={tabs} activeId={activeTab} maxKept={7} />

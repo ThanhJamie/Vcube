@@ -1,8 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { Product } from '../../../types';
 import { ThreeModelViewer } from '../LazyThreeModelViewer';
-import { Button, ConfirmDialog, DataTable, EmptyState, Field, Icon, Input, Modal, Select } from '@frontend/ui';
-import type { DataTableColumn } from '@frontend/ui';
+import { Button, ConfirmDialog, Field, Icon, Input, Modal, Select } from '@frontend/ui';
 import { EMPTY_VALUE, formatCurrency } from '@frontend/lib/format';
 import { safeImageUrl } from '@frontend/lib/productImage';
 import { removeProductImage, uploadProductImage } from '@backend/services/productImageService';
@@ -13,32 +12,10 @@ import {
   DESIGNER_STATUS_OPTIONS,
   isDesignerEditableStatus,
   isDraftStatus,
-  isPublishedStatus,
-  isUnderReviewStatus,
   normalizeProductStatus,
-  productStatusLabel,
   toStoredProductStatus,
 } from '@frontend/lib/productStatus';
-
-/**
- * UI-010: nhãn VI cho enum giấy phép / trạng thái xuất bản.
- * Giá trị enum (`Standard`/`Commercial`/`Exclusive`, `Published`/`Under Review`/`Draft`)
- * vẫn chỉ sống trong code + DB; UI không render thô ra cho tác giả Việt.
- */
-const LICENSE_LABELS: Record<string, string> = {
-  Standard: 'Tiêu chuẩn',
-  Commercial: 'Thương mại',
-  Exclusive: 'Độc quyền',
-};
-
-/** Nhãn danh mục — giá trị `category` trong DB là slug kỹ thuật, không render thô. */
-const CATEGORY_LABELS: Record<string, string> = {
-  mechanical: 'Cơ khí',
-  iot: 'Vỏ hộp IoT',
-  robotics: 'Robot',
-  art: 'Nghệ thuật',
-  tools: 'Công cụ',
-};
+import { CATEGORY_LABELS, DesignerModelsTable, LICENSE_LABELS } from './DesignerModelsTable';
 
 /** URL ảnh chỉ nhận http/https (chặn `javascript:`/`data:` bịa thành ảnh). */
 const isHttpImageUrl = (raw: string): boolean => {
@@ -54,8 +31,14 @@ export interface DesignerModelsManagerTabProps {
   products: Product[];
   /** Tên tác giả đang đăng nhập — dùng để chỉ hiện ấn phẩm của CHÍNH họ. */
   currentDesignerName: string;
+  /** Id tác giả (mock mode dùng actor demo thay cho auth user). */
+  currentDesignerId?: string;
+  /** Mock mode: mọi thao tác đi qua mock store, không gọi DB/Supabase/Storage. */
+  mockMode?: boolean;
   onUpdateProduct?: (product: Product) => void;
   onDeleteProduct?: (productId: string) => void;
+  /** Chỉ mock mode: đăng bán ấn phẩm nháp/chờ duyệt (live do admin publish). */
+  onPublishProduct?: (product: Product) => void | Promise<void>;
   onShowToast: (message: string) => void;
   onNavigateToUpload: () => void;
 }
@@ -63,8 +46,11 @@ export interface DesignerModelsManagerTabProps {
 export const DesignerModelsManagerTab: React.FC<DesignerModelsManagerTabProps> = ({
   products,
   currentDesignerName,
+  currentDesignerId,
+  mockMode = false,
   onUpdateProduct,
   onDeleteProduct,
+  onPublishProduct,
   onShowToast,
   onNavigateToUpload,
 }) => {
@@ -204,6 +190,10 @@ export const DesignerModelsManagerTab: React.FC<DesignerModelsManagerTabProps> =
 
   /** B-5: upload nhiều ảnh lên bucket public; ảnh lỗi không được thêm (không báo thành công giả). */
   const handleEditImagesSelected = async (files: File[]) => {
+    if (mockMode) {
+      setEditImageError('DEMO — không upload ảnh thật; dán URL ảnh nếu cần hiển thị.');
+      return;
+    }
     if (!user?.id) { setEditImageError('Cần đăng nhập tài khoản Nhà thiết kế để tải ảnh lên.'); return; }
     setEditImageError('');
     setIsUploadingEditImage(true);
@@ -255,17 +245,18 @@ export const DesignerModelsManagerTab: React.FC<DesignerModelsManagerTabProps> =
   };
 
   // Chỉ ấn phẩm của CHÍNH tác giả: ưu tiên khoá `designerId` (policy products.designer_id),
-  // fallback khớp tên cho dữ liệu cũ chưa có designer_id.
+  // fallback khớp tên cho dữ liệu cũ chưa có designer_id. Mock mode truyền actor demo vào
+  // `currentDesignerId` vì auth demo dùng uid chung `demo-user`.
   const myProducts = useMemo(
     () =>
       products.filter((p) => {
-        if (user?.id && p.designerId) return p.designerId === user.id;
-        if (user?.id && p.designerId === undefined) {
+        if (currentDesignerId && p.designerId) return p.designerId === currentDesignerId;
+        if (currentDesignerId && p.designerId === undefined) {
           return (p.designer || '').trim().toLowerCase() === currentDesignerName.trim().toLowerCase();
         }
         return (p.designer || '').trim().toLowerCase() === currentDesignerName.trim().toLowerCase();
       }),
-    [products, currentDesignerName, user?.id]
+    [products, currentDesignerName, currentDesignerId]
   );
 
   // Filter products
@@ -285,117 +276,6 @@ export const DesignerModelsManagerTab: React.FC<DesignerModelsManagerTabProps> =
       return true;
     });
   }, [myProducts, modelCategoryFilter, modelStatusFilter, searchModelQuery]);
-
-  /** Cột bảng ấn phẩm dùng primitive `DataTable`. */
-  const modelColumns = useMemo<DataTableColumn<Product>[]>(() => [
-    {
-      key: 'name',
-      header: 'Ấn phẩm & SKU',
-      value: (p) => p.name,
-      render: (prod) => (
-        <div className="flex items-center gap-3">
-          {safeImageUrl(prod.images?.[0]) ? (
-            <img src={safeImageUrl(prod.images?.[0])} alt={prod.name} className="size-12 shrink-0 rounded-md border border-line bg-surface-muted object-cover" />
-          ) : (
-            <span className="grid size-12 shrink-0 place-items-center rounded-md border border-line bg-surface-muted text-fg-muted">
-              <Icon name="deployed_code" size={20} />
-            </span>
-          )}
-          <div>
-            <span className="block font-semibold leading-tight text-fg">{prod.name}</span>
-            <div className="mt-0.5 flex items-center gap-2">
-              <span className="font-mono text-xs text-fg-muted">SKU: {prod.sku || '—'}</span>
-              <span className="rounded-sm bg-surface-muted px-1.5 py-0.5 font-mono text-xs uppercase text-fg-muted">
-                {CATEGORY_LABELS[prod.category] ?? prod.category}
-              </span>
-            </div>
-          </div>
-        </div>
-      ),
-    },
-    { key: 'designer', header: 'Tác giả', value: (p) => p.designer || '', render: (prod) => <span className="text-sm text-fg-muted">{prod.designer || '—'}</span> },
-    {
-      key: 'licenseType',
-      header: 'Giấy phép',
-      value: (p) => p.licenseType || 'Standard',
-      render: (prod) => (
-        <span className="inline-flex items-center rounded-full border border-primary/20 bg-primary-tint px-2.5 py-1 text-xs font-medium text-primary">
-          {LICENSE_LABELS[prod.licenseType || 'Standard'] ?? 'Tiêu chuẩn'}
-        </span>
-      ),
-    },
-    { key: 'priceDigital', header: 'Giá tải tệp số', numeric: true, value: (p) => p.priceDigital ?? 0, render: (prod) => <span className="font-semibold text-fg">{formatCurrency(prod.priceDigital)}</span> },
-    { key: 'pricePhysical', header: 'Giá in 3D vật lý', numeric: true, value: (p) => p.pricePhysical ?? 0, render: (prod) => <span className="font-semibold text-fg">{formatCurrency(prod.pricePhysical)}</span> },
-    {
-      key: 'status',
-      header: 'Trạng thái',
-      align: 'center',
-      value: (p) => normalizeProductStatus(p.status),
-      render: (prod) => {
-        const underReview = isUnderReviewStatus(prod.status);
-        const draft = isDraftStatus(prod.status);
-        const published = isPublishedStatus(prod.status);
-        return (
-          <button
-            onClick={() => handleToggleProductStatus(prod)}
-            title="Bấm để đổi trạng thái xuất bản (chỉ nháp/chờ duyệt; publish do quản trị viên)"
-            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-              underReview
-                ? 'border-warning/20 bg-warning-tint text-warning'
-                : draft
-                  ? 'border-line bg-surface-muted text-fg-muted'
-                  : published
-                    ? 'border-positive/20 bg-positive-tint text-positive'
-                    : 'border-line bg-surface-muted text-fg-muted'
-            }`}
-          >
-            <span
-              aria-hidden="true"
-              className={`size-1.5 rounded-full ${
-                underReview ? 'bg-warning' : draft ? 'bg-fg-subtle' : published ? 'bg-positive' : 'bg-fg-subtle'
-              }`}
-            />
-            {productStatusLabel(prod.status)}
-          </button>
-        );
-      },
-    },
-    {
-      key: 'actions',
-      header: 'Hành động',
-      align: 'right',
-      render: (prod) => (
-        <div className="flex items-center justify-end gap-1.5 whitespace-nowrap">
-          <Button
-            size="sm"
-            variant="secondary"
-            onClick={() => handleOpenEditModal(prod)}
-            leadingIcon={<Icon name="edit" size={16} />}
-          >
-            {'Sửa & giá'}
-          </Button>
-          <Button
-            size="sm"
-            variant="secondary"
-            onClick={() => setPreviewProduct(prod)}
-            leadingIcon={<Icon name="view_in_ar" size={16} />}
-          >
-            Xem 3D
-          </Button>
-          <Button
-            iconOnly
-            size="sm"
-            variant="danger-ghost"
-            aria-label={`Xoá ${prod.name}`}
-            title="Xoá ấn phẩm"
-            onClick={() => handleDeleteConfirm(prod)}
-            leadingIcon={<Icon name="delete" size={16} />}
-          />
-        </div>
-      ),
-    },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  ], []);
 
   return (
     <div className="space-y-4">
@@ -420,6 +300,12 @@ export const DesignerModelsManagerTab: React.FC<DesignerModelsManagerTabProps> =
             Quản lý {myProducts.length} ấn phẩm của bạn trong cơ sở dữ liệu ấn phẩm. Bạn có thể chỉnh sửa
             thông tin kỹ thuật, giá in vật lý và giá tệp số.
           </p>
+          {mockMode ? (
+            <p className="max-w-prose text-xs font-medium text-fg-muted" role="note">
+              DEMO — mọi thao tác chỉ ghi mock store trong tab này; không gọi Supabase/Storage.
+              “Đăng bán (demo)” chuyển nháp/chờ duyệt sang Đã đăng.
+            </p>
+          ) : null}
         </div>
 
         <div className="flex w-full flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center md:w-auto">
@@ -469,22 +355,16 @@ export const DesignerModelsManagerTab: React.FC<DesignerModelsManagerTabProps> =
         </div>
       </div>
 
-      {/* Models Table */}
-      <DataTable<Product>
-        columns={modelColumns}
+      {/* Models Table — phần trình bày tách sang DesignerModelsTable (giữ tab ≤800 dòng) */}
+      <DesignerModelsTable
         rows={filteredProducts}
-        getRowId={(row) => row.id}
-        caption="Ấn phẩm của tôi"
-        tableLabel="Ấn phẩm của tôi"
-        defaultSort={[{ key: 'name', direction: 'asc' }]}
-        emptyState={
-          <EmptyState
-            live
-            title="Không tìm thấy ấn phẩm nào phù hợp"
-            description="Thử xoá từ khoá hoặc đổi bộ lọc."
-            action={<Button variant="primary" size="sm" onClick={onNavigateToUpload}>Đăng tải ấn phẩm mới</Button>}
-          />
-        }
+        mockMode={mockMode}
+        onToggleStatus={handleToggleProductStatus}
+        onOpenEdit={handleOpenEditModal}
+        onPreview={setPreviewProduct}
+        onDelete={handleDeleteConfirm}
+        onPublish={onPublishProduct}
+        onNavigateToUpload={onNavigateToUpload}
       />
 
       {/* MODAL 1: EDIT PRODUCT DETAILS & PRICING — luôn mount, chỉ đổi `open` (StrictMode) */}
@@ -666,11 +546,17 @@ export const DesignerModelsManagerTab: React.FC<DesignerModelsManagerTabProps> =
               <div className="space-y-3 rounded-md border border-line-subtle bg-surface-muted p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs font-semibold uppercase tracking-wider text-fg-muted">Ảnh listing · PNG/JPG/WEBP ≤10 MB · ảnh đầu là ảnh chính</span>
-                  <label htmlFor="edit-product-images" className={`inline-flex min-h-10 cursor-pointer items-center justify-center gap-1.5 rounded-md bg-primary px-3 text-xs font-semibold text-primary-fg transition-colors duration-200 focus-within:ring-2 focus-within:ring-ring ${isUploadingEditImage ? 'pointer-events-none opacity-60' : 'hover:bg-primary-hover'}`}>
-                    <Icon name="photo_library" size={16} />{isUploadingEditImage ? 'ĐANG TẢI ẢNH…' : 'TẢI ẢNH LÊN'}
-                  </label>
-                  <input id="edit-product-images" type="file" accept="image/png,image/jpeg,image/webp" multiple className="sr-only"
-                    onChange={(e) => { const files = Array.from(e.target.files ?? []); e.target.value = ''; if (files.length > 0) void handleEditImagesSelected(files); }} />
+                  {mockMode ? (
+                    <span className="text-xs font-medium text-fg-muted">DEMO — không upload ảnh thật</span>
+                  ) : (
+                    <>
+                      <label htmlFor="edit-product-images" className={`inline-flex min-h-10 cursor-pointer items-center justify-center gap-1.5 rounded-md bg-primary px-3 text-xs font-semibold text-primary-fg transition-colors duration-200 focus-within:ring-2 focus-within:ring-ring ${isUploadingEditImage ? 'pointer-events-none opacity-60' : 'hover:bg-primary-hover'}`}>
+                        <Icon name="photo_library" size={16} />{isUploadingEditImage ? 'ĐANG TẢI ẢNH…' : 'TẢI ẢNH LÊN'}
+                      </label>
+                      <input id="edit-product-images" type="file" accept="image/png,image/jpeg,image/webp" multiple className="sr-only"
+                        onChange={(e) => { const files = Array.from(e.target.files ?? []); e.target.value = ''; if (files.length > 0) void handleEditImagesSelected(files); }} />
+                    </>
+                  )}
                 </div>
                 <div className="flex flex-col gap-2 sm:flex-row">
                   <Field label="URL ảnh" hideLabel className="min-w-0 flex-1">
@@ -744,9 +630,14 @@ export const DesignerModelsManagerTab: React.FC<DesignerModelsManagerTabProps> =
               <ThreeModelViewer
                 modelType={previewProduct.category === 'iot' ? 'case' : 'gear'}
                 color="#E0DDD5"
+                variant="review"
+                displayName={previewProduct.name}
                 className="h-[320px] w-full"
               />
             </div>
+            <p className="mt-2 font-mono text-xs leading-relaxed text-fg-muted">
+              Mô hình minh hoạ theo danh mục — không phải tệp CAD gốc.
+            </p>
 
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
               <div className="rounded-md border border-line-subtle bg-surface p-3">

@@ -1,5 +1,8 @@
 import { create } from 'zustand';
 import { supabase } from '../../backend/supabase/client';
+import { getMarketplace } from '../../backend/marketplace';
+import { isMockMarketplace } from '../../backend/marketplace/mode';
+import type { AdminDesignerProfile } from '../../types/marketplaceMock';
 
 /* ============================================================================
  * NHÀ THIẾT KẾ — ĐỌC/GHI BẢNG THẬT `designer_profiles`
@@ -92,6 +95,41 @@ export interface DesignerAdminStats {
   totalActiveModels: number | null;
 }
 
+/**
+ * M4-02b: cột UI biết được từ hồ sơ mock. KHÔNG có `badge_tier` ⇒ panel ẩn mọi điều khiển
+ * huy hiệu thay vì ghi cột không tồn tại.
+ */
+const MOCK_DESIGNER_COLUMNS = [
+  'id',
+  'user_id',
+  'display_name',
+  'royalty_percent',
+  'verified_status',
+  'rating',
+  'total_sales',
+  'created_at',
+];
+
+/** Hồ sơ mock → `DesignerRow`; cột không có trong mock để `null` ⇒ UI hiện '—'. */
+const mockDesignerToRow = (d: AdminDesignerProfile): DesignerRow => ({
+  id: d.id,
+  userId: d.userId,
+  displayName: d.displayName,
+  bio: null,
+  avatarUrl: null,
+  portfolioUrl: null,
+  bankName: null,
+  bankAccount: null,
+  taxId: null,
+  royaltyPercent: d.royaltyPercent,
+  verifiedStatus: d.verifiedStatus,
+  rating: d.rating,
+  totalSales: d.totalSales,
+  totalRoyaltiesEarned: null,
+  badgeTier: null,
+  createdAt: d.createdAt,
+});
+
 export interface DesignerAdminState {
   designers: DesignerRow[];
   /** Tên cột THẬT của `designer_profiles` (lấy từ dòng đầu tiên đọc được). */
@@ -145,6 +183,10 @@ const strOrNull = (v: unknown): string | null => {
   const s = String(v).trim();
   return s === '' ? null : s;
 };
+
+/** Thông điệp lỗi an toàn cho nhánh mock — không dùng `any`, giữ câu gốc khi có. */
+const errorText = (error: unknown, fallback: string): string =>
+  error instanceof Error && error.message ? error.message : fallback;
 
 /** Lỗi PostgREST khi RPC/bảng payout chưa được áp migration #10 — nói rõ việc cần làm. */
 const friendlyPayoutError = (message: string): string => {
@@ -205,6 +247,25 @@ export const useDesignerAdminStore = create<DesignerAdminState>((set, get) => ({
 
   loadDesigners: async () => {
     set({ isLoading: true, error: null });
+    if (isMockMarketplace()) {
+      try {
+        const rows = await getMarketplace().admin.people.listDesigners();
+        set({
+          designers: rows.map(mockDesignerToRow),
+          designerColumns: [...MOCK_DESIGNER_COLUMNS],
+          isLoading: false,
+          error: null
+        });
+      } catch (e: unknown) {
+        set({
+          designers: [],
+          designerColumns: [],
+          isLoading: false,
+          error: errorText(e, 'Lỗi không xác định khi đọc nhà thiết kế demo.')
+        });
+      }
+      return;
+    }
     try {
       const { data, error } = await supabase
         .from('designer_profiles')
@@ -233,6 +294,18 @@ export const useDesignerAdminStore = create<DesignerAdminState>((set, get) => ({
   },
 
   updateDesigner: async (designerId, patch) => {
+    if (isMockMarketplace()) {
+      if (patch.royaltyPercent === undefined) {
+        return { success: false, error: 'Bản demo chỉ lưu được % hoa hồng.' };
+      }
+      try {
+        await getMarketplace().admin.people.updateRoyalty(designerId, patch.royaltyPercent);
+        await get().loadDesigners();
+        return { success: true };
+      } catch (e: unknown) {
+        return { success: false, error: errorText(e, 'Lỗi khi lưu hoa hồng demo.') };
+      }
+    }
     const columns = get().designerColumns;
     const payload: Record<string, unknown> = { updated_at: new Date().toISOString() };
 
@@ -282,6 +355,8 @@ export const useDesignerAdminStore = create<DesignerAdminState>((set, get) => ({
   },
 
   loadPayoutInfo: async (designerId) => {
+    // Mock: không có bảng payout — trả `null` thay vì gọi RPC Supabase.
+    if (isMockMarketplace()) return null;
     try {
       const { data, error } = await supabase.rpc('admin_get_designer_payout', {
         p_designer_id: designerId

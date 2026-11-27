@@ -20,6 +20,8 @@
  *   - Hàm THUẦN (không DB, không React) để unit-test được toàn bộ công thức.
  */
 
+import type { Order } from '../../types';
+
 export type Fulfillment = 'print' | 'digital';
 export type SellerType = 'platform' | 'designer';
 
@@ -107,6 +109,14 @@ export interface ComputedOrderMoney {
   items: ComputedOrderItem[];
   /** Lý do những trường NULL (cho UI "chưa cấu hình", KHÔNG bịa số). */
   missingConfig: string[];
+}
+
+/**
+ * Id sản phẩm THẬT của một dòng đơn. Dòng giỏ hàng mang id tổng hợp (`cart-<ts>…`) còn id sản
+ * phẩm nằm ở `productId`; thiếu `productId` (đơn cũ) mới dùng `id`.
+ */
+export function orderItemProductId(item: Pick<Order['items'][number], 'id' | 'productId'>): string {
+  return (item.productId ?? '').trim() || item.id;
 }
 
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);

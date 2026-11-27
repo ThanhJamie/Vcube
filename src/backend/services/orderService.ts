@@ -11,7 +11,7 @@ import { supabase } from '../supabase/client';
 import { dbService } from '../supabase/database';
 import { classifyOrderDetailError } from './orderDetailError';
 import { mapRefundRpcRow, type RefundOrderResult } from './orderRefundResult';
-import { computeOrderMoney, buildOrderItemRows, isOrderAlreadyConfirmed } from './orderMoney';
+import { computeOrderMoney, buildOrderItemRows, isOrderAlreadyConfirmed, orderItemProductId } from './orderMoney';
 import type { OrderMoneyConfig } from './orderMoney';
 import { buildManualPaymentRow } from '../integrations/paymentProvider';
 import { inAppNotificationProvider } from '../integrations/notificationProvider';
@@ -204,7 +204,7 @@ export class OrderService {
     notes: string[];
   }> {
     const notes: string[] = [];
-    // P0-9: tra CẢ `id` (dòng số dùng id sản phẩm) lẫn `productId` (dòng in dùng id giỏ),
+    // P0-9: tra CẢ `id` (id dòng giỏ `cart-*`, đơn cũ) lẫn `productId` (id sản phẩm thật),
     // để `products.designer_id` là nguồn attribution chính; thiếu thì fallback snapshot đơn.
     const productIds = Array.from(
       new Set(order.items.flatMap((i) => [i.id, i.productId]).filter((v): v is string => Boolean(v)))
@@ -242,15 +242,16 @@ export class OrderService {
       metaByProductId[p.id] = { sellerType: p.sellerType ?? null, designerId: p.designerId ?? null };
     }
     for (const item of order.items) {
-      if (!item.id || metaByProductId[item.id]) continue;
-      metaByProductId[item.id] = { sellerType: null, designerId: item.designerId ?? null };
+      const productId = orderItemProductId(item);
+      if (!productId || metaByProductId[productId]) continue;
+      metaByProductId[productId] = { sellerType: null, designerId: item.designerId ?? null };
     }
 
     // P0-9: dòng FILE SỐ không resolve được chủ sở hữu ⇒ nói rõ để admin biết royalty
     // không gắn được designer. Chỉ ghi cảnh báo — KHÔNG suy id từ tên, KHÔNG tự gán.
     const digitalWithoutDesigner = order.items.filter((i) => {
       if (i.type !== 'digital') return false;
-      const meta = metaByProductId[i.id];
+      const meta = metaByProductId[orderItemProductId(i)];
       return !(meta ? meta.designerId ?? null : i.designerId ?? null);
     });
     if (digitalWithoutDesigner.length > 0) {
@@ -280,7 +281,7 @@ export class OrderService {
         order.items
           .filter((i) => i.type === 'digital')
           .map((i) => {
-            const meta = metaByProductId[i.id];
+            const meta = metaByProductId[orderItemProductId(i)];
             return (meta ? meta.designerId ?? null : i.designerId ?? null) ?? '';
           })
           .filter(Boolean)
@@ -433,7 +434,7 @@ export class OrderService {
 
     const money = computeOrderMoney({
       items: order.items.map((i) => ({
-        productId: i.id,
+        productId: orderItemProductId(i),
         type: i.type,
         unitPrice: i.price,
         quantity: i.quantity,

@@ -15,6 +15,11 @@
 -- Bucket `cad-files` là PRIVATE; policy admin (`vcube_cad_files_admin_all`) và policy người
 -- mua (`vcube_cad_files_order_files_read` / `vcube_cad_files_buyer_read`) KHÔNG đổi.
 --
+-- ⚠️ ĐÃ BỊ #16 THAY THẾ: `20261114_w21_containment.sql` drop `vcube_cad_files_cad_owner_rw` và tạo
+--    4 policy `vcube_cad_files_cad_owner_select/insert/update/delete` (UPDATE/DELETE chặn tệp đã
+--    bán qua `public.fn_asset_sold`). ĐỪNG chạy lại file này SAU #16 — nó sẽ tạo lại bản `ALL`
+--    không có guard đó.
+--
 -- VÌ SAO `(select auth.uid())`: gói trong subquery để Postgres initplan hoá một lần cho cả
 -- câu truy vấn thay vì gọi lại mỗi hàng (đúng mẫu của 20261010_harden_rls.sql).
 --

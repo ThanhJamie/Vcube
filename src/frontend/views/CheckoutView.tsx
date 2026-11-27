@@ -17,6 +17,10 @@ import { useUIStore } from '@frontend/stores/useUIStore';
 import { manualPaymentProvider } from '../../backend/integrations/paymentProvider';
 import { getTransferInfoReadiness, resolveSelectablePaymentMethod, TRANSFER_FIELD_LABELS, VNPAY_NOT_CONNECTED_REASON, type CheckoutPaymentMethod } from '../lib/paymentMethods';
 import { TransferInstructionsCard } from '../components/orders/TransferInstructionsCard';
+import { getMarketplace } from '../../backend/marketplace';
+import { isMockMarketplace } from '../../backend/marketplace/mode';
+import { DEMO_APP_SETTINGS } from '../../backend/marketplace/mock/settings';
+import { buildMockDigitalCheckout, MOCK_DIGITAL_ONLY_MESSAGE, mockCheckoutIdempotencyKey } from '../../backend/marketplace/mock/orders';
 
 /** Nhãn vai trò hiển thị VI (giá trị `role` trong DB là enum tiếng Anh — không render thô). */
 /** D4: COD tắt trong MVP — copy dùng nguyên văn ở card phương thức. */
@@ -56,15 +60,14 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
 
   // Q1/PC-03: thông tin nhận tiền đọc từ `app_settings` (KHÔNG hằng số bịa). Hook đặt TRƯỚC
   // mọi early return; giá trị rỗng ⇒ ẩn dòng đó (KHÔNG in "Số tài khoản: —").
-  const [transferSettings, setTransferSettings] = useState<TransferSettings | null>(
-    () => settingsAccessors.appSettings()
-  );
+  // Mock mode (task M1-05): fixture `[DEMO]` tĩnh — không đọc cache/service.
+  const [transferSettings, setTransferSettings] = useState<TransferSettings | null>(() =>
+    isMockMarketplace() ? DEMO_APP_SETTINGS : settingsAccessors.appSettings());
 
   useEffect(() => {
+    if (isMockMarketplace()) return; // mock: fixture tĩnh, 0 REST app_settings (không subscribe/getAppSettings)
     const unsubscribe = subscribeSettings((snap) => setTransferSettings(snap.app_settings));
-    if (!settingsAccessors.appSettings()) {
-      void getAppSettings().then(({ data }) => { if (data) setTransferSettings(data); });
-    }
+    if (!settingsAccessors.appSettings()) { void getAppSettings().then(({ data }) => { if (data) setTransferSettings(data); }); }
     return unsubscribe;
   }, []);
 
@@ -117,6 +120,13 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
   const physicalItems = cart.filter(i => i.type === 'physical');
   const digitalItems = cart.filter(i => i.type === 'digital');
 
+  // M1-02: mock mode chỉ nhận ĐÚNG 1 file số và không bắt địa chỉ giao hàng.
+  // Live giữ nguyên toàn bộ hành vi cũ. `mockNoShipping` tách khỏi `mockDigitalOnly` để giỏ
+  // nhiều file số vẫn không bị bắt địa chỉ (demo sẽ từ chối bằng thông báo M1-02).
+  const mockMode = isMockMarketplace();
+  const mockNoShipping = mockMode && physicalItems.length === 0;
+  const mockDigitalOnly = mockNoShipping && digitalItems.length === 1;
+
   const subtotalPhysical = physicalItems.reduce((a, b) => a + b.price * b.quantity, 0);
   const subtotalDigital = digitalItems.reduce((a, b) => a + b.price * b.quantity, 0);
   const subtotal = subtotalPhysical + subtotalDigital;
@@ -150,6 +160,34 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
         typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
           ? crypto.randomUUID()
           : `ord_${Date.now()}_${Math.random().toString(36).slice(2, 12)}`;
+    }
+
+    // M1-02 — MOCK MODE: đơn digital đi qua MarketplacePort (sessionStorage), KHÔNG chạm
+    // OrderService/orderGateway/dbService/Supabase. Giá do store mock tính lại từ product;
+    // địa chỉ vật lý không bắt buộc. Confirm ĐÚNG MỘT lần; lỗi ⇒ không báo thành công.
+    if (mockMode) {
+      try {
+        const productId = mockDigitalOnly ? digitalItems[0]?.productId : null;
+        const product = productId ? await getMarketplace().catalog.get(productId) : null;
+        const { input } = buildMockDigitalCheckout(
+          cart,
+          product,
+          mockCheckoutIdempotencyKey(idempotencyKeyRef.current)
+        );
+        const created = await getMarketplace().orders.createDigital(input);
+        const paid = await getMarketplace().orders.confirmPayment(created.id);
+        if (paid.payment.status !== 'paid' || paid.payment.isPaid !== true) {
+          throw new Error('Thanh toán DEMO chưa được xác nhận — đơn demo chưa hoàn tất.');
+        }
+        showToast(`Đơn demo ${paid.orderNumber} đã thanh toán DEMO.`, 'success');
+        onOrderCompleted(paid);
+        setCreatedOrder(paid);
+      } catch (err: unknown) {
+        setOrderError(err instanceof Error && err.message ? err.message : 'Không tạo được đơn demo.');
+      } finally {
+        setIsProcessing(false);
+      }
+      return;
     }
 
     // B2 — MỘT mốc thời gian, HAI biểu diễn, không bao giờ trộn:
@@ -339,19 +377,36 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
               <div className="mx-auto grid size-12 place-items-center rounded-full bg-positive-tint text-positive">
                 <Icon name="check_circle" size={24} aria-hidden="true" />
               </div>
-              <h1 className="text-2xl font-bold tracking-tight text-fg">Đã tạo đơn hàng</h1>
+              <h1 className="text-2xl font-bold tracking-tight text-fg">
+                {mockMode ? 'Đơn demo đã tạo' : 'Đã tạo đơn hàng'}
+              </h1>
               <p className="text-sm text-fg-muted">
                 Mã đơn{' '}
                 <strong className="font-mono text-fg tabular-nums">{createdOrder.orderNumber}</strong>.{' '}
-                Hướng dẫn thanh toán bên dưới được lưu cùng đơn này.
+                {mockMode
+                  ? 'Đơn demo đã được đánh dấu thanh toán trong mock store của tab này — không có giao dịch thật.'
+                  : 'Hướng dẫn thanh toán bên dưới được lưu cùng đơn này.'}
               </p>
             </div>
 
             {/*
               OPS-01: dùng SNAPSHOT `createdOrder.payment.transferInstructions` (đã ghi cùng đơn)
               qua component dùng chung — không đọc lại `app_settings`, không lặp logic hiển thị.
+              M1-02: đơn mock đã paid bằng DEMO nên KHÔNG hiện hướng dẫn chuyển khoản.
             */}
-            <TransferInstructionsCard order={createdOrder} />
+            {mockMode ? (
+              <div className="space-y-1 rounded-md border border-info/20 bg-info-tint p-3 text-sm">
+                <p className="flex items-center gap-1.5 font-semibold text-fg">
+                  <Icon name="verified" size={16} className="shrink-0" aria-hidden="true" />
+                  <span>Thanh toán DEMO — đã xác nhận</span>
+                </p>
+                <p className="text-xs leading-relaxed text-fg-muted">
+                  Không phải giao dịch thật. Mock store đã ghi đơn là đã thanh toán; quyền tải tệp demo thuộc M1-03.
+                </p>
+              </div>
+            ) : (
+              <TransferInstructionsCard order={createdOrder} />
+            )}
 
             {/* Breakdown tiền — giữ nguyên cách tính của checkout */}
             <div className="space-y-2 text-sm">
@@ -529,11 +584,19 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
             <Card as="section" variant="soft" padding="lg" className="space-y-6">
               <h2 className="flex items-center gap-2 border-b border-line-subtle pb-4 text-lg font-bold tracking-tight text-fg">
                 <Icon name="local_shipping" size={18} className="shrink-0 text-fg-muted" />
-                <span>1. Thông Tin Nhận Hàng & Lệnh Chế Tác</span>
+                <span>
+                  {mockNoShipping ? '1. Thông Tin Liên Hệ Nhận Tệp' : '1. Thông Tin Nhận Hàng & Lệnh Chế Tác'}
+                </span>
               </h2>
 
+              {mockNoShipping && (
+                <p className="rounded-md border border-line-subtle bg-surface-muted p-3 text-xs leading-relaxed text-fg-muted">
+                  Đơn tệp số demo không cần địa chỉ giao hàng — chỉ cần email nhận thông tin đơn.
+                </p>
+              )}
+
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <Field id="checkout-full-name" label="Họ và tên người nhận" required>
+                <Field id="checkout-full-name" label="Họ và tên người nhận" required={!mockNoShipping}>
                   {(control) => (
                     <Input
                       {...control}
@@ -544,7 +607,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                   )}
                 </Field>
 
-                <Field id="checkout-phone" label="Số điện thoại nhận hàng" required>
+                <Field id="checkout-phone" label="Số điện thoại nhận hàng" required={!mockNoShipping}>
                   {(control) => (
                     <Input
                       {...control}
@@ -566,7 +629,9 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                   )}
                 </Field>
 
-                <Field id="checkout-city" label="Tỉnh / Thành phố" required>
+                {!mockNoShipping && (
+                  <>
+                    <Field id="checkout-city" label="Tỉnh / Thành phố" required>
                   {(control) => (
                     <Select
                       {...control}
@@ -619,6 +684,8 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                     />
                   )}
                 </Field>
+                  </>
+                )}
               </div>
             </Card>
 
@@ -628,6 +695,18 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                 <Icon name="payments" size={18} className="shrink-0 text-fg-muted" />
                 <span>2. Phương Thức Thanh Toán</span>
               </h2>
+
+              {mockMode && (
+                <div role="note" className="space-y-1 rounded-md border border-info/20 bg-info-tint p-3 text-sm">
+                  <p className="flex items-center gap-1.5 font-semibold text-fg">
+                    <Icon name="info" size={16} className="shrink-0" aria-hidden="true" />
+                    <span>Thanh toán DEMO</span>
+                  </p>
+                  <p className="text-xs leading-relaxed text-fg-muted">
+                    Sau khi tạo, đơn demo được xác nhận thanh toán một lần trong mock store của tab. Không có giao dịch thật, không đối soát ngân hàng.
+                  </p>
+                </div>
+              )}
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 {/* Method 1: VietQR */}
@@ -704,8 +783,8 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                 </label>
               </div>
 
-              {/* VietQR Instructions Box */}
-              {paymentMethod === 'vietqr' && (
+              {/* VietQR Instructions Box — mock mode đã có "Thanh toán DEMO" ở trên. */}
+              {!mockMode && paymentMethod === 'vietqr' && (
                 <div className="space-y-3 rounded-lg border border-line-subtle bg-surface-muted p-4 text-xs">
                   <div className="flex flex-wrap items-center justify-between gap-2 font-semibold text-fg">
                     <span>Thông Tin Chuyển Khoản:</span>
@@ -916,6 +995,17 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                 </div>
               </div>
 
+              {/* M1-02 — giỏ ngoài phạm vi demo: nói rõ TRƯỚC khi bấm, không tạo đơn giả. */}
+              {mockMode && !mockDigitalOnly && (
+                <div role="alert" className="rounded-md border border-warning/20 bg-warning-tint p-3 text-sm text-fg">
+                  <p className="flex items-center gap-1.5 font-semibold">
+                    <Icon name="warning" size={16} className="shrink-0" aria-hidden="true" />
+                    <span>Chưa hỗ trợ trong demo</span>
+                  </p>
+                  <p className="mt-1 text-xs leading-relaxed text-fg-muted">{MOCK_DIGITAL_ONLY_MESSAGE}</p>
+                </div>
+              )}
+
               {/* B1 — ghi DB hỏng thì KHÔNG có màn hình thành công; lỗi thật hiện ở đây. */}
               {orderError && (
                 <div
@@ -924,12 +1014,18 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                 >
                   <p className="flex items-center gap-1.5 font-semibold">
                     <Icon name="error" size={16} className="shrink-0" />
-                    <span>ĐƠN HÀNG CHƯA ĐƯỢC TẠO</span>
+                    <span>{mockMode ? 'CHƯA TẠO ĐƠN DEMO' : 'ĐƠN HÀNG CHƯA ĐƯỢC TẠO'}</span>
                   </p>
-                  <p className="text-xs leading-relaxed">
-                    Hệ thống chưa ghi được đơn vào cơ sở dữ liệu, nên đơn CHƯA tồn tại. Chi tiết lỗi:
-                  </p>
-                  <p className="break-words text-xs">{orderError}</p>
+                  {mockMode ? (
+                    <p className="break-words text-xs">{orderError}</p>
+                  ) : (
+                    <>
+                      <p className="text-xs leading-relaxed">
+                        Hệ thống chưa ghi được đơn vào cơ sở dữ liệu, nên đơn CHƯA tồn tại. Chi tiết lỗi:
+                      </p>
+                      <p className="break-words text-xs">{orderError}</p>
+                    </>
+                  )}
                 </div>
               )}
 
@@ -942,8 +1038,14 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                 loading={isProcessing}
                 loadingLabel="ĐANG KHỞI TẠO ĐƠN HÀNG..."
               >
-                <span>XÁC NHẬN &amp; TẠO ĐƠN HÀNG</span>
+                <span>{mockMode ? 'XÁC NHẬN & TẠO ĐƠN DEMO' : 'XÁC NHẬN & TẠO ĐƠN HÀNG'}</span>
               </Button>
+
+              {mockMode && (
+                <p className="text-center text-xs leading-snug text-fg-muted">
+                  Đơn demo được xác nhận thanh toán DEMO ngay sau khi tạo — không phát sinh giao dịch thật.
+                </p>
+              )}
 
               <p className="text-xs text-center leading-snug text-fg-subtle">
                 Bằng việc xác nhận đặt hàng, bạn đồng ý với Điều khoản Chế tác & Bản quyền thương mại của VCUBE.

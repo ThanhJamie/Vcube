@@ -1,13 +1,17 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import * as THREE from 'three';
 import { UnifiedCadToolbar } from './tool3d/UnifiedCadToolbar';
+import { useModelViewerFullscreen } from './tool3d/useModelViewerFullscreen';
+import { PROXY_CAPABILITIES, PROXY_DISABLED_REASONS, SLICE_PLANE_OFF, slicePlaneConstant } from './tool3d/viewerToolbarModel';
+import type { ViewerCapabilities, ViewerDisabledReasons } from './tool3d/viewerToolbarModel';
+import { slicerLabel, viewerHudText } from './tool3d/modelViewerHelpers';
 import { Icon } from '@frontend/ui';
 import { useInViewport } from '../hooks/useInViewport';
 import { disposeHierarchy } from '../three/dispose';
 
 /**
- * Nhãn VI cho loại geometry proxy — tránh render mã EN thô (`gear`/`box`/…) ở chip
- * `showTitleBadge` (COPY-GLOSSARY D0). Không ảnh hưởng scene/geometry.
+ * Nhãn VI cho loại geometry proxy — tránh render mã EN thô (`gear`/`box`/…) ở aria-label
+ * (COPY-GLOSSARY D0). Không ảnh hưởng scene/geometry.
  */
 const MODEL_TYPE_LABEL: Record<string, string> = {
   gear: 'Bánh răng',
@@ -17,14 +21,50 @@ const MODEL_TYPE_LABEL: Record<string, string> = {
   arch: 'Vòm',
 };
 
+type ViewAngle = 'iso' | 'top' | 'front' | 'side';
+
+const CAMERA_FOV = 45;
+
+/** Frustum trực giao suy từ khoảng cách camera + khung chứa (không bịa số đo bàn in). */
+const applyOrthoFrustum = (camera: THREE.OrthographicCamera, width: number, height: number) => {
+  const aspect = width > 0 && height > 0 ? width / height : 1;
+  const size = 2 * Math.max(camera.position.length(), 1) * Math.tan(THREE.MathUtils.degToRad(CAMERA_FOV / 2));
+  camera.left = (-size * aspect) / 2;
+  camera.right = (size * aspect) / 2;
+  camera.top = size / 2;
+  camera.bottom = -size / 2;
+  camera.updateProjectionMatrix();
+};
+
+/** Góc nhìn chuẩn CAD — áp cho cả camera phối cảnh và trực giao. */
+const applyViewAngle = (camera: THREE.Camera, angle: ViewAngle) => {
+  camera.up.set(0, 1, 0);
+  if (angle === 'top') {
+    camera.position.set(0, 65, 0.001);
+    camera.lookAt(0, 0, 0);
+  } else if (angle === 'front') {
+    camera.position.set(0, 10, 60);
+    camera.lookAt(0, 10, 0);
+  } else if (angle === 'side') {
+    camera.position.set(60, 10, 0);
+    camera.lookAt(0, 10, 0);
+  } else {
+    camera.position.set(45, 35, 45);
+    camera.lookAt(0, 5, 0);
+  }
+};
+
 export interface ThreeModelViewerProps {
   modelType?: 'gear' | 'box' | 'drone' | 'arch' | 'vase' | string;
   color?: string;
   wireframe?: boolean;
   showGrid?: boolean;
   autoRotate?: boolean;
-  showLayerSlicer?: boolean;
-  showTitleBadge?: boolean;
+  /** `review` = khung duyệt có toolbar + HUD; `ambient` = trang trí, không chrome. */
+  variant?: 'review' | 'ambient';
+  displayName?: string;
+  capabilities?: ViewerCapabilities;
+  disabledReasons?: ViewerDisabledReasons;
   className?: string;
   onLayerChange?: (progress: number) => void;
 }
@@ -35,8 +75,10 @@ export const ThreeModelViewer: React.FC<ThreeModelViewerProps> = ({
   wireframe: initialWireframe = false,
   showGrid = true,
   autoRotate: initialAutoRotate = true,
-  showLayerSlicer = false,
-  showTitleBadge = false,
+  variant = 'review',
+  displayName,
+  capabilities = PROXY_CAPABILITIES,
+  disabledReasons = PROXY_DISABLED_REASONS,
   className = 'h-96 w-full',
   onLayerChange
 }) => {
@@ -48,14 +90,29 @@ export const ThreeModelViewer: React.FC<ThreeModelViewerProps> = ({
   const [isRotating, setIsRotating] = useState(initialAutoRotate);
   const isRotatingRef = useRef(initialAutoRotate);
   const [currentSlice, setCurrentSlice] = useState(100);
-  const [activeAngle, setActiveAngle] = useState<'iso' | 'top' | 'front' | 'side'>('iso');
+  const [slicerActive, setSlicerActive] = useState(false);
+  const [activeAngle, setActiveAngle] = useState<ViewAngle>('iso');
+  const [cameraMode, setCameraMode] = useState<'perspective' | 'orthographic'>('perspective');
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [containerWidth, setContainerWidth] = useState(0);
+  const cameraModeRef = useRef(cameraMode);
+  cameraModeRef.current = cameraMode;
 
   const sceneRef = useRef<THREE.Scene | null>(null);
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
   const meshGroupRef = useRef<THREE.Group | null>(null);
   const clipPlaneRef = useRef<THREE.Plane | null>(null);
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
+  const orthoCameraRef = useRef<THREE.OrthographicCamera | null>(null);
+  const activeCameraRef = useRef<THREE.Camera | null>(null);
+  const modelBoundsRef = useRef<{ minY: number; maxY: number } | null>(null);
   const materialRef = useRef<THREE.MeshStandardMaterial | null>(null);
+
+  const handleToggleFullscreen = useModelViewerFullscreen({
+    isFullscreen,
+    setIsFullscreen,
+    rootWrapperRef: wrapperRef
+  });
 
   // Sync isRotating state with ref for animation loop
   useEffect(() => {
@@ -83,25 +140,32 @@ export const ThreeModelViewer: React.FC<ThreeModelViewerProps> = ({
     }
   }, [color]);
 
-  // Set camera angle preset
-  const setCameraAngle = useCallback((angle: 'iso' | 'top' | 'front' | 'side') => {
+  // Bề rộng khung chứa — HUD/presets bám theo bề rộng NÀY (không phải viewport), vì cùng một
+  // viewport có khung 320px (hero) lẫn 700px (PDP).
+  useEffect(() => {
+    const el = wrapperRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    setContainerWidth(Math.round(el.clientWidth));
+    const observer = new ResizeObserver(([entry]) => {
+      setContainerWidth(Math.round(entry.contentRect.width));
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  // Set camera angle preset (áp cho cả hai camera để chuyển chế độ không nhảy góc)
+  const setCameraAngle = useCallback((angle: ViewAngle) => {
     setActiveAngle(angle);
     setIsRotating(false);
-    if (!cameraRef.current || !meshGroupRef.current) return;
-    meshGroupRef.current.rotation.set(0, 0, 0);
-
-    if (angle === 'iso') {
-      cameraRef.current.position.set(45, 35, 45);
-      cameraRef.current.lookAt(0, 5, 0);
-    } else if (angle === 'top') {
-      cameraRef.current.position.set(0, 65, 0.001);
-      cameraRef.current.lookAt(0, 0, 0);
-    } else if (angle === 'front') {
-      cameraRef.current.position.set(0, 10, 60);
-      cameraRef.current.lookAt(0, 10, 0);
-    } else if (angle === 'side') {
-      cameraRef.current.position.set(60, 10, 0);
-      cameraRef.current.lookAt(0, 10, 0);
+    if (meshGroupRef.current) meshGroupRef.current.rotation.set(0, 0, 0);
+    if (cameraRef.current) applyViewAngle(cameraRef.current, angle);
+    const ortho = orthoCameraRef.current;
+    if (ortho) {
+      applyViewAngle(ortho, angle);
+      // Reset view cũng đưa zoom trực giao về 1 để góc chuẩn không bị phóng to từ lần trước.
+      ortho.zoom = 1;
+      const container = canvasContainerRef.current;
+      applyOrthoFrustum(ortho, container?.clientWidth ?? 600, container?.clientHeight ?? 400);
     }
   }, []);
 
@@ -123,27 +187,19 @@ export const ThreeModelViewer: React.FC<ThreeModelViewerProps> = ({
     scene.background = new THREE.Color(0x091426);
     sceneRef.current = scene;
 
-    // 2. Clipping plane for layer slicing
-    const maxY = 30;
-    const clipPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), (currentSlice / 100) * maxY);
+    // 2. Clipping plane for layer slicing (mặc định tắt ⇒ constant xa, xem slicePlaneConstant)
+    const clipPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 1000);
     clipPlaneRef.current = clipPlane;
 
-    // 3. Camera
-    const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 1000);
-    if (activeAngle === 'top') {
-      camera.position.set(0, 65, 0.001);
-      camera.lookAt(0, 0, 0);
-    } else if (activeAngle === 'front') {
-      camera.position.set(0, 10, 60);
-      camera.lookAt(0, 10, 0);
-    } else if (activeAngle === 'side') {
-      camera.position.set(60, 10, 0);
-      camera.lookAt(0, 10, 0);
-    } else {
-      camera.position.set(45, 35, 45);
-      camera.lookAt(0, 5, 0);
-    }
+    // 3. Cameras: phối cảnh + trực giao dựng song song, render loop dùng camera đang active
+    const camera = new THREE.PerspectiveCamera(CAMERA_FOV, width / height, 0.1, 1000);
+    const orthoCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 1000);
+    applyViewAngle(camera, activeAngle);
+    applyViewAngle(orthoCamera, activeAngle);
+    applyOrthoFrustum(orthoCamera, width, height);
     cameraRef.current = camera;
+    orthoCameraRef.current = orthoCamera;
+    activeCameraRef.current = cameraModeRef.current === 'orthographic' ? orthoCamera : camera;
 
     // 4. Renderer with pixelRatio clamped to 2
     const renderer = new THREE.WebGLRenderer({
@@ -289,6 +345,14 @@ export const ThreeModelViewer: React.FC<ThreeModelViewerProps> = ({
       meshGroup.add(gearGroup);
     }
 
+    // Chiều cao thật của khối proxy — mốc cho mặt phẳng cắt lớp (không hardcode 30)
+    meshGroup.updateMatrixWorld(true);
+    const modelBounds = new THREE.Box3().setFromObject(meshGroup);
+    modelBoundsRef.current = { minY: modelBounds.min.y, maxY: modelBounds.max.y };
+    // Mặc định slicer tắt ⇒ constant xa: bbox world đổi khi group bị xoay (drag), nên
+    // `maxY` đo lúc dựng cảnh sẽ cắt mất đỉnh mô hình nghiêng.
+    clipPlane.constant = SLICE_PLANE_OFF;
+
     // 9. Interactive Pointer Drag for Rotation
     let isDragging = false;
     let previousMousePosition = { x: 0, y: 0 };
@@ -319,15 +383,20 @@ export const ThreeModelViewer: React.FC<ThreeModelViewerProps> = ({
 
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
-      if (cameraRef.current) {
-        const target = new THREE.Vector3(0, 5, 0);
-        const offset = cameraRef.current.position.clone().sub(target);
-        const dist = offset.length();
-        const zoomDelta = e.deltaY * 0.05;
-        const newDist = Math.max(20, Math.min(150, dist + zoomDelta));
-        offset.normalize().multiplyScalar(newDist);
-        cameraRef.current.position.copy(target.clone().add(offset));
+      const active = activeCameraRef.current ?? cameraRef.current;
+      if (!active) return;
+      if (active instanceof THREE.OrthographicCamera) {
+        active.zoom = THREE.MathUtils.clamp(active.zoom * (1 - e.deltaY * 0.001), 0.4, 3);
+        active.updateProjectionMatrix();
+        return;
       }
+      const target = new THREE.Vector3(0, 5, 0);
+      const offset = active.position.clone().sub(target);
+      const dist = offset.length();
+      const zoomDelta = e.deltaY * 0.05;
+      const newDist = Math.max(20, Math.min(150, dist + zoomDelta));
+      offset.normalize().multiplyScalar(newDist);
+      active.position.copy(target.clone().add(offset));
     };
 
     const domEl = renderer.domElement;
@@ -348,7 +417,7 @@ export const ThreeModelViewer: React.FC<ThreeModelViewerProps> = ({
       if (isRotatingRef.current && meshGroupRef.current && !prefersReducedMotion) {
         meshGroupRef.current.rotation.y += 0.008;
       }
-      renderer.render(scene, camera);
+      renderer.render(scene, activeCameraRef.current ?? camera);
     };
     animate();
 
@@ -360,6 +429,7 @@ export const ThreeModelViewer: React.FC<ThreeModelViewerProps> = ({
         if (w > 0 && h > 0) {
           camera.aspect = w / h;
           camera.updateProjectionMatrix();
+          applyOrthoFrustum(orthoCamera, w, h);
           renderer.setSize(w, h, true);
           renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
         }
@@ -389,24 +459,89 @@ export const ThreeModelViewer: React.FC<ThreeModelViewerProps> = ({
       meshGroupRef.current = null;
       clipPlaneRef.current = null;
       cameraRef.current = null;
+      orthoCameraRef.current = null;
+      activeCameraRef.current = null;
+      modelBoundsRef.current = null;
       materialRef.current = null;
     };
   }, [isInViewport, modelType, showGrid]);
 
+  // Chuyển camera phối cảnh ⇄ trực giao: đồng bộ vị trí/hướng, KHÔNG dựng lại WebGL context
+  useEffect(() => {
+    const persp = cameraRef.current;
+    const ortho = orthoCameraRef.current;
+    if (!persp || !ortho) return;
+    const next = cameraMode === 'orthographic' ? ortho : persp;
+    const prev = activeCameraRef.current;
+    if (prev && prev !== next) {
+      next.position.copy(prev.position);
+      next.quaternion.copy(prev.quaternion);
+      next.up.copy(prev.up);
+      if (next === ortho) {
+        const container = canvasContainerRef.current;
+        applyOrthoFrustum(ortho, container?.clientWidth ?? 600, container?.clientHeight ?? 400);
+      } else {
+        persp.updateProjectionMatrix();
+      }
+    }
+    activeCameraRef.current = next;
+  }, [cameraMode]);
+
+  // Mặt phẳng cắt lớp: TẮT ⇒ constant rất xa (không cắt ở mọi góc xoay — bbox world đo lúc
+  // dựng cảnh không còn đúng sau khi kéo xoay); BẬT ⇒ % chiều cao bbox.
+  useEffect(() => {
+    const plane = clipPlaneRef.current;
+    const bounds = modelBoundsRef.current;
+    if (!plane || !bounds) return;
+    plane.constant = slicePlaneConstant({
+      active: slicerActive,
+      percent: currentSlice,
+      minY: bounds.minY,
+      maxY: bounds.maxY
+    });
+  }, [slicerActive, currentSlice, isInViewport, modelType, showGrid]);
+
   // Slicer change handler
   const handleSliceChange = (val: number) => {
     setCurrentSlice(val);
-    if (clipPlaneRef.current) {
-      const maxY = 30;
-      clipPlaneRef.current.constant = (val / 100) * maxY;
-    }
     onLayerChange?.(val);
   };
 
+  // Capture: render đúng frame hiện tại rồi xuất PNG
+  const handleCapture = useCallback(() => {
+    const renderer = rendererRef.current;
+    const scene = sceneRef.current;
+    const cam = activeCameraRef.current ?? cameraRef.current;
+    if (!renderer || !scene || !cam) return;
+    renderer.render(scene, cam);
+    const dataUrl = renderer.domElement.toDataURL('image/png');
+    const name = (displayName ?? '').trim().replace(/[^\p{L}\p{N}._-]+/gu, '_') || 'mo-hinh-3d';
+    const link = document.createElement('a');
+    link.download = `VCUBE_3D_${name}.png`;
+    link.href = dataUrl;
+    link.click();
+  }, [displayName]);
+
+  const hud = viewerHudText({ variant, displayName });
+  // Responsive rule: toolbar must stay ONE row over the canvas.
+  //   ≥540px: HUD chip (220px) + bare toolbar (282px) + 24px gutters fit.
+  //   ≥760px: HUD + angle presets + 6 buttons (~500px) fit.
+  // Below those thresholds the HUD/presets step aside instead of wrapping the toolbar onto a
+  // second row; the proxy disclosure still lives in page copy at the call site.
+  const showHud = Boolean(hud) && containerWidth >= 540;
+  const showAnglePresets = containerWidth >= 760;
+  // Fullscreen (native HOẶC fallback CSS) luôn dùng khung fixed: với native, `document.fullscreenElement`
+  // có giá trị nên nếu gate theo nó thì wrapper vẫn giữ `relative h-96` của call site. Class tách hẳn
+  // khỏi khung thường vì Tailwind phân xử theo thứ tự CSS (`relative`/`bg-surface-inverse` đè `fixed`/`bg-surface`).
+  const wrapperClass = isFullscreen
+    ? 'fixed inset-0 z-modal bg-surface flex flex-col font-sans select-none'
+    : 'relative bg-surface-inverse select-none rounded-lg overflow-hidden border border-line flex flex-col font-sans';
+
+  // Khi fullscreen, bỏ className của call site (vd `h-96`) vì chiều cao cố định sẽ đè `inset-0`.
   return (
     <div
       ref={wrapperRef}
-      className={`relative bg-surface-inverse select-none rounded-lg overflow-hidden border border-line flex flex-col font-sans ${className}`}
+      className={isFullscreen ? wrapperClass : `${wrapperClass} ${className}`}
     >
       {/* Standby placeholder when scrolled out of viewport */}
       {!isInViewport && (
@@ -432,49 +567,67 @@ export const ThreeModelViewer: React.FC<ThreeModelViewerProps> = ({
         className="w-full flex-1 cursor-grab active:cursor-grabbing"
       />
 
-      {/* Optional Minimal Model Badge */}
-      {showTitleBadge && (
-        <div className="absolute top-3 left-3 flex items-center gap-2 rounded-full border border-line bg-surface/90 px-3 py-1 text-xs text-fg-muted backdrop-blur-sm shadow-soft z-10">
-          <span className="size-1.5 rounded-full bg-info"></span>
-          <span className="font-mono text-xs font-semibold text-fg-muted uppercase tracking-wider">
-            {MODEL_TYPE_LABEL[modelType] ?? 'Mô hình 3D'}
-          </span>
+      {/* Hàng trên: HUD trái (khi đủ chỗ) + toolbar phải. Toolbar luôn MỘT hàng: HUD/presets
+          tự ẩn theo bề rộng khung (xem `showHud`/`showAnglePresets`), `flex-wrap` chỉ là lưới an toàn. */}
+      {isInViewport && variant === 'review' && (
+        <div className="pointer-events-none absolute top-3 left-2 right-2 z-panel flex flex-wrap items-start justify-between gap-2 md:left-3 md:right-3">
+          {showHud && hud && (
+            <div className="flex min-w-0 items-center gap-2 rounded-md border border-line bg-surface/90 px-2.5 py-1 shadow-soft backdrop-blur-sm">
+              <span className="shrink-0 font-mono text-xs font-semibold uppercase tracking-wider text-fg-muted">
+                {hud.badge}
+              </span>
+              <span className="min-w-0 truncate text-xs font-medium text-fg">
+                {hud.name}
+              </span>
+            </div>
+          )}
+
+          <div className="pointer-events-auto ml-auto">
+            <UnifiedCadToolbar
+              isRotating={isRotating}
+              onToggleRotate={() => setIsRotating((v) => !v)}
+              wireframe={wireframe}
+              onToggleWireframe={() => setWireframe((v) => !v)}
+              onResetView={resetView}
+              isFullscreen={isFullscreen}
+              onToggleFullscreen={handleToggleFullscreen}
+              showAnglePresets={showAnglePresets}
+              activeAngle={activeAngle}
+              onSelectAngle={setCameraAngle}
+              cameraMode={cameraMode}
+              onToggleCameraMode={() =>
+                setCameraMode((m) => (m === 'perspective' ? 'orthographic' : 'perspective'))
+              }
+              capabilities={capabilities}
+              disabledReasons={disabledReasons}
+              className="max-w-full flex-wrap justify-end"
+              cadTools={{
+                capture: { onRun: handleCapture },
+                slicer: { active: slicerActive, onToggle: () => setSlicerActive((v) => !v) }
+              }}
+            />
+          </div>
         </div>
       )}
 
-      {/* Top Right: Unified Clean CAD Toolbar */}
-      {isInViewport && (
-        <div className="absolute top-3 right-3 z-panel pointer-events-auto">
-          <UnifiedCadToolbar
-            isRotating={isRotating}
-            onToggleRotate={() => setIsRotating(!isRotating)}
-            wireframe={wireframe}
-            onToggleWireframe={() => setWireframe(!wireframe)}
-            onResetView={resetView}
-            showAnglePresets={true}
-            activeAngle={activeAngle}
-            onSelectAngle={setCameraAngle}
-          />
-        </div>
-      )}
-
-      {/* Layer Slicer Slider Bar (Only when explicitly enabled) */}
-      {isInViewport && showLayerSlicer && (
-        <div className="absolute bottom-3 left-3 right-3 rounded-lg border border-line bg-surface/95 px-3.5 py-2 flex items-center justify-between gap-4 text-fg shadow-e2 backdrop-blur-md z-10">
+      {/* Thanh cắt lớp mô phỏng — chỉ hiện khi bật từ popover công cụ CAD */}
+      {isInViewport && variant === 'review' && slicerActive && (
+        <div className="absolute bottom-3 left-3 right-3 rounded-lg border border-line bg-surface/95 px-3.5 py-2 flex items-center justify-between gap-4 text-fg shadow-e2 backdrop-blur-md z-panel">
           <div className="flex items-center gap-2 shrink-0">
             <Icon name="layers" size={16} className="text-fg-subtle" />
-            <span className="font-mono text-xs font-semibold text-fg tabular-nums">LỚP IN: {currentSlice}%</span>
+            <span className="font-mono text-xs font-semibold text-fg tabular-nums">
+              {slicerLabel({ isCad: false, percent: currentSlice })}
+            </span>
           </div>
           <input
             type="range"
             min="1"
             max="100"
             value={currentSlice}
-            aria-label="Lớp cắt (%)"
+            aria-label="Tỉ lệ cắt lớp mô phỏng (%)"
             onChange={(e) => handleSliceChange(Number(e.target.value))}
             className="w-full h-1.5 bg-surface-muted rounded-full appearance-none cursor-pointer accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           />
-          <span className="font-mono text-xs text-fg-muted shrink-0 tabular-nums">Lớp in 0,16 mm</span>
         </div>
       )}
     </div>

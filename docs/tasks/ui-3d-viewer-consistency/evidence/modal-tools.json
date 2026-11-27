@@ -1,0 +1,494 @@
+[
+  {
+    "name": "QuickView",
+    "viewport": "1440x1000",
+    "action": "capture",
+    "pngSize": 40517,
+    "geo": {
+      "panelRect": {
+        "x": 272,
+        "y": 222.5,
+        "width": 896,
+        "height": 555,
+        "top": 222.5,
+        "right": 1168,
+        "bottom": 777.5,
+        "left": 272
+      },
+      "popRect": {
+        "x": 436.5,
+        "y": 415.6875,
+        "width": 320,
+        "height": 419.5625,
+        "top": 415.6875,
+        "right": 756.5,
+        "bottom": 835.25,
+        "left": 436.5
+      },
+      "popInsidePanelDom": false,
+      "captureRect": {
+        "x": 443.5,
+        "y": 766.5625,
+        "width": 306,
+        "height": 30.84375,
+        "top": 766.5625,
+        "right": 749.5,
+        "bottom": 797.40625,
+        "left": 443.5
+      },
+      "slicerRect": {
+        "x": 443.5,
+        "y": 797.40625,
+        "width": 306,
+        "height": 30.84375,
+        "top": 797.40625,
+        "right": 749.5,
+        "bottom": 828.25,
+        "left": 443.5
+      }
+    },
+    "after": {
+      "openDialogs": [],
+      "cadTriggers": 0
+    },
+    "errors": []
+  },
+  {
+    "name": "QuickView",
+    "viewport": "768x1024",
+    "action": "capture",
+    "pngSize": 42149,
+    "geo": {
+      "panelRect": {
+        "x": 16,
+        "y": 34.3125,
+        "width": 736,
+        "height": 955.375,
+        "top": 34.3125,
+        "right": 752,
+        "bottom": 989.6875,
+        "left": 16
+      },
+      "popRect": {
+        "x": 394,
+        "y": 227.5,
+        "width": 320,
+        "height": 419.5625,
+        "top": 227.5,
+        "right": 714,
+        "bottom": 647.0625,
+        "left": 394
+      },
+      "popInsidePanelDom": false,
+      "captureRect": {
+        "x": 401,
+        "y": 578.375,
+        "width": 306,
+        "height": 30.84375,
+        "top": 578.375,
+        "right": 707,
+        "bottom": 609.21875,
+        "left": 401
+      },
+      "slicerRect": {
+        "x": 401,
+        "y": 609.21875,
+        "width": 306,
+        "height": 30.84375,
+        "top": 609.21875,
+        "right": 707,
+        "bottom": 640.0625,
+        "left": 401
+      }
+    },
+    "after": {
+      "openDialogs": [
+        "KIỂM TRA LƯỚI CAD 360°\n•"
+      ],
+      "cadTriggers": 1
+    },
+    "errors": []
+  },
+  {
+    "name": "QuickView",
+    "viewport": "390x844",
+    "action": "capture",
+    "pngSize": 36340,
+    "geo": {
+      "panelRect": {
+        "x": 16,
+        "y": 16,
+        "width": 358,
+        "height": 812,
+        "top": 16,
+        "right": 374,
+        "bottom": 828,
+        "left": 16
+      },
+      "popRect": {
+        "x": 20,
+        "y": 295.375,
+        "width": 320,
+        "height": 473.875,
+        "top": 295.375,
+        "right": 340,
+        "bottom": 769.25,
+        "left": 20
+      },
+      "popInsidePanelDom": false,
+      "captureRect": {
+        "x": 27,
+        "y": 674.25,
+        "width": 306,
+        "height": 44,
+        "top": 674.25,
+        "right": 333,
+        "bottom": 718.25,
+        "left": 27
+      },
+      "slicerRect": {
+        "x": 27,
+        "y": 718.25,
+        "width": 306,
+        "height": 44,
+        "top": 718.25,
+        "right": 333,
+        "bottom": 762.25,
+        "left": 27
+      }
+    },
+    "after": {
+      "openDialogs": [
+        "KIỂM TRA LƯỚI CAD 360°\nC"
+      ],
+      "cadTriggers": 1
+    },
+    "errors": []
+  },
+  {
+    "name": "Asset",
+    "viewport": "1440x1000",
+    "action": "capture",
+    "pngSize": 57613,
+    "geo": {
+      "panelRect": {
+        "x": 384,
+        "y": 228.875,
+        "width": 672,
+        "height": 542.234375,
+        "top": 228.875,
+        "right": 1056,
+        "bottom": 771.109375,
+        "left": 384
+      },
+      "popRect": {
+        "x": 690,
+        "y": 435.296875,
+        "width": 320,
+        "height": 419.5625,
+        "top": 435.296875,
+        "right": 1010,
+        "bottom": 854.859375,
+        "left": 690
+      },
+      "popInsidePanelDom": false,
+      "captureRect": {
+        "x": 697,
+        "y": 786.171875,
+        "width": 306,
+        "height": 30.84375,
+        "top": 786.171875,
+        "right": 1003,
+        "bottom": 817.015625,
+        "left": 697
+      },
+      "slicerRect": {
+        "x": 697,
+        "y": 817.015625,
+        "width": 306,
+        "height": 30.84375,
+        "top": 817.015625,
+        "right": 1003,
+        "bottom": 847.859375,
+        "left": 697
+      }
+    },
+    "after": {
+      "openDialogs": [],
+      "cadTriggers": 0
+    },
+    "errors": []
+  },
+  {
+    "name": "Asset",
+    "viewport": "768x1024",
+    "action": "capture",
+    "pngSize": 53335,
+    "geo": {
+      "panelRect": {
+        "x": 48,
+        "y": 250.875,
+        "width": 672,
+        "height": 522.234375,
+        "top": 250.875,
+        "right": 720,
+        "bottom": 773.109375,
+        "left": 48
+      },
+      "popRect": {
+        "x": 354,
+        "y": 457.296875,
+        "width": 320,
+        "height": 419.5625,
+        "top": 457.296875,
+        "right": 674,
+        "bottom": 876.859375,
+        "left": 354
+      },
+      "popInsidePanelDom": false,
+      "captureRect": {
+        "x": 361,
+        "y": 808.171875,
+        "width": 306,
+        "height": 30.84375,
+        "top": 808.171875,
+        "right": 667,
+        "bottom": 839.015625,
+        "left": 361
+      },
+      "slicerRect": {
+        "x": 361,
+        "y": 839.015625,
+        "width": 306,
+        "height": 30.84375,
+        "top": 839.015625,
+        "right": 667,
+        "bottom": 869.859375,
+        "left": 361
+      }
+    },
+    "after": {
+      "openDialogs": [],
+      "cadTriggers": 0
+    },
+    "errors": []
+  },
+  {
+    "name": "Asset",
+    "viewport": "390x844",
+    "action": "capture",
+    "pngSize": 33527,
+    "geo": {
+      "panelRect": {
+        "x": 16,
+        "y": 163.453125,
+        "width": 358,
+        "height": 517.078125,
+        "top": 163.453125,
+        "right": 374,
+        "bottom": 680.53125,
+        "left": 16
+      },
+      "popRect": {
+        "x": 12,
+        "y": 408.53125,
+        "width": 320,
+        "height": 427.46875,
+        "top": 408.53125,
+        "right": 332,
+        "bottom": 836,
+        "left": 12
+      },
+      "popInsidePanelDom": false,
+      "captureRect": {
+        "x": 19,
+        "y": 741,
+        "width": 306,
+        "height": 44,
+        "top": 741,
+        "right": 325,
+        "bottom": 785,
+        "left": 19
+      },
+      "slicerRect": {
+        "x": 19,
+        "y": 785,
+        "width": 306,
+        "height": 44,
+        "top": 785,
+        "right": 325,
+        "bottom": 829,
+        "left": 19
+      }
+    },
+    "after": {
+      "openDialogs": [],
+      "cadTriggers": 0
+    },
+    "errors": []
+  },
+  {
+    "name": "DesignerModels",
+    "viewport": "1440x1000",
+    "action": "capture",
+    "pngSize": 48006,
+    "geo": {
+      "panelRect": {
+        "x": 384,
+        "y": 214.78125,
+        "width": 672,
+        "height": 570.421875,
+        "top": 214.78125,
+        "right": 1056,
+        "bottom": 785.203125,
+        "left": 384
+      },
+      "popRect": {
+        "x": 690,
+        "y": 421.203125,
+        "width": 320,
+        "height": 419.5625,
+        "top": 421.203125,
+        "right": 1010,
+        "bottom": 840.765625,
+        "left": 690
+      },
+      "popInsidePanelDom": false,
+      "captureRect": {
+        "x": 697,
+        "y": 772.078125,
+        "width": 306,
+        "height": 30.84375,
+        "top": 772.078125,
+        "right": 1003,
+        "bottom": 802.921875,
+        "left": 697
+      },
+      "slicerRect": {
+        "x": 697,
+        "y": 802.921875,
+        "width": 306,
+        "height": 30.84375,
+        "top": 802.921875,
+        "right": 1003,
+        "bottom": 833.765625,
+        "left": 697
+      }
+    },
+    "after": {
+      "openDialogs": [],
+      "cadTriggers": 0
+    },
+    "errors": []
+  },
+  {
+    "name": "DesignerModels",
+    "viewport": "768x1024",
+    "action": "capture",
+    "pngSize": 48128,
+    "geo": {
+      "panelRect": {
+        "x": 48,
+        "y": 226.78125,
+        "width": 672,
+        "height": 570.421875,
+        "top": 226.78125,
+        "right": 720,
+        "bottom": 797.203125,
+        "left": 48
+      },
+      "popRect": {
+        "x": 354,
+        "y": 433.203125,
+        "width": 320,
+        "height": 419.5625,
+        "top": 433.203125,
+        "right": 674,
+        "bottom": 852.765625,
+        "left": 354
+      },
+      "popInsidePanelDom": false,
+      "captureRect": {
+        "x": 361,
+        "y": 784.078125,
+        "width": 306,
+        "height": 30.84375,
+        "top": 784.078125,
+        "right": 667,
+        "bottom": 814.921875,
+        "left": 361
+      },
+      "slicerRect": {
+        "x": 361,
+        "y": 814.921875,
+        "width": 306,
+        "height": 30.84375,
+        "top": 814.921875,
+        "right": 667,
+        "bottom": 845.765625,
+        "left": 361
+      }
+    },
+    "after": {
+      "openDialogs": [],
+      "cadTriggers": 0
+    },
+    "errors": []
+  },
+  {
+    "name": "DesignerModels",
+    "viewport": "390x844",
+    "action": "capture",
+    "pngSize": 38877,
+    "geo": {
+      "panelRect": {
+        "x": 16,
+        "y": 62.21875,
+        "width": 358,
+        "height": 719.5625,
+        "top": 62.21875,
+        "right": 374,
+        "bottom": 781.78125,
+        "left": 16
+      },
+      "popRect": {
+        "x": 12,
+        "y": 291.21875,
+        "width": 320,
+        "height": 473.875,
+        "top": 291.21875,
+        "right": 332,
+        "bottom": 765.09375,
+        "left": 12
+      },
+      "popInsidePanelDom": false,
+      "captureRect": {
+        "x": 19,
+        "y": 670.09375,
+        "width": 306,
+        "height": 44,
+        "top": 670.09375,
+        "right": 325,
+        "bottom": 714.09375,
+        "left": 19
+      },
+      "slicerRect": {
+        "x": 19,
+        "y": 714.09375,
+        "width": 306,
+        "height": 44,
+        "top": 714.09375,
+        "right": 325,
+        "bottom": 758.09375,
+        "left": 19
+      }
+    },
+    "after": {
+      "openDialogs": [
+        "[DEMO] Giá đỡ cảm biến\n\n"
+      ],
+      "cadTriggers": 1
+    },
+    "errors": []
+  }
+]
