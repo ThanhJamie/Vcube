@@ -1985,7 +1985,7 @@ commit;
 
 -- ##############################################################################
 -- PHẦN 3/16 — supabase/migrations/20261010_harden_rls.sql
--- HARDEN RLS — toàn bộ policy do file này tạo (90 policy bảng + 16 policy storage). Tự dọn policy cũ/lạ.
+-- HARDEN RLS — toàn bộ policy do file này tạo (90 policy bảng + 21 policy storage). Tự dọn policy cũ/lạ.
 -- ##############################################################################
 
 -- ==============================================================================
@@ -3170,6 +3170,11 @@ declare
     'vcube_cad_files_admin_all',
     'vcube_cad_files_order_files_read',
     'vcube_cad_files_workshop_print_read',         -- #16: xưởng được giao tải tệp in
+    'vcube_print_files_owner_insert',              -- #16 UP-1: bucket print-files
+    'vcube_print_files_owner_select',
+    'vcube_print_files_owner_delete',
+    'vcube_print_files_workshop_read',
+    'vcube_print_files_admin_read',
     -- #16 (20261114_w21_containment.sql) tách `digital_owner_rw`/`cad_owner_rw` (ALL) thành 4 policy
     -- mỗi scheme để UPDATE/DELETE mang guard "tệp đã bán" (`fn_asset_sold`). Tên cũ giữ lại cho
     -- DB chưa chạy #16 ⇒ bước 8.2 không dọn nhầm.
@@ -5996,27 +6001,78 @@ grant execute on function public.refund_order(text,numeric,text) to service_role
 -- =============================================================================
 
 -- =============================================================================
--- 2026-12-14: xác minh tệp in phía máy chủ + cho xưởng ĐƯỢC GIAO tải đúng tệp của đơn đang làm.
--- Chỉ đơn đã trả tiền, chưa kết thúc. Tệp phải thuộc đúng chủ sản phẩm: policy digital_assets
--- cho designer tự gắn tệp vào bất kỳ product_id nào nên KHÔNG tin riêng product_id.
+-- 2026-12-14 (UP-1): tệp in khách tải lên — bucket private `print-files`.
+-- Path: print/<auth.uid()>/<draft_id>/<uuid>.<ext>, tối đa 50 MB. Không có policy UPDATE
+-- (không ghi đè được), không có policy nào cho anon.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('print-files', 'print-files', false, 52428800, null)
+on conflict (id) do update set public = false, file_size_limit = 52428800, allowed_mime_types = null;
+
+-- uid chủ thư mục nếu path đúng quy ước, ngược lại null.
+create or replace function public.fn_print_path_owner(p_path text)
+returns text language sql immutable set search_path = public as $fn$
+  select case
+    when p_path like 'print/%'
+     and p_path ~* '^print/[0-9a-f-]{36}/[a-z0-9_-]+/[a-z0-9_-]+\.(stl|step|stp|3mf|obj|zip)$'
+    then split_part(p_path, '/', 2)
+  end
+$fn$;
+
+-- Tệp đang được một đơn CHƯA KẾT THÚC của chính người gọi tham chiếu ⇒ không được xoá.
+create or replace function public.fn_print_file_in_use(p_path text)
+returns boolean language sql stable security definer set search_path = public as $fn$
+  select exists (
+    select 1 from public.orders o
+     where o.user_id = (select auth.uid())
+       and o.status not in ('completed', 'cancelled')
+       and o.items @> jsonb_build_array(jsonb_build_object('printFile', jsonb_build_object('path', p_path))))
+$fn$;
+
+-- Xưởng Verified được giao đơn đã trả tiền, chưa huỷ. Path phải nằm dưới thư mục của CHỦ ĐƠN:
+-- `orders.items` do client gửi nên không được tin path trỏ sang người khác.
+create or replace function public.fn_workshop_can_read_upload(p_path text)
+returns boolean language sql stable security definer set search_path = public as $fn$
+  select exists (
+    select 1 from public.orders o
+      join public.workshop_profiles wp
+        on wp.partner_id = o.assigned_workshop_id
+       and wp.verified_status = 'Verified'
+       and wp.user_id::text = (select auth.uid())::text
+     where o.payment_status = 'paid'
+       and o.status <> 'cancelled'
+       and o.user_id::text = public.fn_print_path_owner(p_path)
+       and o.items @> jsonb_build_array(jsonb_build_object('printFile',
+             jsonb_build_object('source', 'custom_upload', 'path', p_path))))
+$fn$;
+
+-- Xác minh tệp in phía máy chủ. Chỉ đơn đã trả tiền, chưa kết thúc; admin hoặc xưởng được giao.
+--   * Dòng catalog: (order_id, product_id, path trong `cad-files`). Tệp phải thuộc đúng chủ sản
+--     phẩm: policy digital_assets cho designer tự gắn tệp nên KHÔNG tin riêng product_id.
+--   * Dòng khách tải lên: (order_id, NULL, path trong `print-files`). Object phải tồn tại và nằm
+--     dưới thư mục của chủ đơn (đơn khách vãng lai không bao giờ xác minh được).
 create or replace function public.fn_order_print_files(p_order_ids text[])
 returns table (order_id text, product_id text, storage_path text)
 language sql stable security definer set search_path = public as $fn$
-  select distinct o.id, da.product_id, da.storage_path
-    from public.orders o
-   cross join lateral jsonb_array_elements(coalesce(o.items, '[]'::jsonb)) it
+  with allowed as (
+    select o.id, o.user_id,
+           case when jsonb_typeof(o.items) = 'array' then o.items else '[]'::jsonb end as items
+      from public.orders o
+     where o.id = any (p_order_ids)
+       and o.payment_status = 'paid'
+       and o.status not in ('completed', 'cancelled')
+       and (public.is_admin() or exists (
+             select 1 from public.workshop_profiles wp
+              where wp.user_id::text = (select auth.uid())::text
+                and wp.partner_id = o.assigned_workshop_id
+                and wp.verified_status = 'Verified'))
+  )
+  select a.id, da.product_id, da.storage_path
+    from allowed a
+   cross join lateral jsonb_array_elements(a.items) it
     join public.products p on p.id = it ->> 'productId'
     join public.digital_assets da on da.product_id = p.id
     join storage.objects so on so.bucket_id = 'cad-files' and so.name = da.storage_path
-   where o.id = any (p_order_ids)
-     and coalesce(it ->> 'type', '') <> 'digital'
-     and o.payment_status = 'paid'
-     and o.status not in ('completed', 'cancelled')
-     and (public.is_admin() or exists (
-           select 1 from public.workshop_profiles wp
-            where wp.user_id::text = (select auth.uid())::text
-              and wp.partner_id = o.assigned_workshop_id
-              and wp.verified_status = 'Verified'))
+   where coalesce(it ->> 'type', '') <> 'digital'
      and case
            when p.designer_id is not null then
              da.designer_id = p.designer_id
@@ -6025,6 +6081,14 @@ language sql stable security definer set search_path = public as $fn$
            else exists (select 1 from public.user_profiles up
                          where up.id = da.designer_id and up.role = 'admin')
          end
+  union
+  select a.id, null::text, so.name
+    from allowed a
+   cross join lateral jsonb_array_elements(a.items) it
+    join storage.objects so on so.bucket_id = 'print-files' and so.name = it -> 'printFile' ->> 'path'
+   where coalesce(it ->> 'type', '') <> 'digital'
+     and it -> 'printFile' ->> 'source' = 'custom_upload'
+     and public.fn_print_path_owner(so.name) = a.user_id::text
 $fn$;
 
 create or replace function public.fn_workshop_can_read_print_file(p_path text)
@@ -6034,18 +6098,50 @@ language sql stable security definer set search_path = public as $fn$
     select 1 from public.orders o
      cross join lateral public.fn_order_print_files(array[o.id]) f
      where o.assigned_workshop_id = public.current_workshop_partner_id()
+       and f.product_id is not null
        and f.storage_path = p_path)
 $fn$;
 
 revoke all on function public.fn_order_print_files(text[]) from public, anon;
 revoke all on function public.fn_workshop_can_read_print_file(text) from public, anon;
+revoke all on function public.fn_print_file_in_use(text) from public, anon;
+revoke all on function public.fn_workshop_can_read_upload(text) from public, anon;
 grant execute on function public.fn_order_print_files(text[]) to authenticated;
 grant execute on function public.fn_workshop_can_read_print_file(text) to authenticated;
+grant execute on function public.fn_print_file_in_use(text) to authenticated;
+grant execute on function public.fn_workshop_can_read_upload(text) to authenticated;
 
 drop policy if exists vcube_cad_files_workshop_print_read on storage.objects;
 create policy vcube_cad_files_workshop_print_read on storage.objects
   for select to authenticated
   using (bucket_id = 'cad-files' and public.fn_workshop_can_read_print_file(name));
+
+drop policy if exists vcube_print_files_owner_insert on storage.objects;
+create policy vcube_print_files_owner_insert on storage.objects
+  for insert to authenticated
+  with check (bucket_id = 'print-files' and public.fn_print_path_owner(name) = (select auth.uid())::text);
+
+drop policy if exists vcube_print_files_owner_select on storage.objects;
+create policy vcube_print_files_owner_select on storage.objects
+  for select to authenticated
+  using (bucket_id = 'print-files' and public.fn_print_path_owner(name) = (select auth.uid())::text);
+
+drop policy if exists vcube_print_files_owner_delete on storage.objects;
+create policy vcube_print_files_owner_delete on storage.objects
+  for delete to authenticated
+  using (bucket_id = 'print-files'
+         and public.fn_print_path_owner(name) = (select auth.uid())::text
+         and not public.fn_print_file_in_use(name));
+
+drop policy if exists vcube_print_files_workshop_read on storage.objects;
+create policy vcube_print_files_workshop_read on storage.objects
+  for select to authenticated
+  using (bucket_id = 'print-files' and public.fn_workshop_can_read_upload(name));
+
+drop policy if exists vcube_print_files_admin_read on storage.objects;
+create policy vcube_print_files_admin_read on storage.objects
+  for select to authenticated
+  using (bucket_id = 'print-files' and public.is_admin());
 
 -- ##############################################################################
 -- PHẦN 16/16 — supabase/scripts/bootstrap_admin.sql
@@ -6158,7 +6254,7 @@ select id, email, role, kyc_status
 -- ⚠️ Các con số "kỳ vọng" bên dưới được TÍNH ĐỘNG lúc sinh file (đếm lệnh create table
 -- if not exists trong 20260901 + đọc allowlist v_keep/v_ok của 20261010), KHÔNG hardcode:
 -- tại thời điểm W2b là 33 bảng · 97 policy bảng ·
--- 14 policy storage. Nếu số khi bạn dán KHÁC "kỳ vọng" ở đây thì
+-- 19 policy storage. Nếu số khi bạn dán KHÁC "kỳ vọng" ở đây thì
 -- migration CHƯA được áp đủ (hoặc còn policy lạ), KHÔNG phải lỗi của file này.
 
 -- 5.1 — Tổng số bảng thật trong schema public (kỳ vọng 33)
@@ -6216,7 +6312,7 @@ select c.relname as bang_chua_bat_rls
   join pg_namespace n on n.oid = c.relnamespace
  where n.nspname = 'public' and c.relkind = 'r' and not c.relrowsecurity;
 
--- 5.8 — Số policy đang có (kỳ vọng 97 policy bảng + 14 policy storage)
+-- 5.8 — Số policy đang có (kỳ vọng 97 policy bảng + 19 policy storage)
 select count(*) as so_policy_bang from pg_policies where schemaname = 'public';
 select count(*) as so_policy_storage from pg_policies where schemaname = 'storage';
 

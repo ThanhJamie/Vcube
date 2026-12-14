@@ -451,3 +451,16 @@ node scripts/verify-rls.mjs --writes
 - Đã vá và áp DB thật 2026-12-14: designer chỉ gắn tệp vào sản phẩm của mình; `finalize_digital_delivery` chỉ cấp cho dòng không designer những tệp của admin, dòng có designer những tệp của đúng chủ sản phẩm. Kiểm chủ tệp đang sai: `supabase/diagnostics/audit_digital_asset_owner.sql`.
 - Còn hở: bước admin xác nhận tiền (`orderService`) ghi `order_files` theo `product_id`, không kiểm chủ tệp.
 - Xưởng được giao nhưng không `Verified` (Pending/Suspended) bị `fn_protect_order_privileged_columns` từ chối mọi UPDATE đơn (`42501`); quyền đọc đơn chưa siết.
+
+## Tệp in khách tải lên — bucket `print-files` (UP-1, 2026-12-14, CHƯA ÁP DB thật)
+
+Private, tối đa 50 MB/object, không giới hạn MIME (trình duyệt gửi MIME không ổn định cho STL/STEP); đuôi bị chặn ở policy: `stl|step|stp|3mf|obj|zip`. Path: `print/<auth.uid()>/<draft_id>/<uuid>.<ext>`. Đơn lưu `orders.items[].printFile = {source:'custom_upload', path, name, sizeBytes, contentType, checksum}`, không lưu signed URL.
+
+| Policy | Ai | Điều kiện |
+|---|---|---|
+| `vcube_print_files_owner_insert` / `_select` | chủ | thư mục của chính mình |
+| `vcube_print_files_owner_delete` | chủ | thư mục của mình và không đơn chưa kết thúc nào của mình tham chiếu |
+| `vcube_print_files_workshop_read` | xưởng `Verified` | đơn được giao, đã trả tiền, chưa huỷ, path dưới thư mục của chủ đơn |
+| `vcube_print_files_admin_read` | admin | đọc toàn bucket |
+
+Không có policy `UPDATE` (không ghi đè được, client phải upload `upsert: false`), không có policy cho `anon`. `fn_order_print_files` trả thêm dòng `(order_id, NULL, path)` cho tệp tải lên có object thật dưới tiền tố của chủ đơn. Tổng policy storage sau UP-1: **19**.

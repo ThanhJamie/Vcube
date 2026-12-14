@@ -1,3 +1,6 @@
+-- ⛔ THAY THẾ 2026-12-14: bản đã triển khai nằm ở cuối
+--    supabase/migrations/20261114_w21_containment.sql (mục UP-1). KHÔNG chạy file này.
+--
 -- ==============================================================================
 -- VCUBE — DRAFT policy + schema cho tệp in private (V1)
 --

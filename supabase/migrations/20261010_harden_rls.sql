@@ -1180,6 +1180,11 @@ declare
     'vcube_cad_files_admin_all',
     'vcube_cad_files_order_files_read',
     'vcube_cad_files_workshop_print_read',         -- #16: xưởng được giao tải tệp in
+    'vcube_print_files_owner_insert',              -- #16 UP-1: bucket print-files
+    'vcube_print_files_owner_select',
+    'vcube_print_files_owner_delete',
+    'vcube_print_files_workshop_read',
+    'vcube_print_files_admin_read',
     -- #16 (20261114_w21_containment.sql) tách `digital_owner_rw`/`cad_owner_rw` (ALL) thành 4 policy
     -- mỗi scheme để UPDATE/DELETE mang guard "tệp đã bán" (`fn_asset_sold`). Tên cũ giữ lại cho
     -- DB chưa chạy #16 ⇒ bước 8.2 không dọn nhầm.
