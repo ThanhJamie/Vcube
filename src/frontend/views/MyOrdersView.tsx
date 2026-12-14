@@ -489,7 +489,7 @@ export const MyOrdersView: React.FC<MyOrdersViewProps> = ({
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono mb-3">
                       <span className="text-fg-muted font-semibold uppercase tracking-wider flex items-center gap-1.5">
                         <Icon name="precision_manufacturing" size={16} className="text-fg-muted" />
-                        Tiến độ dây chuyền chế tác MES
+                        Tiến độ đơn hàng
                       </span>
                       {ord.status === 'printing' && (
                         <span className="text-info font-bold tabular-nums">

@@ -537,8 +537,7 @@ const queueColumns = useMemo<DataTableColumn<MyQueueOrder>[]>(
                   Hàng đợi việc của xưởng bạn
                 </h2>
                 <p className="mt-0.5 text-xs text-fg-subtle">
-                  Chỉ hiển thị đơn có <code className="font-mono">assigned_workshop_id = {partnerId || '—'}</code>.
-                  Nấc tiến độ dùng đúng 8 nấc khách nhìn thấy ở trang theo dõi đơn.
+                  Các đơn được giao cho xưởng của bạn. Nấc tiến độ dùng đúng 8 nấc khách nhìn thấy ở trang theo dõi đơn.
                 </p>
               </div>
               <div

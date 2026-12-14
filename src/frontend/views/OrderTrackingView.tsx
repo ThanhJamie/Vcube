@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { displayDateTime } from '@frontend/lib/format';
 import { useLocation } from 'react-router-dom';
 import { Order } from '@/types';
 import { OrderProgress } from '../components/OrderProgress';
@@ -305,7 +306,7 @@ export const OrderTrackingView: React.FC<OrderTrackingViewProps> = ({
                 {/* OT-04: bỏ badge "Live Telemetry" khi không có nhịp tim từ MES. */}
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-muted px-2.5 py-1 text-xs font-medium text-fg-muted">
                   <span className="w-1.5 h-1.5 rounded-full bg-fg-subtle"></span>
-                  Không có tín hiệu MES
+                  Chưa có dữ liệu từ máy in
                 </span>
                 <Badge variant="technical" size="sm" className="font-mono tabular-nums">
                   {currentOrder.orderNumber}
@@ -320,7 +321,7 @@ export const OrderTrackingView: React.FC<OrderTrackingViewProps> = ({
                 Tiến Độ Gia Công Đơn Hàng
               </h1>
               <p className="text-xs text-fg-muted mt-0.5">
-                Ngày đặt: <strong className="text-fg">{currentOrder.date || <Unknown />}</strong>
+                Ngày đặt: <strong className="text-fg">{displayDateTime(currentOrder.date) || <Unknown />}</strong>
                 {' • '}Dự kiến hoàn thành:{' '}
                 <strong className="text-fg">
                   {currentOrder.estimatedDelivery || <Unknown title="Chưa có lịch từ xưởng" />}
@@ -456,7 +457,7 @@ export const OrderTrackingView: React.FC<OrderTrackingViewProps> = ({
               Đầu đùn: <Unknown /> • Bàn nhiệt: <Unknown /> • Tốc độ: <Unknown /> • Lớp: <Unknown />
             </p>
             <p className="text-fg-muted">
-              Trạng thái này chỉ hiển thị số liệu khi xưởng kết nối hệ thống MES.
+              Trạng thái này chỉ hiển thị số liệu khi máy in của xưởng gửi dữ liệu về.
             </p>
             <p className="text-fg-muted pt-1 tabular-nums">
               Tiến độ lớp: {layerProgress === null ? <Unknown title="Chưa có dữ liệu từ máy in" /> : `${layerProgress}%`}
@@ -607,7 +608,7 @@ export const OrderTrackingView: React.FC<OrderTrackingViewProps> = ({
                     Ngày thanh toán:
                   </span>
                   <span className="font-bold text-fg">
-                    {currentOrder.payment.paidDate || <Unknown title="Chưa ghi nhận thời điểm thanh toán" />}
+                    {displayDateTime(currentOrder.payment.paidDate || '') || <Unknown title="Chưa ghi nhận thời điểm thanh toán" />}
                   </span>
                 </div>
                 <div>

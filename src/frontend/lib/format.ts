@@ -239,3 +239,8 @@ export function formatWeight(value: NumericInput, options: WeightOptions = {}): 
   const gramValue = Number(grams.toFixed(decimals));
   return `${formatNumber(gramValue, { locale, minimumFractionDigits: 0, maximumFractionDigits: decimals })} g`;
 }
+
+/** Chuỗi ISO từ DB ⇒ ngày giờ đọc được; chuỗi đã định dạng sẵn thì giữ nguyên. */
+export function displayDateTime(value: string): string {
+  return /^\d{4}-\d{2}-\d{2}T/.test(value) ? formatDateTime(value) : value;
+}

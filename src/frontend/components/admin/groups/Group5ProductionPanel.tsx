@@ -977,7 +977,7 @@ export const Group5ProductionPanel: React.FC<Group5ProductionPanelProps> = ({
                               {job.region === 'Chưa rõ' ? ('Chưa rõ khu vực') : `Khu vực: Miền ${job.region}`}
                             </span>
                             <span className="text-xs font-bold px-2 py-0.5 bg-surface-muted text-fg-muted border border-line-subtle rounded-full">
-                              Chưa phân bổ
+                              {job.assignedWorkshopName ?? 'Chưa phân bổ'}
                             </span>
                             <span className={`text-xs font-medium px-2 py-0.5 rounded-full border ${paymentBadgeOf(job).className}`} title={paymentBadgeOf(job).detail}>{paymentBadgeOf(job).label}</span>
                           </div>
@@ -1023,7 +1023,7 @@ export const Group5ProductionPanel: React.FC<Group5ProductionPanelProps> = ({
                       {!hasWorkshop ? (
                         <div className="bg-surface-muted border border-line rounded-md p-3 text-xs text-fg-muted flex items-start gap-2">
                           <Icon name="info" size={16} className="text-primary shrink-0 mt-0.5" />
-                          <span>{rec.matchReasons[0]}</span>
+                          <span>{job.assignedWorkshopName ? `Đang giao cho ${job.assignedWorkshopName}.` : rec.matchReasons[0]}</span>
                         </div>
                       ) : (
                         <div className="bg-surface-muted border border-positive/20 rounded-md p-4 space-y-2.5">

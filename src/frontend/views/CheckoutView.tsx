@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { AccessCode } from '../components/checkout/AccessCode';
 import { Link } from 'react-router-dom';
 import confetti from 'canvas-confetti';
 import { CartItem, Order, OrderPaymentStatus, SiteContentConfig } from '../../types';
@@ -439,10 +440,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
             </div>
 
             {createdOrder.secureAccessToken && (
-              <div className="rounded-md border border-dashed border-line bg-surface-muted p-3 text-sm">
-                <span className="text-fg-muted">Mã truy cập tra cứu đơn (lưu lại): </span>
-                <code className="font-mono text-fg break-all">{createdOrder.secureAccessToken}</code>
-              </div>
+              <AccessCode code={createdOrder.secureAccessToken} />
             )}
 
             <div className="flex flex-col gap-2 sm:flex-row">

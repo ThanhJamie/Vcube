@@ -33,7 +33,8 @@ interface AuthContextType {
   role: UserRole;
   isLoggedIn: boolean;
   loading: boolean;
-  signInWithEmail: (email: string, pass: string) => Promise<void>;
+  /** Trả vai THẬT (đọc từ DB) để màn đăng nhập đưa người dùng tới đúng khu vực. */
+  signInWithEmail: (email: string, pass: string) => Promise<UserRole | undefined>;
   signUpWithEmail: (
     email: string,
     pass: string,
@@ -152,10 +153,11 @@ async function resolveDbRole(userId: string): Promise<UserRole | null> {
 async function applyDbRole(
   base: AppUserProfile,
   setProfile: (updater: (prev: AppUserProfile | null) => AppUserProfile | null) => void
-): Promise<void> {
+): Promise<UserRole> {
   const dbRole = await resolveDbRole(base.uid);
-  if (!dbRole || dbRole === base.role) return;
+  if (!dbRole || dbRole === base.role) return base.role;
   setProfile((prev) => ({ ...(prev ?? base), role: dbRole }));
+  return dbRole;
 }
 
 export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
@@ -278,7 +280,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       setUser(wrapAuthUser(data.user));
       const userProf = createProfileFromSupabaseUser(data.user);
       setProfile(userProf);
-      await applyDbRole(userProf, setProfile);
+      return await applyDbRole(userProf, setProfile);
     } finally {
       setLoading(false);
     }

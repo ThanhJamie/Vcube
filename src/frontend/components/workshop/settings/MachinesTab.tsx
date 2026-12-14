@@ -14,7 +14,7 @@ export interface MachinesTabProps {
 export const MachinesTab: React.FC<MachinesTabProps> = ({ ctl }) => {
   const { handleDeleteMachine, handleMachineStatus, loadMachines, loadingMachines,
     machines, machinesError, openMachineModal, orders,
-    profile, workshopKey } = ctl;
+    workshopKey } = ctl;
 
 const machineColumns = useMemo<DataTableColumn<MyMachine>[]>(
     () => [
@@ -125,8 +125,7 @@ const machineColumns = useMemo<DataTableColumn<MyMachine>[]>(
                   Máy in của xưởng bạn
                 </h2>
                 <p className="mt-0.5 text-xs text-fg-subtle">
-                  Danh sách này lấy từ <code className="font-mono">workshop_machines</code> với{' '}
-                  <code className="font-mono">workshop_id = {profile.id}</code>. Trạng thái do xưởng tự đặt,
+                  Trạng thái do xưởng tự đặt,
                   không phải số đo tự động từ máy.
                 </p>
               </div>

@@ -18,6 +18,7 @@
  *   * ĐÃ XOÁ 2 công tắc `autoInvoice` / `telemetryLogging`: không có cột nào trong
  *     `app_settings` lưu chúng ⇒ giữ lại chỉ đẻ ra công tắc giả.
  */
+import { displayDateTime } from '@frontend/lib/format';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Button, Field, Icon, InfoTip, Input } from '@frontend/ui';
 import { useAppSettings } from '../../hooks/useSettings';
@@ -224,8 +225,8 @@ export const AdminSettingsPanel: React.FC<AdminSettingsPanelProps> = ({ onShowTo
     : error
       ? ('Lỗi khi đọc app_settings: ') + error
       : data
-        ? ('Đã nạp từ app_settings.') +
-          (data.updatedAt ? (' Cập nhật lần cuối: ') + data.updatedAt : '')
+        ? ('Đã nạp cấu hình.') +
+          (data.updatedAt ? (' Cập nhật lần cuối: ') + displayDateTime(data.updatedAt) : '')
         : 'Bảng app_settings chưa có hàng cấu hình — các ô dưới đang trống. Lưu để tạo cấu hình đầu tiên.';
 
   return (

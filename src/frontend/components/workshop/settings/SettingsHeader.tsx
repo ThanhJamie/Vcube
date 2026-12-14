@@ -42,10 +42,12 @@ export const SettingsHeader: React.FC<SettingsHeaderProps> = ({ ctl }) => {
                     <Icon name="pin_drop" className="size-3.5" aria-hidden="true" />
                     Khu vực: <strong>{profile.region || EMPTY_VALUE}</strong>
                   </span>
-                  <span aria-hidden="true">•</span>
-                  <span>
-                    Mã đối tác: <strong className="font-mono">{partnerId || 'chưa gắn'}</strong>
-                  </span>
+                  {partnerId ? null : (
+                    <>
+                      <span aria-hidden="true">•</span>
+                      <span className="text-warning">Chưa được gắn mã nhận đơn</span>
+                    </>
+                  )}
                   {profile.contactPhone ? (
                     <>
                       <span aria-hidden="true">•</span>

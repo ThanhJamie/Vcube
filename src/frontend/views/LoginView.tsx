@@ -5,6 +5,8 @@ import { Button, Card, Field, Icon, Input } from '@frontend/ui';
 import { ENABLE_GOOGLE_OAUTH, ENABLE_PASSWORD_RESET } from '@frontend/lib/authFlags';
 import { sanitizeRedirectPath, buildAuthSwitchHref } from '@frontend/lib/authRedirect';
 
+const ROLE_HOME: Partial<Record<string, string>> = { admin: '/admin', designer: '/designer', lab: '/lab' };
+
 export const LoginView: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -31,12 +33,14 @@ export const LoginView: React.FC = () => {
 
     setIsLoading(true);
     try {
-      await signInWithEmail(email.trim(), password);
+      const role = await signInWithEmail(email.trim(), password);
       // UX-02: quay lại đúng chỗ vừa bị chặn (`?redirectTo=` do ProtectedRoute/RoleGuard gắn).
       // Trước đây giá trị này đi qua adapter chuỗi "screen" nên path lạ (`/orders`) rơi về
       // trang chủ; nay navigate thẳng bằng router, sau khi lọc open-redirect.
       // `replace` để nút Back không quay lại form đăng nhập vừa hoàn tất.
-      navigate(sanitizeRedirectPath(searchParams.get('redirectTo')), { replace: true });
+      // Không có trang đang dở ⇒ admin/designer/xưởng vào thẳng khu làm việc của mình.
+      const back = searchParams.get('redirectTo');
+      navigate(back ? sanitizeRedirectPath(back) : (role && ROLE_HOME[role]) || '/', { replace: true });
     } catch (err: any) {
       setErrorMessage(
         err?.message ||
