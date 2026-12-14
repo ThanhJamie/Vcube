@@ -2802,7 +2802,12 @@ drop policy if exists vcube_orders_workshop_read on public.orders;
 create policy vcube_orders_workshop_read on public.orders
   for select to authenticated
   using (assigned_workshop_id is not null
-         and assigned_workshop_id = public.current_workshop_partner_id());
+         and assigned_workshop_id = public.current_workshop_partner_id()
+         -- Đơn chứa liên hệ khách: chỉ xưởng đang `Verified` (Pending/Suspended không đọc).
+         and exists (select 1 from public.workshop_profiles wp
+                      where wp.user_id::text = (select auth.uid())::text
+                        and wp.partner_id = orders.assigned_workshop_id
+                        and wp.verified_status = 'Verified'));
 
 drop policy if exists vcube_orders_workshop_update_progress on public.orders;
 create policy vcube_orders_workshop_update_progress on public.orders
@@ -4449,6 +4454,8 @@ declare
   v_existing        public.orders%rowtype;
   v_id              text;
   v_order_number    text;
+  v_old_number      text;
+  v_payment         jsonb;
   v_token           text;
   v_payment_status  text;
   v_customer_email  text;
@@ -4516,8 +4523,9 @@ begin
 
   v_order_number := nullif(btrim(coalesce(p_order ->> 'order_number', '')), '');
   if v_order_number is null then
-    v_order_number := 'VCUBE-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 8));
+    v_order_number := '#LAYTR1X-' || lpad(floor(random() * 1000000000000)::bigint::text, 12, '0');
   end if;
+  v_payment := coalesce(p_order -> 'payment', '{}'::jsonb);
 
   -- Token tra cứu do SERVER sinh — không nhận token do client gửi.
   v_token := 'sec_' || replace(gen_random_uuid()::text, '-', '');
@@ -4555,7 +4563,7 @@ begin
         coalesce(p_order -> 'items', '[]'::jsonb),
         coalesce(p_order -> 'shipping_address', '{}'::jsonb),
         coalesce(p_order -> 'carrier', '{}'::jsonb),
-        coalesce(p_order -> 'payment', '{}'::jsonb),
+        v_payment,
         v_assigned,
         coalesce(p_order ->> 'notes', ''),
         v_key,
@@ -4637,7 +4645,19 @@ begin
       if exists (select 1 from public.orders o where o.id = v_id) then
         v_id := 'ord-' || replace(gen_random_uuid()::text, '-', '');
       end if;
-      v_order_number := 'VCUBE-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 8));
+      if exists (select 1 from public.orders o where o.order_number = v_order_number) then
+        v_old_number := v_order_number;
+        v_order_number := '#LAYTR1X-' || lpad(floor(random() * 1000000000000)::bigint::text, 12, '0');
+        -- Hướng dẫn chuyển khoản lưu cùng đơn phải mang đúng mã mới.
+        if v_payment #>> '{transferInstructions,transferContent}' = v_old_number then
+          v_payment := jsonb_set(v_payment, '{transferInstructions,transferContent}', to_jsonb(v_order_number));
+          if jsonb_typeof(v_payment #> '{transferInstructions,lines}') = 'array' then
+            v_payment := jsonb_set(v_payment, '{transferInstructions,lines}',
+              (select coalesce(jsonb_agg(replace(l, v_old_number, v_order_number)), '[]'::jsonb)
+                 from jsonb_array_elements_text(v_payment #> '{transferInstructions,lines}') l));
+          end if;
+        end if;
+      end if;
     end;
   end loop;
 

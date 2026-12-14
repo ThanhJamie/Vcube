@@ -169,6 +169,16 @@ function makeIdempotencyKey(): string {
   return `ord_${Date.now()}_${Math.random().toString(36).slice(2, 12)}`;
 }
 
+/** Máy chủ đổi mã khi trùng (cũng sửa bản lưu trong DB) ⇒ sửa bản đang hiển thị cho khách. */
+function renumberTransfer(payment: Order['payment'], from: string, to: string): Order['payment'] {
+  const info = payment?.transferInstructions;
+  if (from === to || !info || info.transferContent !== from) return payment;
+  return {
+    ...payment,
+    transferInstructions: { ...info, transferContent: to, lines: info.lines.map((line) => line.split(from).join(to)) },
+  };
+}
+
 /** `Order` (camelCase) → payload snake_case ĐÚNG whitelist của RPC. */
 function buildOrderPayload(
   order: OrderDraft,
@@ -224,13 +234,13 @@ export class RpcOrderGateway implements OrderGateway {
       );
     }
 
+    const orderNumber =
+      typeof row?.order_number === 'string' && row.order_number ? row.order_number : order.orderNumber;
     return {
       ...order,
       id: orderId,
-      orderNumber:
-        typeof row?.order_number === 'string' && row.order_number
-          ? row.order_number
-          : order.orderNumber,
+      orderNumber,
+      payment: renumberTransfer(order.payment, order.orderNumber, orderNumber),
       secureAccessToken: token,
     };
   }

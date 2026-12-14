@@ -812,7 +812,12 @@ drop policy if exists vcube_orders_workshop_read on public.orders;
 create policy vcube_orders_workshop_read on public.orders
   for select to authenticated
   using (assigned_workshop_id is not null
-         and assigned_workshop_id = public.current_workshop_partner_id());
+         and assigned_workshop_id = public.current_workshop_partner_id()
+         -- Đơn chứa liên hệ khách: chỉ xưởng đang `Verified` (Pending/Suspended không đọc).
+         and exists (select 1 from public.workshop_profiles wp
+                      where wp.user_id::text = (select auth.uid())::text
+                        and wp.partner_id = orders.assigned_workshop_id
+                        and wp.verified_status = 'Verified'));
 
 drop policy if exists vcube_orders_workshop_update_progress on public.orders;
 create policy vcube_orders_workshop_update_progress on public.orders

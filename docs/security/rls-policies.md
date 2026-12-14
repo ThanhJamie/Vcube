@@ -246,7 +246,7 @@ Dưới đây là catalog **90 tên** trong allowlist `v_keep` của `supabase/m
 | `vcube_orders_owner_read` | `SELECT` | `authenticated` | `USING (user_id::text = (select auth.uid())::text OR customer_email = (select auth.jwt() ->> 'email'))` |
 | `vcube_orders_admin_all` | `ALL` | `authenticated` | `USING (public.is_admin()) WITH CHECK (public.is_admin())` |
 | `vcube_orders_guest_insert` | `INSERT` | `anon`, `authenticated` | `WITH CHECK (secure_access_token is not null AND length(btrim(secure_access_token)) >= 12 AND coalesce(btrim(customer_email), '') <> '' AND items is not null AND (user_id is null OR user_id::text = (select auth.uid())::text))` |
-| `vcube_orders_workshop_read` | `SELECT` | `authenticated` | `USING (assigned_workshop_id is not null AND assigned_workshop_id = public.current_workshop_partner_id())` |
+| `vcube_orders_workshop_read` | `SELECT` | `authenticated` | `USING (assigned_workshop_id is not null AND assigned_workshop_id = public.current_workshop_partner_id() AND` xưởng của `auth.uid()` có `verified_status = 'Verified')` |
 | `vcube_orders_workshop_update_progress` | `UPDATE` | `authenticated` | `USING (assigned_workshop_id is not null AND assigned_workshop_id = public.current_workshop_partner_id()) WITH CHECK (assigned_workshop_id = public.current_workshop_partner_id())` |
 
 ### 6.3 User Profiles (3 Policies)
@@ -450,7 +450,7 @@ node scripts/verify-rls.mjs --writes
 - Storage policy `vcube_cad_files_workshop_print_read`: xưởng được giao đọc đúng các tệp đó.
 - Đã vá và áp DB thật 2026-12-14: designer chỉ gắn tệp vào sản phẩm của mình; `finalize_digital_delivery` chỉ cấp cho dòng không designer những tệp của admin, dòng có designer những tệp của đúng chủ sản phẩm. Kiểm chủ tệp đang sai: `supabase/diagnostics/audit_digital_asset_owner.sql`.
 - Còn hở: bước admin xác nhận tiền (`orderService`) ghi `order_files` theo `product_id`, không kiểm chủ tệp.
-- Xưởng được giao nhưng không `Verified` (Pending/Suspended) bị `fn_protect_order_privileged_columns` từ chối mọi UPDATE đơn (`42501`); quyền đọc đơn chưa siết.
+- Xưởng được giao nhưng không `Verified` (Pending/Suspended) bị `fn_protect_order_privileged_columns` từ chối mọi UPDATE đơn (`42501`). Đọc đơn cũng đã siết về `Verified` (`vcube_orders_workshop_read`, CHƯA ÁP DB thật), nên UPDATE có `WHERE` của họ chạm 0 dòng.
 
 ## Tệp in khách tải lên — bucket `print-files` (UP-1, 2026-12-14, CHƯA ÁP DB thật)
 
