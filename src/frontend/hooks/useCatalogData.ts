@@ -504,7 +504,10 @@ export function useCatalogData({ showToast }: { showToast: (msg: string) => void
       // Rollback on DB error
       console.warn('Rollback deleting product due to DB error:', res.error);
       setProducts(previous);
-      showToastRef.current('Lỗi xóa trên Supabase. Đã hoàn tác.');
+      const message = res.error || 'Lỗi xóa trên Supabase. Đã hoàn tác.';
+      showToastRef.current(message);
+      // Ném để nơi gọi không báo "đã xóa" sau một lần xoá hỏng.
+      throw new Error(message);
     } else {
       showToastRef.current('Đã xóa sản phẩm thành công!');
     }

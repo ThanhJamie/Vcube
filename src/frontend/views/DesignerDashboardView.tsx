@@ -163,7 +163,7 @@ export const DesignerDashboardView: React.FC<DesignerDashboardViewProps> = ({
   const handleDeleteProductForDesigner = useCallback(
     (productId: string) => {
       if (!mockMode) {
-        onDeleteProduct?.(productId);
+        void Promise.resolve(onDeleteProduct?.(productId)).catch(() => {}); // hook đã báo lỗi
         return;
       }
       if (!mockDesignerId) {
