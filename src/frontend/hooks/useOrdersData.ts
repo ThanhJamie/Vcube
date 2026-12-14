@@ -15,6 +15,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AssetService } from '../../backend/services/assetService';
+import { customDesignService, type CustomerDesignRequest } from '../../backend/services/customDesignService';
 import { saveMyOrderShipment } from '../../backend/services/workshop/queue';
 import { listSelectableWorkshops, type SelectableWorkshop } from '../../backend/services/workshop/profiles';
 import type { Dispatch, SetStateAction } from 'react';
@@ -543,4 +544,65 @@ export const saveWorkshopShipment = saveMyOrderShipment;
 /** Mở tệp in bằng liên kết ký ngắn hạn (quyền do storage policy quyết định). */
 export async function openPrintFile(path: string): Promise<void> {
   window.location.assign(await AssetService.createSignedUrl(path));
+}
+
+export type { CustomerDesignRequest };
+
+export interface MyDesignRequests {
+  /** `unavailable` = chế độ demo, không có nguồn dữ liệu thật. */
+  status: 'loading' | 'error' | 'ready' | 'unavailable';
+  requests: CustomerDesignRequest[];
+  /** Lần làm mới gần nhất lỗi; danh sách đang hiện có thể cũ. */
+  stale: boolean;
+  reload: () => Promise<void>;
+  sendReply: (requestId: string, text: string) => Promise<WriteResult>;
+}
+
+/** Yêu cầu thiết kế CAD của khách đang đăng nhập, tự làm mới qua realtime. */
+export function useMyDesignRequests(): MyDesignRequests {
+  const { user, profile, isLoggedIn } = useAuth();
+  const mockMode = isMockMarketplace();
+  const uid = isLoggedIn ? user?.id ?? null : null;
+  // `owner` gắn dữ liệu với tài khoản đã nạp nó: đổi người dùng không lộ danh sách cũ.
+  const [data, setData] = useState<{ owner: string; list: CustomerDesignRequest[] | null; failed: boolean } | null>(null);
+  const latestLoad = useRef(0);
+
+  const reload = useCallback(async () => {
+    if (mockMode || !uid) return;
+    const load = ++latestLoad.current;
+    const res = await customDesignService.listMyRequests(uid);
+    if (load !== latestLoad.current) return;
+    setData((prev) => ({
+      owner: uid,
+      list: res.success ? res.data : prev?.owner === uid ? prev.list : null,
+      failed: !res.success,
+    }));
+  }, [mockMode, uid]);
+
+  useEffect(() => {
+    if (mockMode || !uid) return;
+    void reload();
+    return customDesignService.subscribe(() => void reload());
+  }, [mockMode, uid, reload]);
+
+  const sendReply = useCallback(
+    async (requestId: string, text: string) => {
+      const name = profile?.displayName?.trim() || 'Khách hàng';
+      const res = await customDesignService.appendMessage(requestId, {
+        id: `msg-${Date.now()}`,
+        sender: 'client',
+        senderName: name,
+        senderInitials: name.slice(0, 2).toUpperCase(),
+        time: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
+        text,
+      });
+      if (res.success) await reload();
+      return res;
+    },
+    [profile?.displayName, reload],
+  );
+
+  const mine = data && data.owner === uid ? data : null;
+  const status = mockMode ? 'unavailable' : mine?.list ? 'ready' : mine?.failed ? 'error' : 'loading';
+  return { status, requests: mine?.list ?? [], stale: Boolean(mine?.list && mine.failed), reload, sendReply };
 }

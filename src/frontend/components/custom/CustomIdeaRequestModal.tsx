@@ -138,7 +138,7 @@ export const CustomIdeaRequestModal: React.FC<CustomIdeaRequestModalProps> = ({
         return;
       }
 
-      const successMsg = 'Đã gửi yêu cầu tư vấn ý tưởng CAD 3D thành công! Kỹ sư Laytr1x sẽ liên hệ lại sớm nhất.';
+      const successMsg = 'Đã gửi yêu cầu tư vấn ý tưởng CAD 3D thành công! Theo dõi phản hồi tại Đơn hàng, mục Yêu cầu thiết kế.';
 
       if (onShowToast) {
         onShowToast(successMsg);

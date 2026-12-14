@@ -1,10 +1,10 @@
-<!-- AUTO-GENERATED — đừng sửa tay · routes: 32 · source: src/frontend/routes/AppRoutes.tsx · source-sha256: b0534489351e -->
+<!-- AUTO-GENERATED — đừng sửa tay · routes: 33 · source: src/frontend/routes/AppRoutes.tsx · source-sha256: a1bdea64bb87 -->
 
 # Bảng route (sinh tự động)
 
 > Sinh bởi `scripts/gen-routes-doc.mjs` từ `src/frontend/routes/AppRoutes.tsx` — **đừng sửa tay**.
 > Sửa route trong `src/frontend/routes/AppRoutes.tsx` rồi chạy lại: `node scripts/gen-routes-doc.mjs`.
-> routes: **32** · source: `src/frontend/routes/AppRoutes.tsx` · source-sha256: `b0534489351e` (output ổn định, không kèm ngày).
+> routes: **33** · source: `src/frontend/routes/AppRoutes.tsx` · source-sha256: `a1bdea64bb87` (output ổn định, không kèm ngày).
 
 | Path | Component/Element | Guard | Redirect? |
 |---|---|---|---|
@@ -23,6 +23,7 @@
 | `/tracking/:orderId` | OrderTrackingRoute | — | — |
 | `/orders` | MyOrdersView | ProtectedRoute (yêu cầu đăng nhập) | — |
 | `/my-orders` | Navigate | — | → /orders (replace) |
+| `/orders/requests` | DesignRequestsView | ProtectedRoute (yêu cầu đăng nhập) | — |
 | `/assets` | AssetLibraryView | ProtectedRoute (yêu cầu đăng nhập) | — |
 | `/library` | Navigate | — | → /assets (replace) |
 | `/account` | AccountView | ProtectedRoute (yêu cầu đăng nhập) | — |
