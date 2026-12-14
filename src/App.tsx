@@ -64,6 +64,7 @@ function MainApp() {
     handleUpdateMaterials,
     handleUpdatePrinters,
     handleUpdateAccessories,
+    visibleProducts,
   } = useCatalogData({ showToast });
   const {
     siteContent,
@@ -281,6 +282,7 @@ function MainApp() {
           <RouteErrorBoundary resetKey={location.pathname} onGoHome={() => handleNavigate('home')}>
           <AppRoutes
             products={products}
+            visibleProducts={visibleProducts}
             productsLoading={productsLoading}
             productsError={productsError}
             loadProducts={loadProducts}

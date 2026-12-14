@@ -1,4 +1,4 @@
-<!-- doc-meta: status=active; verified=2026-11-10; owner=lead -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=lead -->
 # UI/UX Audit toàn app — 2026-11-10
 
 > Base: `main` @ `611c1f7`. Không push/deploy. Không ghi/xoá dữ liệu production.

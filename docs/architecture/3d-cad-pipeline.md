@@ -1,3 +1,5 @@
+<!-- doc-meta: status=active; verified=2026-12-14; owner=thanh -->
+
 # VCUBE 3D Graphics & CAD Processing Pipeline
 
 > **Target Version**: VCUBE Platform Release 3.0  

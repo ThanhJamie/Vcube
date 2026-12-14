@@ -48,8 +48,8 @@ const SERVICES: ServiceItem[] = [
     badgeEn: 'ON-DEMAND MANUFACTURING',
     shortDescVi: 'Tải tệp CAD, cắt lớp tự động và gia công chuẩn xác với công nghệ FDM, Resin và SLS chuyên nghiệp.',
     shortDescEn: 'Upload CAD files, slice automatically and manufacture with industrial-grade FDM, Resin & SLS.',
-    fullDescVi: 'VCUBE kết nối hệ thống máy in 3D công nghiệp đa kích cỡ và vật liệu kỹ thuật cao. Hệ thống tự động phân tích lưới 3D STL/STEP, tính toán thể tích và đề xuất phương án gia công tối ưu chi phí và độ bền.',
-    fullDescEn: 'VCUBE connects multi-capacity industrial 3D printing systems with high-performance engineering filaments and resins. Automatic mesh analysis calculates volume, wall thickness, and optimal production paths.',
+    fullDescVi: 'Laytr1x kết nối hệ thống máy in 3D công nghiệp đa kích cỡ và vật liệu kỹ thuật cao. Hệ thống tự động phân tích lưới 3D STL/STEP, tính toán thể tích và đề xuất phương án gia công tối ưu chi phí và độ bền.',
+    fullDescEn: 'Laytr1x connects multi-capacity industrial 3D printing systems with high-performance engineering filaments and resins. Automatic mesh analysis calculates volume, wall thickness, and optimal production paths.',
     modelType: 'gear',
     colorToken: 'primary',
     iconName: 'precision_manufacturing',
@@ -87,8 +87,8 @@ const SERVICES: ServiceItem[] = [
     nameEn: 'Custom 3D CAD & Idea Engineering',
     badgeVi: 'TỪ Ý TƯỞNG ĐẾN MẪU',
     badgeEn: 'CONCEPT TO PROTOTYPE',
-    shortDescVi: 'Bạn chỉ có ý tưởng hoặc bản vẽ phác thảo? Đội ngũ kỹ sư VCUBE sẽ dựng mô hình 3D và gia công mẫu thực tế.',
-    shortDescEn: 'Have an idea or sketch? VCUBE engineering team creates parametric 3D CAD models and physical prototypes.',
+    shortDescVi: 'Bạn chỉ có ý tưởng hoặc bản vẽ phác thảo? Đội ngũ kỹ sư Laytr1x sẽ dựng mô hình 3D và gia công mẫu thực tế.',
+    shortDescEn: 'Have an idea or sketch? Laytr1x engineering team creates parametric 3D CAD models and physical prototypes.',
     fullDescVi: 'Dịch vụ biến ý tưởng kinh doanh, phụ tùng thay thế hoặc mô hình tùy chỉnh thành bản vẽ CAD 3D chuẩn kỹ thuật cơ khí. Bao gồm tư vấn kết cấu chịu lực, tối ưu khả năng in 3D và cung cấp tệp số gốc.',
     fullDescEn: 'Turn product ideas, replacement parts or bespoke mechanisms into production-ready 3D CAD models. Includes structural engineering, Design for Additive Manufacturing (DFAM), and native file export.',
     modelType: 'drone',
@@ -171,8 +171,8 @@ const SERVICES: ServiceItem[] = [
     badgeEn: 'TOLERANCE & METROLOGY',
     shortDescVi: 'Đo kiểm độ chính xác chi tiết in, kiểm tra ứng suất cơ tính và tư vấn giải pháp vật liệu cho môi trường khắc nghiệt.',
     shortDescEn: 'Dimensional accuracy measurement, mechanical stress analysis and material advisory for harsh environments.',
-    fullDescVi: 'Dành cho các ứng dụng cơ khí chính xác đòi hỏi khả năng chịu nhiệt, kháng dầu mỡ hoặc tải trọng cao. Đội ngũ VCUBE đo kiểm mẫu in bằng thước cặp điện tử và máy quét quang học 3D để đảm bảo đúng dung sai bản vẽ.',
-    fullDescEn: 'Tailored for precision applications requiring thermal stability, chemical resistance, or load-bearing strength. VCUBE verifies parts using digital metrology calipers and 3D optical scanning.',
+    fullDescVi: 'Dành cho các ứng dụng cơ khí chính xác đòi hỏi khả năng chịu nhiệt, kháng dầu mỡ hoặc tải trọng cao. Đội ngũ Laytr1x đo kiểm mẫu in bằng thước cặp điện tử và máy quét quang học 3D để đảm bảo đúng dung sai bản vẽ.',
+    fullDescEn: 'Tailored for precision applications requiring thermal stability, chemical resistance, or load-bearing strength. Laytr1x verifies parts using digital metrology calipers and 3D optical scanning.',
     modelType: 'arch',
     colorToken: 'warning',
     iconName: 'verified',
@@ -259,13 +259,13 @@ export const ServiceShowcaseSection: React.FC<ServiceShowcaseSectionProps> = ({
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-6 border-b border-line">
           <div className="max-w-3xl space-y-2">
             <span className="font-mono text-xs font-semibold uppercase tracking-wider text-fg-muted block">
-              HỆ SINH THÁI DỊCH VỤ VCUBE
+              HỆ SINH THÁI DỊCH VỤ Laytr1x
             </span>
             <h2 className="text-2xl sm:text-3xl font-bold text-fg tracking-tight">
               {'Giải Pháp Gia Công & Thiết Kế 3D Chuẩn Công Nghiệp'}
             </h2>
             <p className="text-sm sm:text-base text-fg-muted leading-relaxed">
-              VCUBE kết hợp công nghệ in 3D hiện đại với dịch vụ kỹ thuật chuyên sâu: từ chế tác theo tệp CAD, hiện thực hóa ý tưởng đến kiểm định đo lường chuẩn xác.
+              Laytr1x kết hợp công nghệ in 3D hiện đại với dịch vụ kỹ thuật chuyên sâu: từ chế tác theo tệp CAD, hiện thực hóa ý tưởng đến kiểm định đo lường chuẩn xác.
             </p>
           </div>
 
@@ -478,7 +478,7 @@ export const ServiceShowcaseSection: React.FC<ServiceShowcaseSectionProps> = ({
                     Bạn cần tư vấn giải pháp kỹ thuật riêng?
                   </span>
                   <span className="text-xs text-fg-muted">
-                    Đội ngũ kỹ sư VCUBE sẵn sàng phân tích dung sai và báo giá gia công theo yêu cầu.
+                    Đội ngũ kỹ sư Laytr1x sẵn sàng phân tích dung sai và báo giá gia công theo yêu cầu.
                   </span>
                 </div>
               </div>

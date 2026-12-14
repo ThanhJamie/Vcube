@@ -230,7 +230,7 @@ export const AdminSeoPanel: React.FC<AdminSeoPanelProps> = ({
                     type="text"
                     value={metaTitle}
                     onChange={(e) => handleChange('seoTitle', e.target.value)}
-                    placeholder="VD: VCUBE — Dịch Vụ In 3D Công Nghiệp & Báo Giá CAD Tức Thì"
+                    placeholder="VD: Laytr1x — Dịch Vụ In 3D Công Nghiệp & Báo Giá CAD Tức Thì"
                   />
                 )}
               </Field>
@@ -479,10 +479,10 @@ export const AdminSeoPanel: React.FC<AdminSeoPanelProps> = ({
               {/* Site Icon & Domain */}
               <div className="flex items-center gap-2 text-xs text-fg">
                 <div className="w-6 h-6 rounded-full bg-primary text-primary-fg flex items-center justify-center font-bold text-xs">
-                  V
+                  L
                 </div>
                 <div className="leading-tight">
-                  <div className="font-medium text-fg text-sm">VCUBE Việt Nam</div>
+                  <div className="font-medium text-fg text-sm">Laytr1x Việt Nam</div>
                   <div className="text-xs text-fg-muted truncate">
                     {canonicalUrl ? (
                       <>
@@ -541,7 +541,7 @@ export const AdminSeoPanel: React.FC<AdminSeoPanelProps> = ({
               Mô Phỏng Thẻ Chia Sẻ Mạng Xã Hội (Facebook, Zalo, LinkedIn)
             </h3>
             <p className="text-xs text-fg-subtle mt-1">
-              Hình ảnh và tiêu đề sẽ xuất hiện khi người dùng sao chép đường link VCUBE chia sẻ lên tin nhắn hoặc mạng xã hội.
+              Hình ảnh và tiêu đề sẽ xuất hiện khi người dùng sao chép đường link Laytr1x chia sẻ lên tin nhắn hoặc mạng xã hội.
             </p>
           </div>
 

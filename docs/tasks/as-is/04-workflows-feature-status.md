@@ -1,5 +1,7 @@
-<!-- doc-meta: status=active; verified=2026-10-19; owner=thanh -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=thanh -->
 # AS-IS 04 — Workflow end-to-end + Trạng thái tính năng
+
+> **Snapshot lịch sử (2026-10-19).** Số hiện hành: 16 migration · 33 bảng · 2 view · 97 policy bảng · 14 policy storage · 32 route · 670 test. Không sửa số đo lịch sử trong file này để giữ bằng chứng.
 
 ## 1. Auth
 

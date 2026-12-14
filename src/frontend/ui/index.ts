@@ -1,5 +1,5 @@
 /**
- * VCUBE UI primitives — Phase 2 (blocking cho A4 Storefront, A5 Quote tool, A6 Admin).
+ * Laytr1x UI primitives — Phase 2 (blocking cho A4 Storefront, A5 Quote tool, A6 Admin).
  *
  * Nguồn sự thật thiết kế: `docs/design/tokens.md` + `docs/plans/21-saas-spec.md`
  * (redesign Modern SaaS — thay thế một phần `docs/plans/12-ui-refactor-spec.md` §2.1/§2.2/§2.5).

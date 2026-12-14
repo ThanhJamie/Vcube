@@ -253,7 +253,7 @@ export const DesignerPayoutsTab: React.FC<DesignerPayoutsTabProps> = ({
               Tài khoản nhận thanh toán
             </h3>
             <p className="text-sm text-fg-muted">
-              Thông tin được lưu để đối soát chi trả. VCUBE chưa có hệ thống quyết toán tự động.
+              Thông tin được lưu để đối soát chi trả. Laytr1x chưa có hệ thống quyết toán tự động.
             </p>
           </div>
 

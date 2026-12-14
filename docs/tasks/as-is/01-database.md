@@ -1,5 +1,7 @@
-<!-- doc-meta: status=active; verified=2026-10-19; owner=thanh -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=thanh -->
 # AS-IS 01 — Tầng dữ liệu (Supabase PostgreSQL)
+
+> **Snapshot lịch sử (2026-10-19).** Số hiện hành: 16 migration · 33 bảng · 2 view · 97 policy bảng · 14 policy storage · 32 route · 670 test. Không sửa số đo lịch sử trong file này để giữ bằng chứng.
 
 > Đọc trực tiếp từ `supabase/migrations/**` + `supabase/functions/**`. `docs/database/schema.md`
 > là **bản sinh tay đã lạc hậu** (thiếu 9 migration W2) — dùng file này làm chuẩn tạm.

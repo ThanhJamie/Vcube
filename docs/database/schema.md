@@ -1,9 +1,11 @@
+<!-- doc-meta: status=active; verified=2026-12-14; owner=thanh -->
+
 # VCUBE Database Schema Specification
 
 > **Platform**: VCUBE 3.0 Digital Manufacturing & CAD Marketplace  
 > **Database**: Supabase PostgreSQL 15+  
-> **Schema Revision**: `20260900` helpers + `20260901` baseline + `20261010` hardening + 9 migration sau (`20261011…`–`20261013…`)  
-> **Total Entities**: **33 tables + 2 views** (`pricing_config`, `open_design_requests`) + 49 Indexes (48 + 1 partial unique; 2 GIN) + **32 functions thường trực** + **14 định nghĩa trigger** (17 câu `create trigger` tĩnh; **34 instance** runtime) + 2 Storage Buckets + **97 policy bảng hiệu lực** (thêm 4 policy `products` designer ở `20261024090000_designer_publish.sql`, 2026-10-23; 1 policy `order_refunds` ở `20261112_runtime_reconciliation.sql`) + **11 policy storage** (+1 `realtime.messages`)  
+> **Schema Revision**: `20260900` helpers + `20260901` baseline + `20261010` hardening + 13 migration sau (`20261011…`–`20261114…`)  
+> **Total Entities**: **33 tables + 2 views** (`pricing_config`, `open_design_requests`) + 49 Indexes (48 + 1 partial unique; 2 GIN) + **32 functions thường trực** + **14 định nghĩa trigger** (17 câu `create trigger` tĩnh; **34 instance** runtime) + 2 Storage Buckets + **97 policy bảng hiệu lực** (thêm 4 policy `products` designer ở `20261024090000_designer_publish.sql`, 2026-10-23; 1 policy `order_refunds` ở `20261112_runtime_reconciliation.sql`) + **14 policy storage** (8 trước #16; #16 tách **cả** `digital_owner_rw` **và** `cad_owner_rw`, mỗi policy thay bằng 4 ⇒ 8 + (4−1) + (4−1) = 14; +1 `realtime.messages`)  
 > **Cách đếm:** xem `AGENTS.md` §"Số liệu DB thực tế" (policy sinh động trong `DO` block nên `grep -c 'create policy'` **không** dùng được).
 
 ---
@@ -60,7 +62,7 @@ erDiagram
 - **Authentication Anchor**: All user identities anchor to Supabase `auth.users(id)`. Primary profile data lives in `public.user_profiles` with `ON DELETE CASCADE`.
 - **Role-Specific Sub-Profiles**: `customer_profiles`, `designer_profiles`, and `workshop_profiles` extend `auth.users(id)` with specific business capabilities.
 - **Production Assignment**: An order links to `workshop_partners(id)` via `orders.assigned_workshop_id`. Work order items (`order_items`) isolate workshop payout calculation from designer royalties and platform commissions.
-- **Digital Asset Security**: `digital_assets` maps product IDs to private storage paths under `cad-files` (`digital/<auth.uid>/...`), protected by strict RLS so unauthenticated parties never discover raw asset paths.
+- **Digital Asset Security**: `digital_assets` maps product IDs to private storage paths under `cad-files` (`cad/<auth.uid()>/<uuid>/<file>`; scheme cũ `digital/<uid>/…` vẫn đọc được nhưng không dùng cho upload mới), protected by strict RLS so unauthenticated parties never discover raw asset paths.
 
 ---
 
@@ -247,7 +249,7 @@ Designer-managed digital files, download tokens, and CAD file metadata.
 | `id` | `uuid` | NO | `gen_random_uuid()` | Unique digital asset record ID |
 | `product_id` | `text` | NO | None | Associated catalog product ID |
 | `designer_id` | `uuid` | NO | None | Designer user ID (`auth.users.id`) |
-| `storage_path`| `text` | NO | None | Path in `cad-files` bucket (`digital/<uid>/...`) |
+| `storage_path`| `text` | NO | None | Path in `cad-files` bucket (`cad/<uid>/<uuid>/<file>`; scheme cũ `digital/<uid>/…`) |
 | `file_format` | `text` | NO | `''` | CAD format (`'STEP'`, `'STL'`, `'3MF'`, etc.) |
 | `file_size_bytes` | `bigint` | YES | `NULL` | Exact byte count |
 | `checksum` | `text` | YES | `NULL` | SHA-256 integrity hash |
@@ -1151,23 +1153,26 @@ storage.buckets
 
 > `orders/<order_id>/…` **không khả thi** (file được upload TRƯỚC khi đơn tồn tại) — gắn file vào đơn làm sau qua `order_files` (T40). Guest chưa có luồng upload riêng (cần service-role/signed upload, ngoài scope).
 
-### Storage Security Policies (11 policy trên `storage.objects`)
+### Storage Security Policies (14 policy trên `storage.objects`)
 
 | # | Policy | Cmd | Roles | Phạm vi |
 |---:|---|---|---|---|
 | 1 | `vcube_product_images_public_read` | SELECT | anon, authenticated | bucket `product-images` |
 | 2 | `vcube_product_images_admin_write` | ALL | authenticated | `product-images` + `is_admin()` |
-| 3 | `vcube_cad_files_admin_all` | ALL | authenticated | `cad-files` + `is_admin()` |
-| 4 | `vcube_cad_files_order_files_read` | SELECT | authenticated | file gắn qua `order_files` của chính người mua |
-| 5 | `vcube_cad_files_buyer_read` | SELECT | authenticated | người mua theo `orders.items`/`digital_assets` |
-| 6 | `vcube_cad_files_digital_owner_select` | SELECT | authenticated | chủ sở hữu file số `digital/<uid>/…` (tách từ `digital_owner_rw` ở #16) |
-| 7 | `vcube_cad_files_digital_owner_insert` | INSERT | authenticated | như trên |
-| 8 | `vcube_cad_files_digital_owner_update` | UPDATE | authenticated | như trên |
-| 9 | `vcube_cad_files_digital_owner_delete` | DELETE | authenticated | như trên |
-| 10 | `vcube_cad_files_cad_owner_rw` | ALL | authenticated | `cad/<auth.uid()>/<uuid>/<file>` (đủ ≥3 cấp, chặn `..`) — tái tạo ở `20261013110000` |
-| 11 | `vcube_product_images_designer_rw` | ALL | authenticated | bucket `product-images`, `foldername(name)[1] = auth.uid()` (designer upload ảnh listing, #14 `20261112_runtime_reconciliation.sql`) |
+| 3 | `vcube_product_images_designer_rw` | ALL | authenticated | bucket `product-images`, `foldername(name)[1] = auth.uid()` (designer upload ảnh listing, #14 `20261112_runtime_reconciliation.sql`) |
+| 4 | `vcube_cad_files_admin_all` | ALL | authenticated | `cad-files` + `is_admin()` |
+| 5 | `vcube_cad_files_order_files_read` | SELECT | authenticated | file gắn qua `order_files` của chính người mua |
+| 6 | `vcube_cad_files_buyer_read` | SELECT | authenticated | người mua theo `orders.items`/`digital_assets` (heuristic, xem `schema-notes.md`) |
+| 7 | `vcube_cad_files_digital_owner_select` | SELECT | authenticated | chủ sở hữu file số **legacy** `digital/<uid>/…` (tách từ `digital_owner_rw` ở #16) |
+| 8 | `vcube_cad_files_digital_owner_insert` | INSERT | authenticated | như trên |
+| 9 | `vcube_cad_files_digital_owner_update` | UPDATE | authenticated | như trên + guard `not public.fn_asset_sold(name)` — tệp đã bán là **bất biến** |
+| 10 | `vcube_cad_files_digital_owner_delete` | DELETE | authenticated | như trên + guard `not public.fn_asset_sold(name)` |
+| 11 | `vcube_cad_files_cad_owner_select` | SELECT | authenticated | `cad/<auth.uid()>/<uuid>/<file>` (đủ ≥3 cấp, chặn `..`) — tách từ `cad_owner_rw` ở #16 |
+| 12 | `vcube_cad_files_cad_owner_insert` | INSERT | authenticated | như trên |
+| 13 | `vcube_cad_files_cad_owner_update` | UPDATE | authenticated | như trên + guard `not public.fn_asset_sold(name)` — tệp đã bán là **bất biến** |
+| 14 | `vcube_cad_files_cad_owner_delete` | DELETE | authenticated | như trên + guard `not public.fn_asset_sold(name)` |
 
-Tổng **11** = 7 `v_ok` + 1 `vcube_product_images_designer_rw` (#14) = 8 trước #16; #16 (`20261114_w21_containment.sql`) thay `digital_owner_rw` bằng 4 policy `digital_owner_select/insert/update/delete` ⇒ 8 + 4 − 1 = **11**.
+Tổng **14 policy hiệu lực** sau #16. Allowlist `v_ok` trong `20261010_harden_rls.sql` hiện có **16 tên** (7 tên gốc + `vcube_product_images_designer_rw` #14 + 4 `digital_owner_*` + 4 `cad_owner_*`; vẫn giữ 2 tên `_rw` cũ để DB chưa chạy #16 không bị dọn nhầm). Công thức: 7 gốc + 1 `designer_rw` = **8 trước #16**; #16 tách **cả** `digital_owner_rw` **và** `cad_owner_rw` thành 4 policy mỗi loại ⇒ 8 + (4−1) + (4−1) = **14**. Lịch sử: đến #15 là **11** (chỉ mới tách `digital_owner_rw`). `fn_asset_sold(name)` là `SECURITY DEFINER` hỏi `public.order_files`: object đã có dòng trong `order_files` (tệp đã bán) thì chủ file **không** UPDATE/DELETE được nữa; SELECT/INSERT không có guard này.
 
 1. **`product-images` (Public)**:
    - Anyone (`anon`, `authenticated`) can read images directly via public CDN URLs.
@@ -1175,5 +1180,5 @@ Tổng **11** = 7 `v_ok` + 1 `vcube_product_images_designer_rw` (#14) = 8 trư�
 2. **`cad-files` (Private & Signed URLs)**:
    - Public access is disabled (`public = false`). Direct HTTP access returns 403 Forbidden.
    - **Administrators**: Full access across all paths.
-   - **Designers**: Can upload, read, and delete files located under their dedicated user directory: `digital/<auth.uid()>/...`.
+   - **Designers**: Can upload/read files under `cad/<auth.uid()>/<uuid>/<file>` (current scheme) and, for legacy assets, `digital/<auth.uid()>/…`. `UPDATE`/`DELETE` are blocked once the object has a row in `order_files` (`fn_asset_sold`).
    - **Order Buyers**: Can download files linked in their purchase via temporary signed URLs generated by the server, verified against `public.order_files` where `o.user_id = auth.uid()`.

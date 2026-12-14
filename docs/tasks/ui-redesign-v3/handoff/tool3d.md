@@ -1,4 +1,4 @@
-<!-- doc-meta: status=active; verified=2026-10-20; owner=tool3d -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=tool3d -->
 # HANDOFF — W3 Tool3D / Quote (tool3d) · v3 "Soft Studio" — SURFACE-ONLY
 
 > **Trạng thái: DONE — task-8 hoàn tất.** Surface-only: **không** đổi layout/panel order/toolbar/

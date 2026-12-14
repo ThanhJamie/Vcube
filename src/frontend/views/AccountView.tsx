@@ -338,7 +338,7 @@ export const AccountView: React.FC = () => {
             </span>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="truncate text-base font-semibold text-fg">{displayName || email || 'Thành viên VCUBE'}</span>
+                <span className="truncate text-base font-semibold text-fg">{displayName || email || 'Thành viên Laytr1x'}</span>
                 <Badge variant={roleInfo.variant} size="sm">{roleInfo.text}</Badge>
               </div>
               <p className="truncate font-mono text-xs text-fg-muted">{email || '—'}</p>

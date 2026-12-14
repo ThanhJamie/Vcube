@@ -1,5 +1,8 @@
-<!-- doc-meta: status=active; verified=2026-11-11; owner=lead -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=lead -->
 # Auth rotation — 2026-11-11
+
+> **Snapshot lịch sử (đo 2026-11-11).** Sự kiện rotation đã hoàn tất; không chứa secret. Số hiện hành
+> 2026-12-14: 16 migration · 33 bảng · 2 view · 97 policy bảng · 14 policy storage · 32 route · 670 test.
 
 > **Không chứa mật khẩu.** Mật khẩu mới nằm trong file `0600` ngoài repo:
 > `/home/agent/.secrets/vcube-auth-rotation-20261111.txt` (không commit, không log).

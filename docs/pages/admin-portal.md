@@ -1,15 +1,17 @@
-<!-- doc-meta: status=active; verified=2026-11-13; owner=lead; scope=admin-console -->
+<!-- doc-meta: status=active; verified=2026-12-14; owner=lead; scope=admin-console -->
 # Admin console (`/admin`) — bản đồ đầy đủ
 
 > **Phạm vi:** mọi thứ đội VCUBE nhìn thấy và làm được trong `/admin`. Thay thế bản spec cũ
-> (ForgeControl, 7 nhóm/17 mục, KPI doanh thu) — nay là **6 nhóm / 16 route + 1 mục disabled**.
+> (ForgeControl, 7 nhóm/17 mục, KPI doanh thu) — nay là **2 route pattern** (`/admin`, `/admin/:section`),
+> **6 nhóm / 16 mục nav + 1 mục disabled**.
 >
 > **Mức bằng chứng:** `FACT` = đọc source/DDL · `AUDIT` = đo Playwright 390/768/1440 ·
 > `NOT RUN` = chưa có phiên admin thật nên chưa bấm thử end-to-end.
 >
 > **Nguồn:** `AdminDashboardView.tsx` (router nội bộ), `AdminSidebar.tsx` (`ADMIN_NAV_LAYOUT`,
 > `ADMIN_SECTION_ALIASES`), các panel trong `src/frontend/components/admin/**`,
-> `src/App.tsx` (data), DB hiện tại (33 bảng / 2 view / **32 function** — đo 2026-11-13 sau #16; tài liệu cũ ghi 26/27).
+> `src/App.tsx` (data), DB hiện tại (33 bảng / 2 view / **32 function** / **97 policy bảng** /
+> **14 policy storage** — số hiện hành 2026-12-14; #16 áp 2026-11-13).
 
 ---
 
@@ -26,6 +28,7 @@
 | Tìm kiếm nav | "Tìm mục (kho, máy in, giá…)" — lọc theo nhãn, empty: "Không có mục nào khớp từ khoá." |
 | Badge sidebar | số đơn mở · số sản phẩm · số máy · số mặt hàng sắp hết (chỉ hiện khi > 0) |
 | Panel host | `DashboardPanelHost`: lazy + keep-alive LRU 6 + `PanelErrorBoundary` riêng từng panel |
+| Mock mode | `VITE_MOCK_MARKETPLACE=true` (mặc định tắt): mock phủ **6/16 section** + demo role switcher (chỉ mô phỏng UI, không cấp quyền DB); live mode giữ nguyên Supabase/RPC |
 
 ---
 

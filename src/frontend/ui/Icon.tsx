@@ -1,5 +1,5 @@
 /**
- * Icon — điểm render icon DUY NHẤT của VCUBE (thay thế `<span>` icon Material Symbols).
+ * Icon — điểm render icon DUY NHẤT của Laytr1x (thay thế `<span>` icon Material Symbols).
  *
  * Hợp đồng:
  * - `size` mặc định **24** — đúng bằng kích thước HIỆU DỤNG của class cũ: `src/index.css`

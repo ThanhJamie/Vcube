@@ -1,10 +1,10 @@
-<!-- doc-meta: status=active; verified=2026-09-24; owner=thanh -->
+<!-- doc-meta: status=active; verified=2026-12-14; owner=thanh -->
 # VCUBE Developer & Deployment Runbook
 
 > **Platform:** VCUBE 3.0 — Precision 3D Printing & Digital Industrial CAD Marketplace  
 > **Target Audience:** Core Developers, DevOps Engineers, QA Engineers, Contributors  
 > **Supported Environments:** WSL2 (Ubuntu 24.04 LTS), Linux (Ubuntu/Debian/Fedora/Arch), macOS (Darwin ARM64/x64), Windows 10/11 (via WSL2)  
-> **Last Verified:** 2026-09-23  
+> **Last Verified:** 2026-12-14 (schema/route/test counts); live DB/Storage vẫn `NOT RUN`  
 
 ---
 
@@ -393,7 +393,7 @@ VCUBE utilizes an automated suite of standalone Node.js and TypeScript quality g
 | `node scripts/check-error-handling.mjs` | Error-Swallowing Gate | `catch` blocks in `src/**/*.ts(x)` | Exit `0`, 0 empty-catch, 0 false-success, warn-in-catch ≤ budget |
 | `node scripts/a8-sql-syntax-check.mjs` | Static SQL Syntax Validator | Default SQL file set resolved by the script (run via `npm run check`) | Exit `0`, balanced tags, no syntax errors |
 | `npx tsx scripts/test-catalog-sync.ts` | Catalog & RLS Integration Test | Mock DB, state store & RLS logic | Exit `0`, 5/5 test suites passing (100%) |
-| `node scripts/inspect-db.mjs` | DB Schema State Comparison | **32 tables** (31 baseline + `designer_payout_info`) + 2 views in Supabase | Exit `0`, all declared tables verified, 0 exposed |
+| `node scripts/inspect-db.mjs` | DB Schema State Comparison | Reference list **32 relation** (31 bảng baseline + view `pricing_config`); schema canonical **33 bảng + 2 view** — `designer_payout_info`/`order_refunds` chưa nằm trong list | Exit `0`, all reference relations verified, 0 exposed |
 | `node scripts/verify-rls.mjs` | Empirical Anon Key Security Probe | Live Supabase endpoint | Exit `0`, 0 sensitive tables readable by anon |
 
 ### 5.3 Deep Dive into Each Verification Script
@@ -518,7 +518,7 @@ npx tsx scripts/test-catalog-sync.ts
 
 ### 6.1 Database Schema & Migration Architecture
 
-VCUBE utilizes a hardened schema (chuỗi **12 migration**, `20260900`–`20261013`) comprising **32 relational tables + 2 views** (`pricing_config` — compatibility view `security_invoker=true`; `open_design_requests` — designer/admin market view `security_invoker=false`), 49 explicit indexes (48 from the `idx_*` loop + the partial unique `uq_kyc_records_one_pending`; 2 are GIN), **19 permanent functions** (9 helper/RPC — `current_app_role`, `is_admin`, `is_admin_or_lab`, `current_workshop_partner_id`, `get_order_by_guest_token`, `claim_design_request`, `get_my_payout_info`, `admin_get_designer_payout`, `upsert_my_payout_info` — plus **10 trigger functions**), **9 trigger definitions** (≈**29 instances**: 21 `trg_touch_updated_at` + 8 single-attach triggers), **92 effective table policies + 7 storage policies** (+1 `realtime.messages`), and 2 storage buckets (`cad-files` 150 MB, `product-images` 10 MB). The hardening migration creates and then drops 2 temporary helpers (`_vcube_make_policy`, `_vcube_has_columns`).
+VCUBE utilizes a hardened schema (chuỗi **16 migration**, `20260900`–`20261114`) comprising **33 relational tables + 2 views** (`pricing_config` — compatibility view `security_invoker=true`; `open_design_requests` — designer/admin market view `security_invoker=false`; 31 bảng baseline + `designer_payout_info` #10 + `order_refunds` #14), 49 explicit indexes (48 from the `idx_*` loop + the partial unique `uq_kyc_records_one_pending`; 2 are GIN), **32 permanent functions** (17 helper/RPC — `current_app_role`, `is_admin`, `is_admin_or_lab`, `current_workshop_partner_id`, `get_order_by_guest_token`, `claim_design_request`, `get_my_payout_info`, `admin_get_designer_payout`, `upsert_my_payout_info`, `create_order_atomic`, `confirm_payment_atomic`, `claim_guest_order`, `finalize_digital_delivery`, `get_my_order_files`, `refund_order`, `allowed_order_transitions`, `fn_asset_sold` — plus **15 trigger functions**), **14 trigger definitions** (**34 instances**: 21 `trg_touch_updated_at` + 13 single-attach triggers), **97 effective table policies + 14 storage policies** (+1 `realtime.messages`), and 2 storage buckets (`cad-files` 150 MB, `product-images` 10 MB). The hardening migration creates and then drops 2 temporary helpers (`_vcube_make_policy`, `_vcube_has_columns`); the chain has 34 distinct function names = 32 permanent + those 2 dropped helpers (redefinitions reuse the same names). Storage: 8 policies before #16; #16 splits **both** `digital_owner_rw` and `cad_owner_rw` into 4 policies each ⇒ 8 + (4−1) + (4−1) = 14.
 
 > **Rule:** Never execute files inside `supabase/legacy/`. Those represent obsolete iterations. All database management is restricted to `supabase/migrations/` and `supabase/scripts/`.
 
@@ -527,14 +527,24 @@ VCUBE utilizes a hardened schema (chuỗi **12 migration**, `20260900`–`202610
 When setting up a fresh Supabase project, execute the migration files sequentially in the **Supabase SQL Editor**:
 
 ```
-supabase/migrations/            # 12 file, chạy theo thứ tự tên
-├── 20260900_rls_helpers.sql       # 1. Helper functions: current_app_role() & is_admin()
-├── 20260901_baseline_schema.sql   # 2. 31 tables + 1 view (pricing_config), 49 indexes, 5 trigger definitions (25 instances), buckets & seeds
-├── 20261010_harden_rls.sql        # 3. 88 effective table policies (allowlist 90, 2 view skipped) + 7 storage policies & guards
-├── 20261011*–20261013*.sql        # 4. 9 file W2: SEC-01 payout hotfix/table, signup designer, column guard,
-│                                  #    SEC-02 open-requests view/RPC, CHECK constraints, orders broadcast,
-│                                  #    drop bank columns (H-gated), storage scheme cad/<uid>/…
-└── (tổng chuỗi: 32 tables + 2 views, 19 functions, 9 trigger definitions, 92 table + 7 storage policies)
+supabase/migrations/            # 16 file, chạy theo thứ tự tên
+├── 20260900_rls_helpers.sql       # 1. current_app_role() & is_admin()
+├── 20260901_baseline_schema.sql   # 2. 31 tables + 1 view (pricing_config), 49 indexes, 7 functions, 5 trigger definitions (25 instances), buckets & seeds
+├── 20261010_harden_rls.sql        # 3. 88 effective table policies (allowlist 90, 2 view skipped) + 7 storage policies & guards (allowlist `v_ok` hiện 16 tên; 14 hiệu lực sau #16)
+├── 20261011090000_sec01_designer_payout_hotfix.sql   # 4. SEC-01 column grants + 2 payout RPCs
+├── 20261011100000_signup_role_designer.sql           # 5. designer self-signup (closed guard)
+├── 20261011110000_designer_profile_column_guard.sql  # 6. designer privileged-column trigger
+├── 20261012090000_sec02_open_requests.sql            # 7. open_design_requests view + claim_design_request RPC
+├── 20261012100000_check_constraints.sql              # 8. CHECK constraints (NOT VALID → validate)
+├── 20261012130000_orders_broadcast.sql               # 9. private orders:admin realtime broadcast
+├── 20261013090000_sec01_payout_table.sql             # 10. designer_payout_info table + upsert RPC
+├── 20261013100000_drop_designer_bank_columns.sql     # 11. H-GATED — apply separately, not in bundle
+├── 20261013110000_storage_scheme.sql                 # 12. cad/<uid>/… owner policy (split into 4 by #16)
+├── 20261024090000_designer_publish.sql               # 13. products.designer_id + 4 designer policies
+├── 20261112_runtime_reconciliation.sql               # 14. create/confirm/claim/finalize RPCs + order_refunds
+├── 20261113_admin_containment.sql                    # 15. refund full-only, stage gate, allowed_order_transitions
+└── 20261114_w21_containment.sql                      # 16. mixed digital pricing, 4+4 storage owner policies, insert guard
+    (tổng chuỗi: 33 tables + 2 views, 32 functions, 14 trigger definitions / 34 instances, 97 table + 14 storage policies)
 ```
 
 #### Step-by-Step Migration Guide:
@@ -564,7 +574,7 @@ For convenience, you can apply the entire migration stack in one step using the 
 # Regenerate bundle if migrations were edited
 node scripts/gen-apply-all.mjs
 ```
-Copy and execute [supabase/scripts/apply_all_manual.sql](supabase/scripts/apply_all_manual.sql) directly into the Supabase SQL Editor.
+Copy and execute [supabase/scripts/apply_all_manual.sql](../supabase/scripts/apply_all_manual.sql) directly into the Supabase SQL Editor.
 
 ### 6.3 Admin User Bootstrapping
 
@@ -573,7 +583,7 @@ In VCUBE 3.0, **user roles are strictly managed in the database** (`public.user_
 To promote your account to `admin`:
 
 1. Sign up a user account through the web UI (`/register`) or Supabase Auth dashboard.
-2. Open [supabase/scripts/bootstrap_admin.sql](supabase/scripts/bootstrap_admin.sql).
+2. Open [supabase/scripts/bootstrap_admin.sql](../supabase/scripts/bootstrap_admin.sql).
 3. Update line 21 with your registered email:
    ```sql
    v_email text := 'your_registered_email@example.com';
@@ -743,7 +753,7 @@ API queries return HTTP 403 or Postgres error code `42501`:
 2. **Missing User Profile:** If an authenticated user receives `42501`, their corresponding record in `public.user_profiles` is missing. The trigger `on_auth_user_created` may have failed.
    *Fix:* Check if `public.user_profiles` has an entry with `id = auth.uid()`.
 3. **Privilege Escalation Blocked:** Non-admin users attempting to update `orders.status` or `user_profiles.role` will be rejected by defensive triggers (`trg_protect_profile_privileged_columns`).
-4. **Un-bootstrapped Admin:** The user account has not been promoted via [supabase/scripts/bootstrap_admin.sql](supabase/scripts/bootstrap_admin.sql).
+4. **Un-bootstrapped Admin:** The user account has not been promoted via [supabase/scripts/bootstrap_admin.sql](../supabase/scripts/bootstrap_admin.sql).
 
 ---
 

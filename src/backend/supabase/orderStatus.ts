@@ -8,6 +8,8 @@
  * RPC/trigger (chưa áp migration) và được ghi là BLOCKED_RUNTIME trong docs/po.
  */
 import { supabase } from './client';
+import { getOrderPrintFiles } from './printFiles';
+export { attachPrintVerification } from './printFiles';
 import { ok, fail, type WriteResult } from '../lib/result';
 import {
   evaluatePrintFileGate,
@@ -41,6 +43,7 @@ async function printFileStageGuard(
 
   const gate = evaluatePrintFileGate(
     Array.isArray(row.items) ? (row.items as PrintFileItemLike[]) : [],
+    (await getOrderPrintFiles([orderId])).get(orderId)?.verification,
   );
   if (gate.ready) return null;
   return fail(

@@ -1,4 +1,5 @@
 import type { BadgeVariant } from '@frontend/ui';
+import { PrintFileDownload } from './PrintFileDownload';
 import { useRef, useState, type FormEvent } from 'react';
 import type { MarketplaceMockState } from '@/types/marketplaceMock';
 import { actorForRole } from '@backend/marketplace/mock/fixtures';
@@ -18,6 +19,7 @@ import {
   evaluatePrintFile,
   type PrintFileRef,
   evaluatePrintFileGate,
+  type PrintFileVerification,
   formatPrintFileGateReason,
   isPrintWorkItem,
   printFileGateAppliesTo,
@@ -60,6 +62,8 @@ interface PrintJobOrder {
   customerAddress?: string | null;
   customerNote?: string | null;
   items: PrintJobItem[];
+  printVerification?: PrintFileVerification;
+  printFiles?: { productId: string; path: string }[];
 }
 
 const STATUS_LABELS: Record<string, string> = {
@@ -149,7 +153,7 @@ export const PrintJobDetail: React.FC<PrintJobDetailProps> = ({ order, onClose }
       : `Nấc: ${EMPTY_VALUE}`;
   const statusText = STATUS_LABELS[order.status] ?? (order.status || 'Chưa có');
   // V1: cổng tệp in fail-closed — chưa có kết quả xác minh máy chủ thì KHÔNG có dòng nào "đủ".
-  const fileGate = evaluatePrintFileGate(order.items);
+  const fileGate = evaluatePrintFileGate(order.items, order.printVerification);
   const gateReason = formatPrintFileGateReason(fileGate);
   // Cổng chỉ chặn BƯỚC VÀO in; đơn đã ở nấc in (legacy/direct) không bị báo "không được bắt đầu in".
   const gateApplies = printFileGateAppliesTo(order.statusStageIndex);
@@ -207,7 +211,7 @@ export const PrintJobDetail: React.FC<PrintJobDetailProps> = ({ order, onClose }
         ) : (
           <ul className="space-y-2">
             {order.items.map((item, index) => {
-              const fileState = isPrintWorkItem(item) ? evaluatePrintFile(item) : null;
+              const fileState = isPrintWorkItem(item) ? evaluatePrintFile(item, order.printVerification) : null;
               return (
               <li
                 key={item.id || `${item.name}-${index}`}
@@ -251,6 +255,9 @@ export const PrintJobDetail: React.FC<PrintJobDetailProps> = ({ order, onClose }
                     </span>
                   )}
                 </p>
+                {order.printFiles?.filter((f) => f.productId === item.productId).map((f) => (
+                  <PrintFileDownload key={f.path} path={f.path} />
+                ))}
               </li>
               );
             })}

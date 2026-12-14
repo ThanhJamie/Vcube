@@ -1,4 +1,4 @@
-<!-- doc-meta: status=active; verified=2026-11-13; owner=agent; scope=admin-console -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=agent -->
 # `/admin` — Phân tích hợp nhất: UI · Logic · Flow
 
 > **Mục đích:** một tài liệu duy nhất trả lời “`/admin` có gì, chạy bằng dữ liệu nào, bấm nút thì đi tới đâu, chỗ nào còn giả/chưa nối nguồn”.
@@ -11,6 +11,8 @@
 > - `FACT` = đọc thấy trong source/DDL.
 > - `INFERENCE` = suy ra từ luồng code, chưa bấm thử.
 > - `NOT RUN` = chưa có bằng chứng runtime.
+
+> **Snapshot lịch sử (đo 2026-11-13).** Số hiện hành: 16 migration · 33 bảng · 2 view · 97 policy bảng · 14 policy storage · 32 route · 670 test. Nguồn: AGENTS.md §"Số liệu DB thực tế" + docs/pages/_routes.generated.md.
 
 ---
 
@@ -681,6 +683,11 @@ Tab “Tồn Kho Nhựa” **không có section URL** — chỉ mở được b�
 ## 5. Data layer & write matrix
 
 ### 5.1 Nguồn đọc
+
+**Mock-first (`VITE_MOCK_MARKETPLACE=true`, mặc định tắt):** mock phủ **6/16 section** — ví dụ
+`useCatalogData` đọc `getMarketplace().admin.catalog.listAll()`, `AdminSettingsPanel` đọc fixture
+`[DEMO]`, `AdminOrderDetailPanel` đọc/ghi `getMarketplace().admin.orders.*`. Các section còn lại vẫn
+đọc DB thật. Demo role switcher chỉ mô phỏng quyền UI, không cấp quyền DB. Live mode giữ nguyên bảng dưới.
 
 | Dữ liệu | Nguồn | Loader | Ai dùng |
 |---|---|---|---|

@@ -242,7 +242,7 @@ export const DesignerUploadForm: React.FC<DesignerUploadFormProps> = ({
               <p className="text-xs text-fg-muted">
                 {mockMode
                   ? 'DEMO — không upload ảnh lên Supabase Storage.'
-                  : 'PNG, JPG/JPEG, WEBP · tối đa 10 MB mỗi ảnh · lưu ở kho ảnh công khai của VCUBE.'}
+                  : 'PNG, JPG/JPEG, WEBP · tối đa 10 MB mỗi ảnh · lưu ở kho ảnh công khai của Laytr1x.'}
               </p>
             </div>
 
@@ -413,12 +413,12 @@ export const DesignerUploadForm: React.FC<DesignerUploadFormProps> = ({
                     <p className="mt-1 text-xs text-fg-muted">
                       Tác giả thực nhận: <strong>{EMPTY_VALUE}</strong> — tỉ lệ bản quyền tệp số
                       theo cấu hình giá: <strong>{designerRoyaltyPercent}%</strong>; số tiền quyết
-                      toán tính theo công thức giá của VCUBE.
+                      toán tính theo công thức giá của Laytr1x.
                     </p>
                   ) : (
                     <p className="mt-1 text-xs text-fg-muted">
                       Tác giả thực nhận: <strong>{EMPTY_VALUE}</strong> — tỉ lệ bản quyền tệp số
-                      chưa được cấu hình trong giá, VCUBE công bố khi quyết toán.
+                      chưa được cấu hình trong giá, Laytr1x công bố khi quyết toán.
                     </p>
                   )}
                 </div>

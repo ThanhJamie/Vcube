@@ -1,4 +1,4 @@
-<!-- doc-meta: status=active; verified=2026-09-24; owner=thanh -->
+<!-- doc-meta: status=active; verified=2026-12-14; owner=thanh -->
 # VCUBE — Schema Notes (ngữ nghĩa & drift code ↔ DB ↔ docs)
 
 Tài liệu này là **phần thủ công** đi kèm `docs/database/schema.md` — file sẽ do generator
@@ -153,3 +153,26 @@ Nguyên tắc (FL-2a):
   từ việc constraint tồn tại.
 - Giá trị `NULL` luôn là "chưa có dữ liệu / chưa khai", không quy đổi thành 0 hay mặc
   định — xem `docs/design/data-honesty.md`.
+
+---
+
+## 8. `orders.items` — kênh in **CHƯA** được server khoá giá (C-01, QC 2026-12-07)
+
+- `create_order_atomic` (#14) chỉ ép trạng thái khởi tạo/token/idempotency; `total_amount`,
+  `shipping_fee` và đơn giá từng dòng vẫn do client gửi trong `p_order`/`p_items`.
+- `fn_orders_digital_price` (#16) chỉ kiểm các dòng `type = 'digital'` khớp
+  `products.price_digital`. Mọi dòng **không phải digital** (kênh in) đi qua với giá client
+  khai: `pricing_source = 'legacy'` nếu đơn không có dòng digital, `'mixed'` nếu có digital
+  hợp lệ + dòng in.
+- **Chưa sửa.** Đây là defect **C-01** trong QC 2026-12-07; việc khoá giá kênh in phía server
+  thuộc **W0 Task 4** của `docs/superpowers/plans/2026-12-07-w0-money-stock-integrity.md`.
+  Không được mô tả là "đã khoá giá kênh in" cho tới khi task đó hoàn tất và có test.
+- Hệ quả khi đọc docs: `orders.total_amount` hiện là snapshot do client khai, **không** phải
+  bằng chứng server đã tính tiền; đối soát tiền phải chờ W0.
+
+## Tồn kho vật liệu: một writer cho mỗi loại phiếu (W0 Task 5, 2026-12-14)
+
+- `Import`/`Export`: chỉ trigger `fn_sync_material_on_inventory_log` ghi `workshop_materials`; service chỉ đọc lại.
+- `Adjustment`: trigger bỏ qua, service đặt tồn theo số đếm.
+- Nhánh `Export` đặt `OutOfStock` khi tồn về 0 mới có trong `20260901_baseline_schema.sql`, **chưa áp** lên DB thật
+  (DB thật vẫn để `LowStock`).

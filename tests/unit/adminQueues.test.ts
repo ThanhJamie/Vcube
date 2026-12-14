@@ -27,7 +27,7 @@ const NOW = Date.parse('2026-11-12T10:00:00.000Z');
 /** Đơn tối thiểu đủ hình dạng `Order` cho các luật đang test (không đọc DB). */
 const order = (over = {}) => ({
   id: 'ord-1',
-  orderNumber: '#VCUBE-1',
+  orderNumber: '#LAYTR1X-1',
   date: '2026-11-10T09:00:00.000Z',
   estimatedDelivery: '2026-12-01T09:00:00.000Z',
   status: 'processing',

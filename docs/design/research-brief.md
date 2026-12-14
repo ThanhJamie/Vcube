@@ -1,3 +1,5 @@
+<!-- doc-meta: status=active; verified=2026-12-14; owner=thanh -->
+
 # Research brief — thị trường, tuyến báo giá, design system, a11y
 
 Bản ghi nghiên cứu dùng làm căn cứ cho `docs/plans/05-feature-roadmap.md` và `docs/design/tokens.md`.

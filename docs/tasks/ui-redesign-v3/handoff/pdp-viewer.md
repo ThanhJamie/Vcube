@@ -1,4 +1,4 @@
-<!-- doc-meta: status=active; verified=2026-10-20; owner=pdp-viewer -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=pdp-viewer -->
 # HANDOFF — W2 PDP / Personalize / 3D (pdp-viewer) · v3 "Soft Studio"
 
 > **Trạng thái: DONE — task-4 hoàn tất.** Gate offline xanh (`lint`, `build`, fabricated, ui-rules,

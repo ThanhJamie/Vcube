@@ -1,5 +1,9 @@
-<!-- doc-meta: status=proposal; verified=2026-11-06; owner=lead -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=lead -->
 # Dọn dữ liệu demo trước khi mở bán
+
+> **Snapshot đề xuất (2026-11-06).** Số hiện hành 2026-12-14: 16 migration · 33 bảng · 2 view ·
+> 97 policy bảng · 14 policy storage · 32 route · 670 test. Quyết định dữ liệu storefront (Q2) vẫn
+> chờ owner — xem `docs/review/2026-12-07-qc-qa/00-ESCALATION.md` §6.
 
 > Sinh bởi `node scripts/audit-demo-data.mjs` (read-only) — số đo 2026-11-06 trên project
 > Supabase đang cấu hình trong `.env`. Tài liệu này **đề xuất**, chưa chạy gì trên DB.

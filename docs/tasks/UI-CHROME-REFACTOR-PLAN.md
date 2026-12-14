@@ -1,5 +1,8 @@
-<!-- doc-meta: status=snapshot; verified=2026-09-24; owner=thanh -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=thanh -->
 # UI Chrome Refactor — Kế hoạch thi công (cho subagent)
+
+> **Snapshot lịch sử (2026-09-22).** Số hiện hành 2026-12-14: 16 migration · 33 bảng · 2 view ·
+> 97 policy bảng · 14 policy storage · 32 route · 670 test. Không sửa số đo lịch sử.
 
 > **Status**: **EXECUTED (2026-09-22, commit `4a7eea5`)** — doc `status=snapshot`; W1–W5 + W7–W11 đã thi công; **W6 backlog còn lại**.
 > Các `file:line`/anchor bên dưới là ảnh chụp tại thời điểm viết (2026-09-22); một số file/symbol đã bị xoá sau khi thi công.

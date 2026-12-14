@@ -1,4 +1,4 @@
-<!-- doc-meta: status=active; verified=2026-11-11; owner=lead -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=lead -->
 # SEC-GATE — audit cổng tệp in V1 (read-only, 2026-11-11)
 
 > Nguồn: Agent A (SEC-GATE), đọc source tại `bce9154` + patch V1-GATE **chưa commit**.

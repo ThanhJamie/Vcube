@@ -1,4 +1,4 @@
-<!-- doc-meta: status=active; verified=2026-10-19; owner=integrator-I1 -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=integrator-I1 -->
 # Integration I1 — A11y & 3D/Invoice
 
 > Phạm vi: 12 file được giao. Chỉ sửa `className`, thuộc tính ARIA/label và wrapper trình bày.

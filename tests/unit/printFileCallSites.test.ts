@@ -1,6 +1,7 @@
 /**
- * Unit test — A-8: KHÔNG cho call-site `printFileReadiness` truyền THAM SỐ THỨ HAI
- * (`verification`).
+ * Unit test — A-8: THAM SỐ THỨ HAI (`verification`) của `printFileReadiness` chỉ được lấy từ MÁY CHỦ
+ * (RPC `fn_order_print_files`, qua `printFiles.ts`): `<đơn>.printVerification` hoặc gọi thẳng
+ * `getOrderPrintFiles`. Mọi dạng khác bị chặn.
  *
  * VÌ SAO
  * ------
@@ -46,6 +47,12 @@ const ALLOWED_FILES = new Set([
   'src/lib/printFileReadiness.ts',
   'src/frontend/lib/productionRules.ts',
 ]);
+
+/** Đối số thứ hai hợp lệ: kết quả máy chủ đã gắn vào đơn, hoặc gọi thẳng RPC. */
+const SERVER_SOURCES = [
+  /^(order|row)\.printVerification$/,
+  /^\(await getOrderPrintFiles\(\[[\w.]+\]\)\)\.get\([\w.]+\)\?\.verification$/,
+];
 
 const IDENT_CHAR = /[A-Za-z0-9_$]/;
 
@@ -202,6 +209,7 @@ export interface GuardedCall {
   line: number;
   fn: string;
   argCount: number;
+  second: string;
   snippet: string;
 }
 
@@ -223,13 +231,15 @@ export function findGuardedCalls(files: { path: string; source: string }[]): Gua
         const open = hit + fn.length;
         const close = matchBracket(masked, open);
         if (close < 0) continue; // ví dụ tên hàm xuất hiện trong type/không phải lời gọi
-        const argCount = splitTopLevelArgs(masked, open + 1, close).length;
+        const args = splitTopLevelArgs(masked, open + 1, close);
+        const argCount = args.length;
         const line = masked.slice(0, hit).split('\n').length;
         calls.push({
           file: path,
           line,
           fn,
           argCount,
+          second: args[1] ?? '',
           snippet: source.split('\n')[line - 1]?.trim() ?? '',
         });
       }
@@ -241,7 +251,8 @@ export function findGuardedCalls(files: { path: string; source: string }[]): Gua
 /** Lời gọi VI PHẠM: ≥2 đối số ở file không nằm trong allowlist. */
 export function findVerificationCallSites(files: { path: string; source: string }[]): GuardedCall[] {
   return findGuardedCalls(files).filter(
-    (call) => call.argCount >= 2 && !ALLOWED_FILES.has(call.file),
+    (call) =>
+      call.argCount >= 2 && !ALLOWED_FILES.has(call.file) && !SERVER_SOURCES.some((re) => re.test(call.second)),
   );
 }
 
@@ -326,6 +337,19 @@ describe('A-8 scanner — nhận diện tham số thứ hai', () => {
 
 describe('A-8 call-site thật trong src/**', () => {
   const sources = readProjectSources();
+
+  test('chỉ tầng đọc RPC được ghi `printVerification` vào đơn', () => {
+    const writers = sources
+      .filter((file) => /\bprintVerification\s*(:(?!\s*(import\(|PrintFileVerification))|=(?!=))/.test(maskNonCode(file.source)))
+      .map((file) => file.path)
+      .sort();
+    assert.deepEqual(writers, ['src/backend/services/workshop/queue.ts', 'src/backend/supabase/printFiles.ts']);
+  });
+
+  test('nguồn khác máy chủ vẫn bị chặn', () => {
+    const fake = [{ path: 'src/x.ts', source: 'evaluatePrintFileGate(items, order.items[0].printVerification);' }];
+    assert.equal(findVerificationCallSites(fake).length, 1);
+  });
 
   test('mọi call-site production gọi 1 đối số (không truyền verification)', () => {
     const violations = findVerificationCallSites(sources);

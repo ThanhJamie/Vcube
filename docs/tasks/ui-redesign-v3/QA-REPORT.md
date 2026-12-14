@@ -1,4 +1,4 @@
-<!-- doc-meta: status=active; verified=2026-10-20; owner=qa-verify -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=qa-verify -->
 # QA-REPORT — UI/UX v3 "Soft Studio" (W6 · QA độc lập)
 
 > **Snapshot đo cuối:** `HEAD 97cc256` + working tree W1–W5c, **2026-10-20 15:03–15:12**

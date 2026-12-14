@@ -216,7 +216,7 @@ export const WorkshopSettingsView: React.FC<WorkshopSettingsViewProps> = ({
         notify('Không chuyển được nấc: đơn chưa xác nhận thanh toán hoặc sai thứ tự (chỉ tiến một nấc).', 'warning');
         return;
       }
-      if (blocksEnteringPrinting(order.statusStageIndex, stageIndex, evaluatePrintFileGate(order.items))) {
+      if (blocksEnteringPrinting(order.statusStageIndex, stageIndex, evaluatePrintFileGate(order.items, order.printVerification))) {
         notify(`Chưa bắt đầu sản xuất được đơn ${order.orderNumber}: chưa xác minh được tệp in cho mọi dòng cần in. Chỉ được nhận việc/kiểm hồ sơ.`, 'warning');
         return;
       }
@@ -597,8 +597,7 @@ export const WorkshopSettingsView: React.FC<WorkshopSettingsViewProps> = ({
         }
         if (!res.stockUpdated) {
           notify(
-            `Phiếu kho đã ghi nhưng TỒN KHO CHƯA cập nhật: ${res.error ?? 'máy chủ từ chối bước cập nhật tồn'}. ` +
-              'Hãy kiểm tra lại cột tồn kho trước khi tin số liệu.',
+            'Phiếu kho đã ghi nhưng chưa đọc lại được tồn kho. Hãy kiểm tra cột tồn kho trước khi tin số liệu.',
             'warning',
           );
         } else {

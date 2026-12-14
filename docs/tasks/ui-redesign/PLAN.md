@@ -1,4 +1,4 @@
-<!-- doc-meta: status=active; verified=2026-10-19; owner=thanh -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=thanh -->
 # PLAN — Redesign toàn bộ UI/UX VCUBE theo "Warm Studio" (AURA)
 
 > **Mục tiêu**: đổi tầng trình bày của **toàn bộ 16 view + ~60 component** sang ngôn ngữ

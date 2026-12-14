@@ -1,4 +1,4 @@
-<!-- doc-meta: status=active; verified=2026-11-11; owner=qa -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=qa -->
 # V1 — Kế hoạch test đối kháng (negative test plan)
 
 > **Phạm vi:** CHỈ kế hoạch + truy vấn **đọc**. Không sửa source, không migration, không ghi DB/Storage,

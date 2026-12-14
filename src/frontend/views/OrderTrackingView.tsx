@@ -209,7 +209,7 @@ export const OrderTrackingView: React.FC<OrderTrackingViewProps> = ({
               <Field id="lookup-code" label="Mã Đơn Hàng:" required className="sm:col-span-5">
                 {(control) => (
                   <Input {...control} type="text" value={lookupCode} className="font-mono" required
-                    onChange={(e) => setLookupCode(e.target.value)} placeholder="Ví dụ: #VCUBE-8924" />
+                    onChange={(e) => setLookupCode(e.target.value)} placeholder="Ví dụ: #LAYTR1X-8924" />
                 )}
               </Field>
 
@@ -378,7 +378,7 @@ export const OrderTrackingView: React.FC<OrderTrackingViewProps> = ({
               <Field id="lookup-code-2" label="Mã Đơn Hàng:" required className="sm:col-span-5">
                 {(control) => (
                   <Input {...control} type="text" value={lookupCode} className="font-mono" required
-                    onChange={(e) => setLookupCode(e.target.value)} placeholder="Ví dụ: #VCUBE-8924" />
+                    onChange={(e) => setLookupCode(e.target.value)} placeholder="Ví dụ: #LAYTR1X-8924" />
                 )}
               </Field>
               <Field id="lookup-token-2" label="Mã truy cập:" required className="sm:col-span-5">
@@ -476,7 +476,7 @@ export const OrderTrackingView: React.FC<OrderTrackingViewProps> = ({
                 Kết Quả Đo Kiểm
               </h3>
               <p className="text-fg-muted leading-relaxed">
-                Chưa có biên bản đo kiểm nào được ghi cho đơn này. VCUBE chỉ công bố kết quả dung sai khi
+                Chưa có biên bản đo kiểm nào được ghi cho đơn này. Laytr1x chỉ công bố kết quả dung sai khi
                 xưởng đã thực hiện đo và lưu kết quả vào hồ sơ đơn hàng.
               </p>
               <p className="text-xs text-fg-muted">

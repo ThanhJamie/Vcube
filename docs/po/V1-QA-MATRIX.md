@@ -1,4 +1,4 @@
-<!-- doc-meta: status=active; verified=2026-11-11; owner=qa -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=qa -->
 # V1 — QA matrix: cổng tệp in private (theo dõi + phân tầng kiểm)
 
 > **Phạm vi tài liệu:** chỉ là ma trận kiểm + trạng thái bằng chứng. Không thay đổi source,

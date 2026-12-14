@@ -1,4 +1,4 @@
-<!-- doc-meta: status=draft; verified=2026-11-11; owner=agent-d (CAT-01) -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=agent-d (CAT-01) -->
 # V1 — CAT-01: Hợp đồng nguồn tệp in cho sản phẩm catalog
 
 > **Phạm vi:** CHỈ đọc source + viết tài liệu. Không sửa code, không migration, không ghi DB/Storage.

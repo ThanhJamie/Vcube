@@ -7,6 +7,7 @@ import { HorizontalScrollFilter } from '../components/HorizontalScrollFilter';
 import { ExploreEmptyCatalog, ExploreEmptyFilter } from '../components/explore/ExploreEmptyCatalog';
 import { CatalogGridSkeleton, CategoryTilesSkeleton, FilterPriceSkeleton } from '../components/explore/ExploreLoadingSkeletons';
 import { useAuth } from '../context/AuthContext';
+import { isPubliclyVisible, selectVisibleProducts } from '@frontend/lib/storefrontVisibility';
 import { useCartStore } from '@frontend/stores/useCartStore';
 import { useSearchParams } from 'react-router-dom';
 import { Icon, Badge, Button, Card, EmptyState, InfoTip, Sheet } from '@frontend/ui';
@@ -332,7 +333,7 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
 
   /** Tập sản phẩm vai trò hiện tại thực sự được thấy — MỌI con số hiển thị tính trên tập này. */
   const catalogProducts = useMemo(
-    () => (isAdmin ? products : products.filter((p) => (p.status || 'published').toLowerCase() === 'published')),
+    () => selectVisibleProducts(products, { isAdmin }),
     [products, isAdmin]
   );
 
@@ -376,12 +377,7 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
   const filteredProducts = useMemo(() => {
     return products.filter((p) => {
       // Only show published models for regular users (hide draft and archived)
-      if (!isAdmin) {
-        const normStatus = (p.status || 'published').toLowerCase();
-        if (normStatus !== 'published') {
-          return false;
-        }
-      }
+      if (!isAdmin && !isPubliclyVisible(p)) return false;
 
       // Category filter
       if (selectedCategory !== 'all' && p.category !== selectedCategory) {
@@ -621,8 +617,8 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
       <SEOHead
         title={'Kho Bản Vẽ CAD & Linh Kiện 3D'}
         description={(catalogProducts.length > 0
-            ? `Kho ${catalogProducts.length} bản vẽ CAD & linh kiện 3D trên VCUBE — giá, vật liệu hỗ trợ và định dạng tệp lấy từ dữ liệu sản phẩm.`
-            : 'Kho bản vẽ CAD & linh kiện 3D của VCUBE. Hiện chưa có bản vẽ nào được đăng — bạn vẫn có thể gửi tệp 3D để nhận báo giá in.')}
+            ? `Kho ${catalogProducts.length} bản vẽ CAD & linh kiện 3D trên Laytr1x — giá, vật liệu hỗ trợ và định dạng tệp lấy từ dữ liệu sản phẩm.`
+            : 'Kho bản vẽ CAD & linh kiện 3D của Laytr1x. Hiện chưa có bản vẽ nào được đăng — bạn vẫn có thể gửi tệp 3D để nhận báo giá in.')}
         image={realProductImageUrl(products[0]?.images, products[0]?.thumbnailUrl)}
         url={typeof window !== 'undefined' ? window.location.href : undefined}
         type="website"
@@ -634,7 +630,7 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
           <div className="min-w-0">
             <div className="inline-flex items-center gap-2 rounded-full bg-surface px-3 py-1 text-xs font-semibold uppercase tracking-wider text-fg-muted shadow-soft">
               <span className="size-1.5 rounded-full bg-brand" aria-hidden="true" />
-              <span>Kho Bản Vẽ CAD VCUBE</span>
+              <span>Kho Bản Vẽ CAD Laytr1x</span>
             </div>
             <h1 className="mt-3 text-2xl sm:text-3xl font-bold tracking-tight text-fg">
               {'Bộ Sưu Tập & Bản Vẽ Kỹ Thuật CAD'}

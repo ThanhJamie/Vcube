@@ -1,5 +1,8 @@
-<!-- doc-meta: status=active; verified=2026-11-10; owner=lead -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=lead -->
 # QA/SEO — Evidence: `seo:check` trong CI (review integration)
+
+> **Snapshot lịch sử (đo 2026-11-10).** Số hiện hành 2026-12-14: 16 migration · 33 bảng · 2 view ·
+> 97 policy bảng · 14 policy storage · 32 route · 670 test. Không sửa số đo lịch sử trong tài liệu này.
 
 > **Trạng thái 2026-11-10 (sau Wave 1.1 + 1.2):** `npm run seo:check` + CI offline step đã là
 > **gate thật** (`--check --allow-empty` có hiệu lực trong generator). Với placeholder chưa có

@@ -1,5 +1,11 @@
-<!-- doc-meta: status=active; verified=2026-09-24; owner=thanh -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=thanh -->
 # OWNER ACTIONS — Hướng dẫn thao tác (2026-09-24)
+
+> **Snapshot 2026-09-24, cập nhật số liệu 2026-12-14:** 3 migration "nháp" ở §0 nay đã nằm
+> trong chuỗi **16 migration** (#4–#6, đã áp); **#11 `20261013100000_drop_designer_bank_columns.sql`
+> vẫn CHƯA ÁP** (cổng H). Số hiện hành: 16 migration · 33 bảng · 2 view · 97 policy bảng ·
+> 14 policy storage · 32 route · 670 test. Phần hướng dẫn A–H giữ nguyên cho thao tác lịch sử;
+> không chạy lại D1–D3 trên prod nếu đã áp.
 
 > Dành cho chủ dự án (`H`). Subagent **không** được push, **không** chạm prod. Làm theo đúng thứ tự.
 > Ưu tiên: **Bước D (SEC-01 hotfix)** là P0 — dữ liệu ngân hàng/MST của 1 designer đang bị anon đọc được.
@@ -16,7 +22,7 @@
 
 Thứ tự tổng: **A (khoá/env) → B (deploy client) → C (backup) → D (áp migration) → E (post-check) → F (tạo/kiểm designer) → G (thông báo/pháp lý)**.
 
-> ⚠️ **KHÔNG** chạy [supabase/scripts/apply_all_manual.sql](supabase/scripts/apply_all_manual.sql) hay `20261010_harden_rls.sql` lại trên prod cho tới khi xong E — chúng có thể `grant select` toàn bảng và **hoàn tác hotfix**. (`apply_all_manual.sql` cũng chưa chứa 3 migration mới.)
+> ⚠️ **KHÔNG** chạy [supabase/scripts/apply_all_manual.sql](../../supabase/scripts/apply_all_manual.sql) hay `20261010_harden_rls.sql` lại trên prod cho tới khi xong E — chúng có thể `grant select` toàn bảng và **hoàn tác hotfix**. (`apply_all_manual.sql` cũng chưa chứa 3 migration mới.)
 
 ---
 
@@ -136,7 +142,7 @@ Nếu bước nào lỗi: chạy file rollback tương ứng trong `supabase/rol
 ## F. Tạo / kiểm designer
 
 **Cách 1 — Admin promote (không cần migration nào thêm):**
-1. Đảm bảo account của bạn có `user_profiles.role='admin'` (nếu chưa: [supabase/scripts/bootstrap_admin.sql](supabase/scripts/bootstrap_admin.sql)).
+1. Đảm bảo account của bạn có `user_profiles.role='admin'` (nếu chưa: [supabase/scripts/bootstrap_admin.sql](../../supabase/scripts/bootstrap_admin.sql)).
 2. Vào `/admin` → **Group3 (Khách hàng)** → nút **“Cấp quyền Designer”** cho account mong muốn.
 3. Người đó mở `/designer` được.
 

@@ -1,5 +1,7 @@
-<!-- doc-meta: status=active; verified=2026-10-23; owner=admin -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=admin -->
 # BUGFIX — Admin "Xưởng in & Thiết bị" UI nhảy liên tục (vòng lặp effect/handler identity)
+
+> **Snapshot lịch sử (đợt tối ưu 2026-10, DONE 2026-10-21).** Số hiện hành (2026-12-14): 16 migration · 33 bảng · 2 view · 97 policy bảng · 14 policy storage · 32 route · 670 test. Số đo trong tài liệu giữ nguyên giá trị lịch sử.
 
 > **Work item:** `task-41` · **Agent:** `admin` · **Ngày:** 2026-10-23
 > **Repo:** `/home/thanh/home/thanh/project/Vcube` · **HEAD:** `b78c24a` (sạch, đã push)

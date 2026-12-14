@@ -1,4 +1,4 @@
-<!-- doc-meta: status=draft; verified=2026-11-12; owner=po-discovery -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=po-discovery -->
 # BUSINESS-RULES — VCUBE marketplace (4 vai trò)
 
 > Nguồn: brief PO 12/11/2026 + source tại `bce9154` (+ working tree chưa commit).

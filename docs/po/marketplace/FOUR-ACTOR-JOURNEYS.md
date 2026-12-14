@@ -1,4 +1,4 @@
-<!-- doc-meta: status=draft; verified=2026-11-12; owner=po-discovery -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=po-discovery -->
 # FOUR-ACTOR-JOURNEYS — service blueprint VCUBE
 
 > Mô hình 4 vai trò: **Buyer** (mua in hoặc file số) · **Designer** (đăng bán) ·

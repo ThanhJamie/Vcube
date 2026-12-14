@@ -1,4 +1,8 @@
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=thanh -->
+
 # 2026-11-13 — Chốt chuỗi migration #14–#16 (blank-DB verification)
+
+> **Snapshot lịch sử (đo 2026-11-13).** Các số đo trong file này giữ nguyên làm **bằng chứng áp DB trắng**, không sửa. Số hiện hành (2026-12-14): **16 migration · 33 bảng · 2 view · 97 policy bảng · 14 policy storage · 32 function thường trực · 14 định nghĩa trigger (34 instance)**. Lý do lệch storage: ngày 2026-11-13 #16 mới tách `digital_owner_rw` ⇒ 8 + (4−1) = **11**; repo hiện tách **cả** `cad_owner_rw` ⇒ 8 + (4−1) + (4−1) = **14**. Nguồn hiện hành: `AGENTS.md` §"Số liệu DB thực tế".
 
 Ghi nhận kết quả kiểm chứng cho chuỗi **16 migration** trong `supabase/migrations/` sau khi
 baseline được reorder (dependency) và #14/#15/#16 được đưa vào repo.
@@ -99,6 +103,8 @@ Ghi chú đo đếm: `trg_create_profile_for_new_user` nằm trên `auth.users`,
 `nspname='public'` ra 33 instance / 13 tên; cộng trigger đó ⇒ 34/14, đúng như tài liệu.
 (Tổng số trigger không-internal của **toàn DB** là 46 vì còn trigger do Supabase quản lý ở
 `auth`/`storage`/`realtime` — không tính vào số của repo.)
+
+> **Số đo lịch sử:** hàng "Policy `storage`" = **11** là số đo DB trắng ngày 2026-11-13 (khi #16 chỉ tách `digital_owner_rw`). Repo hiện hành có **14** policy storage — xem block snapshot đầu file; không sửa số đo gốc.
 
 ## 4. Kiểm chứng hành vi (không chỉ tồn tại)
 

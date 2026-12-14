@@ -1,5 +1,9 @@
-<!-- doc-meta: status=active; verified=2026-09-24; owner=thanh -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=thanh -->
 # VCUBE — Task board thực thi (v4)
+
+> **Snapshot lịch sử (2026-09-24).** Số hiện hành 2026-12-14: 16 migration · 33 bảng · 2 view ·
+> 97 policy bảng · 14 policy storage · 32 route · 670 test. Kế hoạch thi công hiện hành:
+> [W0](../superpowers/plans/2026-12-07-w0-money-stock-integrity.md). Không sửa số đo lịch sử.
 
 > **Ngày:** 2026-09-24 · **Thay thế v3** · **Phụ thuộc:** `DRIFT-REMEDIATION-PLAN.md` (nguyên nhân A–F) + `DOCS-ISSUES.md` (ID).
 > **Trạng thái:** sẵn sàng dispatch; **chưa thực thi**. W0 chốt quyết định §2 trước khi giao task nào khác.
@@ -406,7 +410,7 @@ Thứ tự bắt buộc trong W2:
 
 ### T24 — SEC-03 + SEC-06: bootstrap không hardcode + generator
 - A · **P1** · S · SA · Issues: SEC-03, SEC-06 (header) · Depends: T22b
-- **OWNED:** [supabase/scripts/bootstrap_admin.sql](supabase/scripts/bootstrap_admin.sql), `scripts/gen-apply-all.mjs`, `scripts/lint-rls-sources.mjs`, [supabase/scripts/apply_all_manual.sql](supabase/scripts/apply_all_manual.sql) (chỉ regenerate)
+- **OWNED:** [supabase/scripts/bootstrap_admin.sql](../../supabase/scripts/bootstrap_admin.sql), `scripts/gen-apply-all.mjs`, `scripts/lint-rls-sources.mjs`, [supabase/scripts/apply_all_manual.sql](../../supabase/scripts/apply_all_manual.sql) (chỉ regenerate)
 - **Steps:** dùng khối chạy được trong SQL Editor:
   ```sql
   do $$

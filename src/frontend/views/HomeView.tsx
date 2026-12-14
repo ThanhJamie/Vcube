@@ -79,7 +79,7 @@ const categoryIcon = (category?: string): string =>
  *  write-scope W2). Chỉ thay khi giá trị VẪN ĐÚNG BẰNG seed cũ — admin đã cấu hình nội dung
  *  khác thì giữ nguyên (D0: chuỗi hiển thị VI-only). */
 const LEGACY_SITE_COPY: Record<string, string> = {
-  'VCUBE PRECISION ANTHOLOGY // 2026': 'TUYỂN TẬP CHẾ TÁC CHÍNH XÁC VCUBE 2026',
+  'Laytr1x PRECISION ANTHOLOGY // 2026': 'TUYỂN TẬP CHẾ TÁC CHÍNH XÁC Laytr1x 2026',
   'Báo Giá File 3D Tức Thì': 'Báo giá tệp 3D tức thì',
 };
 const siteCopy = (value: string | undefined, fallback: string): string => {
@@ -344,7 +344,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
     <div className="min-h-dvh flex flex-col bg-canvas text-fg font-sans relative selection:bg-primary selection:text-primary-fg">
       {/* SEO & Dynamic Head */}
       <SEOHead
-        title={activeContent.seoTitle || ('VCUBE — Dịch Vụ In 3D Công Nghiệp & Báo Giá CAD Tức Thì')}
+        title={activeContent.seoTitle || ('Laytr1x — Dịch Vụ In 3D Công Nghiệp & Báo Giá CAD Tức Thì')}
         description={activeContent.seoDescription || ('Nền tảng sản xuất bồi đắp linh kiện cơ khí và khuôn mẫu kỹ thuật số hàng đầu Việt Nam.')}
         image={activeContent.seoOgImage}
         url={activeContent.seoCanonicalUrl}
@@ -368,7 +368,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
             <div className="lg:col-span-7 flex flex-col justify-center space-y-5">
               <div className="inline-flex items-center gap-2 px-3 py-1 bg-surface-muted border border-line rounded-full text-xs font-semibold uppercase tracking-wider text-fg-muted w-fit">
                 <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse motion-reduce:animate-none" />
-                <span>{siteCopy(activeContent.heroBadge, 'TUYỂN TẬP CHẾ TÁC CHÍNH XÁC VCUBE 2026')}</span>
+                <span>{siteCopy(activeContent.heroBadge, 'TUYỂN TẬP CHẾ TÁC CHÍNH XÁC Laytr1x 2026')}</span>
               </div>
 
               <h1 className="fluid-hero-heading text-fg tracking-tight">
@@ -655,7 +655,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               <div className="flex flex-wrap items-center gap-2 mb-1.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-primary"></span>
                 <span className="text-xs font-semibold uppercase tracking-wider text-fg-muted block">
-                  KHO BẢN VẼ CAD CÔNG NGHIỆP VCUBE
+                  KHO BẢN VẼ CAD CÔNG NGHIỆP Laytr1x
                 </span>
                 {/* Kho rỗng thật ⇒ nói thẳng trạng thái, không để tiêu đề mời khám phá một kho trống. */}
                 {catalogEmpty && <HomeCatalogUpdatingBadge />}
@@ -1347,7 +1347,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
             {hasPartners && (
               <div className="pt-8 border-t border-on-inverse/15 mt-8 space-y-3">
                 <span className="text-xs uppercase font-mono font-bold text-on-inverse/60 tracking-widest block">
-                  {activeContent.trustPartnersTitle || ('Đơn Vị Đồng Hành Cùng VCUBE')}
+                  {activeContent.trustPartnersTitle || ('Đơn Vị Đồng Hành Cùng Laytr1x')}
                 </span>
                 <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 font-mono text-xs font-bold text-on-inverse/80">
                   {partnersList.map((partner, pIdx) => (

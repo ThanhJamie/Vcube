@@ -122,9 +122,9 @@ export function hasPrintWorkItem(order: Pick<Order, 'items'>): boolean {
  * kết quả xác minh) ⇒ fail-closed: dòng cần in được coi là CHƯA xác minh.
  */
 export function needsPrintFileVerification(
-  order: Pick<Order, 'items' | 'statusStageIndex'>,
+  order: Pick<Order, 'items' | 'statusStageIndex' | 'printVerification'>,
 ): boolean {
-  const gate = evaluatePrintFileGate(order.items ?? []);
+  const gate = evaluatePrintFileGate(order.items ?? [], order.printVerification);
   return gate.applicable && !gate.ready && printFileGateAppliesTo(order.statusStageIndex);
 }
 

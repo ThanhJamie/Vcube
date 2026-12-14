@@ -1,4 +1,4 @@
-<!-- doc-meta: status=active; verified=2026-10-20; owner=ops-consoles -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=ops-consoles -->
 # HANDOFF — W3 Console Designer + Lab + Onboarding (ops-consoles) · v3 "Soft Studio"
 
 > **Trạng thái: DONE — surface-only, không đổi density/IA.** Gate offline xanh (`lint`, `build`,

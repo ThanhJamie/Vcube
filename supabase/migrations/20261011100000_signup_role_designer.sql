@@ -29,10 +29,10 @@ declare
   v_role text;
   v_name text;
 begin
-  -- Guard ĐÓNG: chỉ đúng 'designer' là designer; tất cả còn lại (admin, lab,
-  -- workshop, null, rác…) → customer. Không tin bất kỳ giá trị nào khác.
+  -- Guard ĐÓNG: chỉ 'designer' và 'lab' (xưởng in) được tự chọn; còn lại (admin, rác…)
+  -- → customer. Tài khoản 'lab' mới CHƯA thấy đơn nào: phải nộp hồ sơ xưởng và được admin duyệt.
   v_role := case
-              when new.raw_user_meta_data->>'role' = 'designer' then 'designer'
+              when new.raw_user_meta_data->>'role' in ('designer', 'lab') then new.raw_user_meta_data->>'role'
               else 'customer'
             end;
 

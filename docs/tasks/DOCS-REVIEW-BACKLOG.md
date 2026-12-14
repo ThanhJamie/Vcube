@@ -1,5 +1,8 @@
-<!-- doc-meta: status=snapshot; verified=2026-09-24; owner=thanh -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=thanh -->
 # VCUBE — Docs Review & Development Backlog
+
+> **Snapshot lịch sử (review 2026-09-23).** Số hiện hành 2026-12-14: 16 migration · 33 bảng · 2 view ·
+> 97 policy bảng · 14 policy storage · 32 route · 670 test. Không sửa số đo lịch sử.
 
 > **Ngày review:** 2026-09-23
 > **Phương pháp:** 6 subagent review độc lập (read-only) theo miền — index/link, pages, architecture,

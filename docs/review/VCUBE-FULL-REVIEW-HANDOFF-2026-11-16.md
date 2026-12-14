@@ -1,8 +1,16 @@
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=thanh -->
+
 # VCUBE — FULL REVIEW HANDOFF — 2026-11-16
 
 > **Trạng thái:** báo cáo hiện trạng, read-only. Không sửa source, không apply migration, không ghi DB/Storage, không commit/push.
 > **Mục đích:** để một reviewer độc lập (ChatGPT) kiểm chứng bằng chứng, bác/chỉnh priority và lập plan. Đây **không** phải kế hoạch triển khai đã được duyệt.
 > **Ngôn ngữ:** tiếng Việt; nhãn bằng chứng giữ nguyên tiếng Anh (`SOURCE`, `DB_READ`, `RUNTIME`, `TEST`, `HISTORICAL_DOC`).
+
+> **Snapshot lịch sử (đo 2026-11-16).** Số hiện hành 2026-12-14: 16 migration · 33 bảng · 2 view ·
+> 97 policy bảng · 14 policy storage · 32 route · 670 test. Nguồn: AGENTS.md §"Số liệu DB
+> thực tế" + `docs/pages/_routes.generated.md`. Báo cáo giữ nguyên số đo lịch sử để giữ bằng
+> chứng (ví dụ "11 storage policy", "29 primitive", "App 343 dòng" là số tại HEAD `261d429`,
+> không phải HEAD hiện tại `4d86a17`).
 
 ---
 

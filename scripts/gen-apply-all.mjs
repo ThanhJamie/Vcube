@@ -391,7 +391,6 @@ const EXPECTED_STORAGE = [
   'vcube_product_images_public_read',
   'vcube_product_images_admin_write',
   'vcube_cad_files_admin_all',
-  'vcube_cad_files_buyer_read',
   'vcube_cad_files_order_files_read',
   'vcube_cad_files_digital_owner_rw',
   /* W2b / T25 — tạo ở 20261013110000, harden cũng tạo lại để rebuild không dọn mất. */

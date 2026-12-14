@@ -9,9 +9,11 @@ import { computeVat, vatLabel, vatNotConfiguredLabel, vatRateFromPercent, vatTot
 import { safeImageUrl } from '../lib/productImage';
 import { usePricingGlobalSettings } from '../hooks/useSettings';
 import { Icon, Button, Card, Field, Input, Money, Select } from '@frontend/ui';
+import { PrintFileNotice } from '../components/checkout/PrintFileNotice';
 import { settingsAccessors, subscribeSettings, getAppSettings } from '../../backend/services/settingsService';
 import { CheckoutEmptyState } from '../components/checkout/CheckoutEmptyState';
 import { getOrderGateway } from '../../backend/services/orderGateway';
+import { WorkshopPicker } from '../components/checkout/WorkshopPicker';
 import { finalizeOrderDelivery } from '../../backend/services/deliveryService';
 import { useUIStore } from '@frontend/stores/useUIStore';
 import { manualPaymentProvider } from '../../backend/integrations/paymentProvider';
@@ -116,6 +118,8 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
   const [createdOrder, setCreatedOrder] = useState<Order | null>(null);
   /** PR-3 — khoá idempotency: giữ nguyên qua retry để không tạo đơn thứ hai. */
   const idempotencyKeyRef = useRef<string | null>(null);
+  const [workshopId, setWorkshopId] = useState(''); // '' = Laytr1x điều phối
+  useEffect(() => { if (createdOrder) window.scrollTo(0, 0); }, [createdOrder]); // thẻ thành công ở đầu trang
 
   const physicalItems = cart.filter(i => i.type === 'physical');
   const digitalItems = cart.filter(i => i.type === 'digital');
@@ -212,7 +216,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
 
     const newOrder: Order = {
       id: `ord-${Date.now()}`,
-      orderNumber: `#VCUBE-${randomSuffix}`,
+      orderNumber: `#LAYTR1X-${randomSuffix}`,
       date: displayDate,
       // Không hứa hạn giao khi chưa có đơn vị vận chuyển nào nhận đơn.
       estimatedDelivery: '',
@@ -297,21 +301,18 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
     }
 
     try {
-      // B1 — ĐƠN PHẢI XUỐNG DB TRƯỚC KHI BÁO THÀNH CÔNG. Đường ghi đi qua RANH GIỚI
-      // DUY NHẤT `orderGateway` (PR-3): flag `VITE_ATOMIC_ORDER=true` ⇒ RPC atomic
-      // `create_order_atomic`; mặc định ⇒ `OrderService.createOrder` (legacy).
-      // `user?.id` là `auth.uid()` thật để RLS `vcube_orders_owner_read` đọc lại được
-      // đơn của chính người đặt. RPC lỗi ⇒ ném lỗi thật, KHÔNG fallback âm thầm
-      // (fallback có thể tạo 2 đơn cho cùng một lần bấm).
+      // B1 — đơn phải xuống DB rồi mới báo thành công; đường ghi duy nhất là `orderGateway`
+      // (mặc định RPC atomic, `VITE_ATOMIC_ORDER=false` ⇒ legacy). Lỗi ⇒ ném, không fallback.
       const savedOrder = await getOrderGateway().createOrder(newOrder, {
         userId: user?.id,
         createdAtIso,
         idempotencyKey: idempotencyKeyRef.current,
+        assignedWorkshopId: workshopId || undefined,
       });
 
       // DIGITAL DELIVERY (#14) — best-effort, KHÔNG được làm hỏng luồng đặt hàng.
       // Chỉ gọi khi giỏ có dòng file số. Đơn vừa tạo thường còn `awaiting_payment` ⇒ RPC trả
-      // 0 dòng (đúng trạng thái, không phải lỗi): tệp sẽ được cấp sau khi VCUBE xác nhận tiền.
+      // 0 dòng (đúng trạng thái, không phải lỗi): tệp sẽ được cấp sau khi Laytr1x xác nhận tiền.
       // Lỗi RPC (ví dụ khách vãng lai chưa có quyền `42501`) ⇒ toast trung thực + log, đơn vẫn
       // coi là đã tạo vì DB đã nhận.
       if (digitalItems.length > 0) {
@@ -321,7 +322,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
             showToast(`Đã cấp ${deliveredFiles.length} tệp CAD vào Thư viện tệp.`, 'success');
           } else {
             showToast(
-              'Đơn đã tạo. Tệp CAD sẽ xuất hiện trong Thư viện tệp sau khi VCUBE xác nhận thanh toán.',
+              'Đơn đã tạo. Tệp CAD sẽ xuất hiện trong Thư viện tệp sau khi Laytr1x xác nhận thanh toán.',
               'info'
             );
           }
@@ -389,11 +390,8 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
               </p>
             </div>
 
-            {/*
-              OPS-01: dùng SNAPSHOT `createdOrder.payment.transferInstructions` (đã ghi cùng đơn)
-              qua component dùng chung — không đọc lại `app_settings`, không lặp logic hiển thị.
-              M1-02: đơn mock đã paid bằng DEMO nên KHÔNG hiện hướng dẫn chuyển khoản.
-            */}
+            <PrintFileNotice items={createdOrder.items} />
+            {/* OPS-01: hiện SNAPSHOT hướng dẫn chuyển khoản đã ghi cùng đơn; đơn mock đã paid DEMO nên không hiện. */}
             {mockMode ? (
               <div className="space-y-1 rounded-md border border-info/20 bg-info-tint p-3 text-sm">
                 <p className="flex items-center gap-1.5 font-semibold text-fg">
@@ -684,6 +682,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                     />
                   )}
                 </Field>
+                {!mockMode && physicalItems.length > 0 && <div className="sm:col-span-2"><WorkshopPicker value={workshopId} onChange={setWorkshopId} /></div>}
                   </>
                 )}
               </div>
@@ -732,7 +731,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                   </div>
                   <div>
                     <strong className="block text-sm font-semibold text-fg">VietQR Ngân Hàng</strong>
-                    <span className="text-xs text-fg-muted">Chuyển khoản — VCUBE đối soát thủ công</span>
+                    <span className="text-xs text-fg-muted">Chuyển khoản — Laytr1x đối soát thủ công</span>
                   </div>
                 </label>
 
@@ -812,17 +811,17 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                       </div>
                       {!transferReadiness.configured && (
                         <p className="sm:col-span-2 font-medium text-warning">
-                          Còn thiếu: {transferReadiness.missing.map((field) => TRANSFER_FIELD_LABELS[field]).join(', ')} — liên hệ VCUBE trước khi chuyển khoản.
+                          Còn thiếu: {transferReadiness.missing.map((field) => TRANSFER_FIELD_LABELS[field]).join(', ')} — liên hệ Laytr1x trước khi chuyển khoản.
                         </p>
                       )}
                     </div>
                   ) : (
                     <div className="space-y-2 rounded-md border border-warning/20 bg-warning-tint p-3 text-xs text-fg-muted">
                       <p className="font-semibold text-warning">
-                        Chưa cấu hình thông tin chuyển khoản — liên hệ VCUBE
+                        Chưa cấu hình thông tin chuyển khoản — liên hệ Laytr1x
                       </p>
                       <p className="leading-relaxed">
-                        VCUBE chưa khai báo ngân hàng, số tài khoản và tên pháp nhân nhận chuyển khoản. Vui lòng liên hệ VCUBE để nhận thông tin chính xác trước khi chuyển khoản.
+                        Laytr1x chưa khai báo ngân hàng, số tài khoản và tên pháp nhân nhận chuyển khoản. Vui lòng liên hệ Laytr1x để nhận thông tin chính xác trước khi chuyển khoản.
                       </p>
                       {canConfigureTransferInfo && (
                         <Link
@@ -836,7 +835,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                     </div>
                   )}
                   <p className="pt-1 leading-relaxed text-fg-muted">
-                    Đơn hàng sẽ ở trạng thái CHỜ THANH TOÁN cho tới khi VCUBE đối soát được khoản chuyển. Xưởng chỉ bắt đầu in sau khi thanh toán được xác nhận.
+                    Đơn hàng sẽ ở trạng thái CHỜ THANH TOÁN cho tới khi Laytr1x đối soát được khoản chuyển. Xưởng chỉ bắt đầu in sau khi thanh toán được xác nhận.
                   </p>
                 </div>
               )}
@@ -1030,6 +1029,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
               )}
 
               {/* Submit Button */}
+              <PrintFileNotice items={cart} />
               <Button
                 type="submit"
                 variant="primary"
@@ -1048,7 +1048,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
               )}
 
               <p className="text-xs text-center leading-snug text-fg-subtle">
-                Bằng việc xác nhận đặt hàng, bạn đồng ý với Điều khoản Chế tác & Bản quyền thương mại của VCUBE.
+                Bằng việc xác nhận đặt hàng, bạn đồng ý với Điều khoản Chế tác & Bản quyền thương mại của Laytr1x.
               </p>
             </Card>
           </div>

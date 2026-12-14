@@ -1,5 +1,8 @@
-<!-- doc-meta: status=active; verified=2026-09-24; owner=thanh -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=thanh -->
 # Sự cố SEC-01 — `designer_profiles` bị đọc công khai (lộ PII nhận tiền)
+
+> **Snapshot lịch sử (sự cố 2026-09).** Bản vá SEC-01 đã áp; số hiện hành 2026-12-14: 16 migration ·
+> 33 bảng · 2 view · 97 policy bảng · 14 policy storage · 32 route · 670 test. Không sửa số đo lịch sử.
 
 > Tài liệu sự cố nội bộ. **Không** chứa PII thật; mọi email/tên người đã được che.
 > Các mốc chưa xác định để dạng placeholder (`<...>`), điền khi có dữ liệu thật.

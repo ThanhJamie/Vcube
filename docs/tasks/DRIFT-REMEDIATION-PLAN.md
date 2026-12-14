@@ -1,4 +1,9 @@
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=thanh -->
 # VCUBE — Kế hoạch xử lý drift tài liệu theo nguyên nhân gốc
+
+> **Snapshot lịch sử (2026-09-23).** Số hiện hành 2026-12-14: 16 migration · 33 bảng · 2 view ·
+> 97 policy bảng · 14 policy storage · 32 route · 670 test. Kế hoạch thi công hiện hành:
+> [W0](../superpowers/plans/2026-12-07-w0-money-stock-integrity.md).
 
 > **Ngày:** 2026-09-23
 > **Trạng thái:** **CHỐT KẾ HOẠCH — chưa thi hành code** (theo quyết định 2026-09-23).

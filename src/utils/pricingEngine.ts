@@ -275,7 +275,7 @@ export interface PricingEngineInput {
 }
 
 /**
- * VCUBE Core Slicer & Pricing Engine (PRC-005) - Inkiri Cost Model
+ * Laytr1x Core Slicer & Pricing Engine (PRC-005) - Inkiri Cost Model
  * Pure deterministic calculation - Integer VND safe output
  *
  * NGUỒN THAM SỐ (Đợt 9 / R1): `electricity_rate_vnd` và `labor_hourly_rate_vnd` đọc từ
@@ -968,7 +968,7 @@ export function comparePrintersForModel(
  * 1. Payment Gateway (2%)
  * 2. Designer Royalty (5% - 20% on physical, 90% on digital)
  * 3. Workshop MES Payout (BOM + Machine + Labor + 80% rush surcharge + 100% personalization)
- * 4. Platform Take-Rate (VCUBE marketplace margin)
+ * 4. Platform Take-Rate (Laytr1x marketplace margin)
  * Plus automated 7-day Escrow Buffer.
  */
 export function compute3SidedOrderFinancialSplit(params: {

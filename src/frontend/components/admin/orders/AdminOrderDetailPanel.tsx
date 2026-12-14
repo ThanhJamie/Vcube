@@ -261,7 +261,7 @@ export const AdminOrderDetailPanel: React.FC<AdminOrderDetailPanelProps> = ({
   const gateApplies = printFileGateAppliesTo(stage);
   /** `statusStageIndex >= 3` ⇒ đã qua bước vào sản xuất (xem `PRINTING_STAGE_INDEX`). */
   const inProduction = !gateApplies;
-  const fileGate = evaluatePrintFileGate(order.items);
+  const fileGate = evaluatePrintFileGate(order.items, order.printVerification);
   const gateReason = formatPrintFileGateReason(fileGate);
 
   const paid = !refunded && isPaidPayment(order);

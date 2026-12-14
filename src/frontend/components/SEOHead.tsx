@@ -19,7 +19,7 @@ export const SEOHead: React.FC<SEOHeadProps> = ({
 }) => {
   useEffect(() => {
     // 1. Set document title
-    const fullTitle = `${title} | VCUBE Vietnam Precision Additive Manufacturing`;
+    const fullTitle = `${title} | Laytr1x Vietnam Precision Additive Manufacturing`;
     document.title = fullTitle;
 
     // Helper to update or create meta tag

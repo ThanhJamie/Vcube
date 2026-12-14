@@ -1,5 +1,7 @@
-<!-- doc-meta: status=active; verified=2026-10-21; owner=commerce-auth -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=commerce-auth -->
 # HANDOFF — Phase 3a: App.tsx bỏ localStorage cache DB-backed + mock rỗng D11l
+
+> **Snapshot lịch sử (đợt tối ưu 2026-10, DONE 2026-10-21).** Số hiện hành (2026-12-14): 16 migration · 33 bảng · 2 view · 97 policy bảng · 14 policy storage · 32 route · 670 test. Số đo trong tài liệu giữ nguyên giá trị lịch sử.
 
 > **Trạng thái: DONE.** Chỉ sửa **`src/App.tsx`** (+ file handoff này). Không commit/push.
 > `npm run lint` PASS · `npx vite build --outDir dist-ssr/p3a` PASS · **grep cache/mock = 0**.

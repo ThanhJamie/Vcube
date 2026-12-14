@@ -138,7 +138,7 @@ export const CustomIdeaRequestModal: React.FC<CustomIdeaRequestModalProps> = ({
         return;
       }
 
-      const successMsg = 'Đã gửi yêu cầu tư vấn ý tưởng CAD 3D thành công! Kỹ sư VCUBE sẽ liên hệ lại sớm nhất.';
+      const successMsg = 'Đã gửi yêu cầu tư vấn ý tưởng CAD 3D thành công! Kỹ sư Laytr1x sẽ liên hệ lại sớm nhất.';
 
       if (onShowToast) {
         onShowToast(successMsg);
@@ -175,7 +175,7 @@ export const CustomIdeaRequestModal: React.FC<CustomIdeaRequestModalProps> = ({
     { value: 'pa12-cf', label: 'Nylon PA12-CF (gia cường sợi carbon)' },
     { value: 'tough-resin', label: 'Resin dai (bề mặt siêu nét & mịn)' },
     { value: 'tpu-95a', label: 'TPU 95A (cao su đàn hồi giảm chấn)' },
-    { value: 'consult', label: 'Nhờ kỹ sư VCUBE đề xuất vật liệu tối ưu' },
+    { value: 'consult', label: 'Nhờ kỹ sư Laytr1x đề xuất vật liệu tối ưu' },
   ];
 
   const budgetOptions = [
@@ -222,7 +222,7 @@ export const CustomIdeaRequestModal: React.FC<CustomIdeaRequestModalProps> = ({
               {(
                 <>
                   <strong className="text-fg font-semibold block mb-0.5">Quy trình tiếp nhận & bảo mật bản quyền:</strong>
-                  Bạn có thể cung cấp bản vẽ tay, ảnh chụp hiện trạng hoặc kích thước sơ bộ. Đội ngũ kỹ sư VCUBE sẽ phân tích tính khả thi chế tạo (DFM), bảo mật 100% ý tưởng và liên hệ gửi báo giá dự toán trong vòng 24 giờ làm việc.
+                  Bạn có thể cung cấp bản vẽ tay, ảnh chụp hiện trạng hoặc kích thước sơ bộ. Đội ngũ kỹ sư Laytr1x sẽ phân tích tính khả thi chế tạo (DFM), bảo mật 100% ý tưởng và liên hệ gửi báo giá dự toán trong vòng 24 giờ làm việc.
                 </>
               )}
             </div>

@@ -1,4 +1,4 @@
-<!-- doc-meta: status=active; verified=2026-11-12; owner=vcube-po; wave=W1 -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=vcube-po -->
 # PO ACCEPTANCE — W1 (containment P0-6/P0-2 + Admin A0)
 
 > **⚠️ BẢN CŨ (R1) — đã được thay bằng [`PO-ACCEPTANCE-W1-R2.md`](./PO-ACCEPTANCE-W1-R2.md).**

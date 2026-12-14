@@ -4,12 +4,12 @@
  * Mục tiêu PR-3: chuyển việc tạo đơn từ chuỗi lời gọi client-side sang MỘT RPC
  * server-side atomic, nhưng không làm gãy luồng hiện tại khi chưa apply SQL.
  *
- *   * `LegacyOrderGateway` — bọc `OrderService.createOrder` (hành vi cũ, mặc định).
- *   * `RpcOrderGateway`    — gọi `public.create_order_atomic` / `confirm_payment_atomic`
- *                            (xem `scripts/sql/2026-11-09-order-atomic.sql`).
+ *   * `RpcOrderGateway`    — MẶC ĐỊNH; gọi `public.create_order_atomic` / `confirm_payment_atomic`
+ *                            (xem `supabase/migrations/20261112_runtime_reconciliation.sql`).
+ *   * `LegacyOrderGateway` — bọc `OrderService.createOrder`; chỉ dùng khi opt-out.
  *
- * BẬT/TẮT bằng biến môi trường `VITE_ATOMIC_ORDER === 'true'` (mặc định: legacy).
- * Khi flag BẬT và RPC lỗi, gateway NÉM lỗi thật — CheckoutView hiện lỗi và KHÔNG
+ * Opt-out bằng `VITE_ATOMIC_ORDER=false` (đường cũ KHÔNG chống tạo đơn trùng khi retry).
+ * Khi dùng RPC và RPC lỗi, gateway NÉM lỗi thật — CheckoutView hiện lỗi và KHÔNG
  * fallback sang legacy (fallback âm thầm có thể tạo 2 đơn cho cùng một lần bấm).
  *
  * LUẬT TRUNG THỰC DỮ LIỆU:
@@ -76,21 +76,27 @@ export class OrderGatewayError extends Error {
 }
 
 /** Đọc feature flag. `import.meta.env` không có type sẵn (repo không cài `vite/client`). */
-export function isAtomicOrderEnabled(): boolean {
-  const env = (import.meta as unknown as { env?: Record<string, unknown> }).env;
-  return env?.VITE_ATOMIC_ORDER === 'true';
+export function isAtomicOrderEnabled(
+  env: Record<string, unknown> | undefined = (import.meta as unknown as { env?: Record<string, unknown> }).env,
+): boolean {
+  return String(env?.VITE_ATOMIC_ORDER) !== 'false';
 }
 
-/** Gateway đang bật theo feature flag — mặc định legacy. */
+/** Gateway đang bật theo feature flag — mặc định RPC atomic. */
 export function getOrderGateway(): OrderGateway {
   return isAtomicOrderEnabled() ? new RpcOrderGateway() : new LegacyOrderGateway();
 }
 
 // ===========================================================================
-// Legacy — hành vi y nguyên trước PR-3 (nhiều bước client-side trong OrderService)
+// Legacy (opt-out) — hành vi trước PR-3 (nhiều bước client-side trong OrderService)
 // ===========================================================================
 export class LegacyOrderGateway implements OrderGateway {
   async createOrder(order: OrderDraft, options: CreateOrderGatewayOptions = {}): Promise<Order> {
+    if (!options.idempotencyKey?.trim()) {
+      throw new OrderGatewayError(
+        'Đường ghi đơn cũ cần idempotencyKey để retry an toàn. Bỏ VITE_ATOMIC_ORDER=false hoặc truyền khoá.',
+      );
+    }
     const legacyOptions: CreateOrderOptions = {
       userId: options.userId,
       createdAtIso: options.createdAtIso,

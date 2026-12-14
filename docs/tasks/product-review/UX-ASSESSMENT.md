@@ -1,4 +1,4 @@
-<!-- doc-meta: status=active; verified=2026-10-23; owner=design-foundation -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=design-foundation -->
 # UX ASSESSMENT — "nhìn và dùng thử" (guest quan sát thật, persona khác theo code)
 
 > Quan sát: Chromium headless, DB demo `[MẪU]`, 2026-10-23 · 33 ảnh trong `screens/`.

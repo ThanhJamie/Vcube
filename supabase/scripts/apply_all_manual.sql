@@ -553,34 +553,6 @@ begin
   end if;
 end
 $do$;
--- warranty_claims: yeu cau bao hanh do khach tao cho don cua chinh minh (09 §4).
-create table if not exists public.warranty_claims (
-    id           uuid primary key default gen_random_uuid(),
-    order_id     text not null references public.orders(id) on delete cascade,
-    user_id      uuid references auth.users(id) on delete set null,
-    reason       text not null,
-    description  text not null default '',
-    photo_paths  text[] not null default '{}',
-    status       text not null default 'submitted'
-                 check (status in ('submitted','reviewing','approved','rejected','resolved')),
-    resolution   text not null default '',
-    handled_by   uuid,
-    created_at   timestamptz not null default now(),
-    updated_at   timestamptz not null default now()
-);
-
--- order_files: file CAD thuoc mot don hang. Day la thu mo khoa DoD #19
--- (tai file CAD sau khi mua bang createSignedUrl) — thay cho heuristic
--- `orders.items::text like '%name%'` trong policy storage.
-create table if not exists public.order_files (
-    id            uuid primary key default gen_random_uuid(),
-    order_id      text not null references public.orders(id) on delete cascade,
-    product_id    text,
-    storage_path  text not null,
-    license       text not null default 'personal',
-    created_at    timestamptz not null default now()
-);
-
 -- pricing_config (số ít) = VIEW tương thích cho code cũ.
 -- security_invoker = true để view KHÔNG bỏ qua RLS của bảng gốc.
 do $do$
@@ -688,6 +660,24 @@ do $do$ begin
              or (marketplace_fee_percent >= 0 and marketplace_fee_percent <= 30));
   end if;
 end $do$;
+
+create table if not exists public.designer_profiles (
+    id               uuid primary key default gen_random_uuid(),
+    user_id          uuid references auth.users(id) on delete cascade,
+    display_name     text default '',
+    bio              text default '',
+    portfolio_url    text default '',
+    avatar_url       text default '',
+    bank_name        text default '',
+    bank_account     text default '',
+    tax_id           text default '',
+    royalty_percent  numeric not null default 10,
+    verified_status  text not null default 'Pending',
+    rating           numeric,
+    total_sales      numeric not null default 0,
+    created_at       timestamptz not null default now(),
+    updated_at       timestamptz not null default now()
+);
 
 -- Royalty có thể cao hơn phí sàn ⇒ biên 0..100.
 do $do$ begin
@@ -815,6 +805,35 @@ create table if not exists public.orders (
     created_at           timestamptz not null default now(),
     updated_at           timestamptz not null default now()
 );
+
+-- warranty_claims: yeu cau bao hanh do khach tao cho don cua chinh minh (09 §4).
+create table if not exists public.warranty_claims (
+    id           uuid primary key default gen_random_uuid(),
+    order_id     text not null references public.orders(id) on delete cascade,
+    user_id      uuid references auth.users(id) on delete set null,
+    reason       text not null,
+    description  text not null default '',
+    photo_paths  text[] not null default '{}',
+    status       text not null default 'submitted'
+                 check (status in ('submitted','reviewing','approved','rejected','resolved')),
+    resolution   text not null default '',
+    handled_by   uuid,
+    created_at   timestamptz not null default now(),
+    updated_at   timestamptz not null default now()
+);
+
+-- order_files: file CAD thuoc mot don hang. Day la thu mo khoa DoD #19
+-- (tai file CAD sau khi mua bang createSignedUrl) — thay cho heuristic
+-- `orders.items::text like '%name%'` trong policy storage.
+create table if not exists public.order_files (
+    id            uuid primary key default gen_random_uuid(),
+    order_id      text not null references public.orders(id) on delete cascade,
+    product_id    text,
+    storage_path  text not null,
+    license       text not null default 'personal',
+    created_at    timestamptz not null default now()
+);
+
 
 -- ------------------------------------------------------------------------------
 -- 3b. DOANH THU 3 BÊN — snapshot & payout trên `orders` (Đợt 25)
@@ -1000,23 +1019,6 @@ create table if not exists public.kyc_records (
     created_at    timestamptz not null default now()
 );
 
-create table if not exists public.designer_profiles (
-    id               uuid primary key default gen_random_uuid(),
-    user_id          uuid references auth.users(id) on delete cascade,
-    display_name     text default '',
-    bio              text default '',
-    portfolio_url    text default '',
-    avatar_url       text default '',
-    bank_name        text default '',
-    bank_account     text default '',
-    tax_id           text default '',
-    royalty_percent  numeric not null default 10,
-    verified_status  text not null default 'Pending',
-    rating           numeric,
-    total_sales      numeric not null default 0,
-    created_at       timestamptz not null default now(),
-    updated_at       timestamptz not null default now()
-);
 
 create table if not exists public.customer_profiles (
     id                uuid primary key default gen_random_uuid(),
@@ -1616,6 +1618,7 @@ begin
     update public.workshop_materials
        set current_stock_grams = greatest(0, coalesce(current_stock_grams, 0) - new.grams),
            stock_status = case
+             when greatest(0, coalesce(current_stock_grams, 0) - new.grams) <= 0 then 'OutOfStock'
              when greatest(0, coalesce(current_stock_grams, 0) - new.grams) <= low_stock_threshold_grams then 'LowStock'
              else 'Tracking' end,
            updated_at = now()
@@ -1973,7 +1976,7 @@ commit;
 
 -- ##############################################################################
 -- PHẦN 3/12 — supabase/migrations/20261010_harden_rls.sql
--- HARDEN RLS — toàn bộ policy do file này tạo (90 policy bảng + 7 policy storage). Tự dọn policy cũ/lạ.
+-- HARDEN RLS — toàn bộ policy do file này tạo (90 policy bảng + 16 policy storage). Tự dọn policy cũ/lạ.
 -- ##############################################################################
 
 -- ==============================================================================
@@ -2914,6 +2917,9 @@ $do$;
 --     `current_workshop_partner_id()`) ⇒ CHỈ được đổi 4 cột:
 --         status, status_stage_index, layer_progress, updated_at
 --     đổi bất kỳ cột nào khác ⇒ `raise exception` 42501 nêu rõ tên cột bị chặn.
+--   * với xưởng được giao, từ 2026-12-14 còn: được ghi thêm `carrier`; đơn phải đã thanh
+--     toán và chưa kết thúc; nấc chỉ giữ nguyên hoặc +1; `status` khớp nấc
+--     (MY_ORDER_STATUS_BY_STAGE), `completed` chỉ từ nấc 7; vào nấc 7 phải có mã vận đơn.
 --   * MỌI trường hợp khác (khách, xưởng khác, service_role, SQL tay không có auth.uid())
 --     ⇒ `return new`, để RLS quyết định — trigger KHÔNG tự chặn ai ở đây.
 --
@@ -2926,7 +2932,10 @@ security definer
 set search_path = public
 as $fn$
 declare
-  v_allowed text[] := array['status','status_stage_index','layer_progress','updated_at'];
+  v_allowed text[] := array['status','status_stage_index','layer_progress','carrier','updated_at'];
+  v_by_stage text[] := array['pending_payment','processing','processing','processing','printing','post_processing','packaging','shipping'];
+  v_from    int := coalesce(old.status_stage_index, 0);
+  v_to      int := coalesce(new.status_stage_index, 0);
   v_partner text;
   v_new     jsonb;
   v_old     jsonb;
@@ -2954,9 +2963,29 @@ begin
       from jsonb_object_keys(v_new) k
      where v_new -> k is distinct from v_old -> k;
 
-    raise exception 'VCUBE: xưởng in chỉ được đổi status/status_stage_index/layer_progress/updated_at của đơn được giao (bị chặn: %)',
+    raise exception 'VCUBE: xưởng in chỉ được đổi status/status_stage_index/layer_progress/carrier/updated_at của đơn được giao (bị chặn: %)',
       coalesce(v_changed, '?')
       using errcode = 'insufficient_privilege';
+  end if;
+
+  if old.status in ('completed','cancelled') then
+    raise exception 'Đơn đã kết thúc — xưởng không sửa được nữa.' using errcode = '42501';
+  end if;
+  if coalesce(old.payment_status, '') <> 'paid' then
+    raise exception 'Chưa xác nhận thanh toán — xưởng chưa cập nhật được đơn.' using errcode = '42501';
+  end if;
+  if v_to not in (v_from, v_from + 1) or v_to > 7 then
+    raise exception 'Xưởng chỉ được tiến từng nấc, không lùi (% → %).', v_from, v_to using errcode = '42501';
+  end if;
+  if (new.status is distinct from old.status or v_to <> v_from)
+     and new.status is distinct from v_by_stage[v_to + 1]
+     and not (new.status = 'completed' and v_from = 7) then
+    raise exception 'Trạng thái "%" không khớp nấc %.', new.status, v_to using errcode = '42501';
+  end if;
+  if v_to = 7 and v_from = 6
+     and (nullif(btrim(new.carrier ->> 'name'), '') is null
+          or nullif(btrim(new.carrier ->> 'trackingCode'), '') is null) then
+    raise exception 'Nhập đơn vị vận chuyển và mã vận đơn trước khi giao hàng.' using errcode = '22023';
   end if;
 
   return new;
@@ -3098,12 +3127,23 @@ declare
   v_ok text[] := array[
     'vcube_product_images_public_read',
     'vcube_product_images_admin_write',
+    'vcube_product_images_designer_rw',           -- #14 (20261112_runtime_reconciliation.sql)
     'vcube_cad_files_admin_all',
-    'vcube_cad_files_buyer_read',
     'vcube_cad_files_order_files_read',
+    'vcube_cad_files_workshop_print_read',         -- #16: xưởng được giao tải tệp in
+    -- #16 (20261114_w21_containment.sql) tách `digital_owner_rw`/`cad_owner_rw` (ALL) thành 4 policy
+    -- mỗi scheme để UPDATE/DELETE mang guard "tệp đã bán" (`fn_asset_sold`). Tên cũ giữ lại cho
+    -- DB chưa chạy #16 ⇒ bước 8.2 không dọn nhầm.
     'vcube_cad_files_digital_owner_rw',
-    -- W2b / T25 (20261013110000_storage_scheme.sql): chủ file tự quản trong cad/<uid>/
-    'vcube_cad_files_cad_owner_rw'
+    'vcube_cad_files_digital_owner_select',
+    'vcube_cad_files_digital_owner_insert',
+    'vcube_cad_files_digital_owner_update',
+    'vcube_cad_files_digital_owner_delete',
+    'vcube_cad_files_cad_owner_rw',
+    'vcube_cad_files_cad_owner_select',
+    'vcube_cad_files_cad_owner_insert',
+    'vcube_cad_files_cad_owner_update',
+    'vcube_cad_files_cad_owner_delete'
   ];
 begin
   if to_regclass('storage.objects') is null then
@@ -3172,32 +3212,18 @@ begin
     raise warning 'cad-files: chua co public.order_files — chi con policy heuristic orders.items';
   end if;
 
-  -- cad-files (2/2): đường LUI cho đơn đã mua trước khi bảng order_files tồn tại.
-  -- LƯU Ý: đây là heuristic dựa trên orders.items (JSONB, chứa đường dẫn/tên file).
-  if to_regclass('public.orders') is not null
-     and public._vcube_has_columns('orders', array['user_id','items']) then
-    execute 'drop policy if exists vcube_cad_files_buyer_read on storage.objects';
-    execute $pol$create policy vcube_cad_files_buyer_read on storage.objects
-               for select to authenticated
-               using (
-                 bucket_id = 'cad-files'
-                 and exists (
-                   select 1 from public.orders o
-                    where o.user_id::text = (select auth.uid())::text
-                      and o.items::text like '%' || storage.objects.name || '%'
-                 )
-               )$pol$;
-    raise notice 'OK    cad-files: policy đọc cho người mua (heuristic orders.items)';
-  else
-    raise warning 'cad-files: chưa tạo được policy người mua (thiếu orders.user_id/items). Dùng signed URL.';
-  end if;
-  -- cad-files (3/4): DESIGNER tự quản file số của mình — quy ước digital/<auth.uid()>/...
-  -- ĐÂY LÀ ĐIỀU KIỆN SỐNG CÒN của mục 1a (bán file số): bucket cad-files là PRIVATE và trước
-  -- policy này chỉ có admin + người mua, nên designer KHÔNG upload/tải được file của chính
-  -- mình ⇒ tính năng lõi của chợ 3 bên không chạy được.
+  -- cad-files (2/2): KHÔNG tạo lại policy đọc theo `orders.items`. `items` do client gửi nên ai biết
+  -- đường dẫn đều tự cấp quyền được (không cần trả tiền, không xét thu hồi). Người mua chỉ đọc qua
+  -- `vcube_cad_files_order_files_read`.
+  execute 'drop policy if exists vcube_cad_files_buyer_read on storage.objects';
+  -- cad-files (3/4): LEGACY — designer tự quản tệp số CŨ trong digital/<auth.uid()>/...
+  -- (scheme upload hiện tại là cad/<uid>/<uuid>/<file> — xem #16). Bucket cad-files là PRIVATE nên
+  -- nếu thiếu policy này, chủ tệp cũ không đọc/ghi được tệp của chính mình.
   -- Phạm vi hẹp có chủ ý: chỉ đúng thư mục cấp 1 = 'digital' và cấp 2 = uid của người gọi,
   -- nên designer A KHÔNG chạm được file của designer B, và không chạm được file CAD của đơn
   -- (những file đó nằm ngoài digital/<uid>/). Khách vẫn không có quyền gì trên bucket này.
+  -- ⚠️ Chạy lại harden SAU #16 sẽ tạo lại bản `ALL` này (không có guard "tệp đã bán") ⇒ sau khi
+  --    rerun harden PHẢI chạy lại #16 để tệp đã bán không bị sửa/xoá.
   execute 'drop policy if exists vcube_cad_files_digital_owner_rw on storage.objects';
   execute $pol$create policy vcube_cad_files_digital_owner_rw on storage.objects
              for all to authenticated
@@ -3210,21 +3236,11 @@ begin
   raise notice 'OK    cad-files: designer tự quản file số trong digital/<uid>/';
 
   -- cad-files (4/4): CHỦ FILE tự quản file CAD (upload/báo giá) — quy ước cad/<auth.uid()>/<uuid>/<file>,
-  -- scheme chốt tại T25. Định nghĩa dưới đây TRÙNG khớp với migration forward
-  -- 20261013110000_storage_scheme.sql (file đó vẫn là nguồn chạy trên prod). Giữ ở harden để khi
-  -- harden được chạy lại (rebuild), bước 8.2 KHÔNG dọn mất policy này — nó nằm trong v_ok.
-  -- Phạm vi hẹp có chủ ý: chỉ đúng thư mục cấp 1 = 'cad' và cấp 2 = uid của người gọi, nên chủ A
-  -- KHÔNG chạm được file của chủ B. File phẳng cũ `cad/<file>` (foldername[2] NULL) không khớp.
-  execute 'drop policy if exists vcube_cad_files_cad_owner_rw on storage.objects';
-  execute $pol$create policy vcube_cad_files_cad_owner_rw on storage.objects
-             for all to authenticated
-             using (bucket_id = 'cad-files'
-                    and (storage.foldername(name))[1] = 'cad'
-                    and (storage.foldername(name))[2] = (select auth.uid())::text)
-             with check (bucket_id = 'cad-files'
-                    and (storage.foldername(name))[1] = 'cad'
-                    and (storage.foldername(name))[2] = (select auth.uid())::text)$pol$;
-  raise notice 'OK    cad-files: chủ file tự quản trong cad/<uid>/';
+  -- scheme chốt tại T25 (20261013110000_storage_scheme.sql tạo `vcube_cad_files_cad_owner_rw` dạng ALL).
+  -- KHÔNG tạo lại ở đây: #16 (20261114_w21_containment.sql) thay nó bằng 4 policy
+  -- `vcube_cad_files_cad_owner_select/insert/update/delete` có guard "tệp đã bán" qua
+  -- `public.fn_asset_sold()` — hàm đó chỉ tồn tại SAU file này, nên harden không thể tự định nghĩa.
+  -- Rerun harden vẫn an toàn: các tên đó nằm trong `v_ok` nên bước 8.2 không dọn chúng.
 end
 $do$;
 
@@ -3438,10 +3454,10 @@ declare
   v_role text;
   v_name text;
 begin
-  -- Guard ĐÓNG: chỉ đúng 'designer' là designer; tất cả còn lại (admin, lab,
-  -- workshop, null, rác…) → customer. Không tin bất kỳ giá trị nào khác.
+  -- Guard ĐÓNG: chỉ 'designer' và 'lab' (xưởng in) được tự chọn; còn lại (admin, rác…)
+  -- → customer. Tài khoản 'lab' mới CHƯA thấy đơn nào: phải nộp hồ sơ xưởng và được admin duyệt.
   v_role := case
-              when new.raw_user_meta_data->>'role' = 'designer' then 'designer'
+              when new.raw_user_meta_data->>'role' in ('designer', 'lab') then new.raw_user_meta_data->>'role'
               else 'customer'
             end;
 
@@ -4173,7 +4189,12 @@ commit;
 --
 -- MỤC TIÊU: chủ file tự đọc/ghi/xoá file của mình trong `cad/<uid>/...`; người khác KHÔNG.
 -- Bucket `cad-files` là PRIVATE; policy admin (`vcube_cad_files_admin_all`) và policy người
--- mua (`vcube_cad_files_order_files_read` / `vcube_cad_files_buyer_read`) KHÔNG đổi.
+-- mua (`vcube_cad_files_order_files_read`) KHÔNG đổi.
+--
+-- ⚠️ ĐÃ BỊ #16 THAY THẾ: `20261114_w21_containment.sql` drop `vcube_cad_files_cad_owner_rw` và tạo
+--    4 policy `vcube_cad_files_cad_owner_select/insert/update/delete` (UPDATE/DELETE chặn tệp đã
+--    bán qua `public.fn_asset_sold`). ĐỪNG chạy lại file này SAU #16 — nó sẽ tạo lại bản `ALL`
+--    không có guard đó.
 --
 -- VÌ SAO `(select auth.uid())`: gói trong subquery để Postgres initplan hoá một lần cho cả
 -- câu truy vấn thay vì gọi lại mỗi hàng (đúng mẫu của 20261010_harden_rls.sql).
@@ -4192,8 +4213,8 @@ commit;
 --   `foldername` và `auth.uid()`. `select ... from storage.objects` bằng user A phải chỉ thấy
 --   object dưới `cad/<uid-A>/...`.
 --
--- DRAFT: file này do subagent soạn, CHƯA áp lên production. H áp theo §1.4 của
--- docs/tasks/DRIFT-TASKS.md (backup + SQL Editor + post-check).
+-- TRẠNG THÁI: ĐÃ ÁP production 2026-10-23 (chủ dự án chạy SQL Editor; post-check PASS).
+-- File giữ lại làm migration chính thức — không cần chạy lại nếu DB đã có policy.
 begin;
 
 do $do$
@@ -4344,7 +4365,7 @@ select id, email, role, kyc_status
 -- ⚠️ Các con số "kỳ vọng" bên dưới được TÍNH ĐỘNG lúc sinh file (đếm lệnh create table
 -- if not exists trong 20260901 + đọc allowlist v_keep/v_ok của 20261010), KHÔNG hardcode:
 -- tại thời điểm W2b là 32 bảng · 94 policy bảng ·
--- 7 policy storage. Nếu số khi bạn dán KHÁC "kỳ vọng" ở đây thì
+-- 16 policy storage. Nếu số khi bạn dán KHÁC "kỳ vọng" ở đây thì
 -- migration CHƯA được áp đủ (hoặc còn policy lạ), KHÔNG phải lỗi của file này.
 
 -- 5.1 — Tổng số bảng thật trong schema public (kỳ vọng 32)
@@ -4402,7 +4423,7 @@ select c.relname as bang_chua_bat_rls
   join pg_namespace n on n.oid = c.relnamespace
  where n.nspname = 'public' and c.relkind = 'r' and not c.relrowsecurity;
 
--- 5.8 — Số policy đang có (kỳ vọng 94 policy bảng + 7 policy storage)
+-- 5.8 — Số policy đang có (kỳ vọng 94 policy bảng + 16 policy storage)
 select count(*) as so_policy_bang from pg_policies where schemaname = 'public';
 select count(*) as so_policy_storage from pg_policies where schemaname = 'storage';
 

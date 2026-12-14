@@ -46,6 +46,7 @@ export interface PrintFileItemLike {
   id?: string | null;
   name?: string | null;
   type?: string | null;
+  productId?: string | null;
   printFile?: PrintFileRef | null;
 }
 
@@ -131,6 +132,10 @@ export function evaluatePrintFile(
   verification?: PrintFileVerification,
 ): PrintFileItemReadiness {
   const ref = item.printFile;
+  // Dòng catalog không lưu tham chiếu tệp: máy chủ xác minh theo productId là đủ.
+  if (!ref && item.productId && verifiedCatalogSet(verification).has(item.productId)) {
+    return { itemId: item.id ?? null, itemName: (item.name ?? '').trim() || 'Dòng hàng', state: 'ready', ready: true, reason: null };
+  }
   if (!ref || typeof ref !== 'object') {
     return notReady(item, 'missing', 'chưa có tệp in cho dòng hàng này');
   }

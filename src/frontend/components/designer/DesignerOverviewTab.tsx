@@ -266,11 +266,11 @@ export const DesignerOverviewTab: React.FC<DesignerOverviewTabProps> = ({
                 CHÍNH SÁCH ĐỒNG BỘ ẤN PHẨM
               </p>
               <h3 className="text-lg font-bold tracking-tight text-fg">
-                Đồng bộ trực tiếp vào cơ sở dữ liệu
+                Ấn phẩm được duyệt trước khi lên sàn
               </h3>
               <p className="text-sm leading-relaxed text-fg-muted">
-                Mọi ấn phẩm do bạn tạo mới hoặc điều chỉnh giá sẽ tự động được lưu vào cơ sở dữ
-                liệu ấn phẩm chung của VCUBE, xuất hiện ngay trên sàn VCUBE và hệ thống báo giá in.
+                Ấn phẩm bạn tạo được lưu ở trạng thái chờ duyệt. Sản phẩm chỉ xuất hiện trên sàn sau khi quản trị viên
+                Laytr1x xuất bản.
               </p>
             </div>
             <Button variant="primary" fullWidth onClick={() => onTabChange('wizard')}>

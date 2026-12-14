@@ -1,4 +1,4 @@
-<!-- doc-meta: status=active; verified=2026-10-20; owner=review-consistency -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=review-consistency -->
 # REVIEW R1 — Cross-page consistency (W4) · cây tích hợp W2+W3
 
 > **Lịch sử:** AuthModal đã bị xoá ở wave1/auth; các dòng nhắc `AuthModal` dưới đây là bối cảnh

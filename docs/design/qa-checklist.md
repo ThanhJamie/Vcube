@@ -1,9 +1,19 @@
-<!-- doc-meta: status=active; verified=2026-09-24; owner=thanh -->
-# VCUBE — Manual QA Checklist (post-refactor phase gate)
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=thanh -->
+# VCUBE — Manual QA Checklist (snapshot 2026-09; current smoke ở `browser-smoke-qa.md`)
 
-**Purpose.** The repo has **no unit-test runner** (`npm run lint` is `tsc --noEmit`); the only automated test is the integration script `scripts/test-catalog-sync.ts` (`npx tsx scripts/test-catalog-sync.ts`). This file is the manual gate that must be walked after **every** UI/UX + feature refactor phase. A human or a browser-automation agent executes it and attaches results using the template in [`## Reporting`](#reporting).
+> **Snapshot lịch sử (2026-09).** Checklist per-page dưới đây giữ nguyên baseline 2026-09 để tra
+> cứu; nhiều “baseline bug” đã được sửa và route table đã chuyển khỏi `App.tsx`.
+> **Số hiện hành 2026-12-14:** 16 migration · 33 bảng · 2 view · 97 policy bảng · 14 policy storage ·
+> 32 route · **690 test / 57 file**. Automation hiện có: `npm run test:unit`, `npm run check`
+> (25 gate) và smoke browser ở [`browser-smoke-qa.md`](./browser-smoke-qa.md). Khi mâu thuẫn, code thắng.
 
-**Route source of truth:** `src/App.tsx` (route table `<Routes>`; screen mapping `getCurrentScreenFromPath()`; `CHROMELESS_SCREENS`). If a route is added, removed or renamed there, this file must be updated in the same change.
+**Purpose.** Repo hiện có unit suite (`npm run test:unit` — 690 test / 57 file), gate tổng
+(`npm run check` — 24 gate) và integration script `scripts/test-catalog-sync.ts`; checklist này
+là bản manual QA lịch sử, không phải nguồn sự thật duy nhất.
+
+**Route source of truth:** `src/frontend/routes/AppRoutes.tsx` (`<Routes>`; 32 route = 24 màn + 8
+redirect). `src/App.tsx` chỉ còn shell (354 dòng). Nếu route đổi, chạy
+`node scripts/gen-routes-doc.mjs` và cập nhật checklist smoke hiện hành.
 
 > **Cập nhật 2026-11-10 (QA-BROWSER-01):** route table hiện nằm ở
 > `src/frontend/routes/AppRoutes.tsx` (`src/App.tsx` chỉ còn shell). Checklist smoke nhanh

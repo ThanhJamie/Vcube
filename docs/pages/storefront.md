@@ -1,3 +1,5 @@
+<!-- doc-meta: status=active; verified=2026-12-14; owner=thanh -->
+
 # VCUBE Specification: Storefront & Public Engineering Pages
 
 ## 1. System Scope & Architecture Overview
@@ -14,7 +16,15 @@ The Storefront & Public Engineering views of VCUBE represent the primary custome
 | `/quote` (alias `/tool-3d`) | `Tool3DView.tsx` | Yes (`React.lazy`) | Public | Instant WebAssembly CAD parser, 3D Mesh Repair, Slicing Analysis, B.O.M. Cost Calculator |
 | `/personalize` (alias `/personalize/:productId`) | `PersonalizeView.tsx` | No | Public | 3D Text Laser Engraving, Vector Logo Upload, Exploded-View Inspection |
 | `/auth/login` (alias `/login`) | `LoginView.tsx` | No | Public | Email/Password Auth, Google OAuth (flag-gated, currently off), Role-based Redirection |
-| `/auth/register` (alias `/register`) | `RegisterView.tsx` | No | Public | Account Registration, Password Strength Meter, Email Verification Notice |
+| `/auth/register` (alias `/register`) | `RegisterView.tsx` | No | Public | Account Registration (customer/designer), Password Strength Meter, Email Verification Notice |
+
+Tổng route toàn app: **32 route = 24 màn + 8 redirect** (`docs/pages/_routes.generated.md`, đo 2026-12-14).
+
+### Data source & mock-first mode
+
+- **Nguồn dữ liệu:** `HomeView`/`ExploreView` nhận `products` từ `useCatalogData` (Supabase + realtime
+  `public:products`). Khi `VITE_MOCK_MARKETPLACE=true` (mặc định tắt), `loadProducts` đọc
+  `getMarketplace().catalog` (`MarketplacePort`, state sessionStorage) — 0 request REST; live mode giữ nguyên.
 
 ---
 
@@ -74,6 +84,9 @@ A dedicated section detailing VCUBE's 4 core service capabilities:
 4. **Đo Kiểm Dung Sai & Tư Vấn Kỹ Thuật (`qc_advisory`)**: Dimensional tolerance inspection with digital calipers and 3D optical scanning, plus high-temperature material advisory (ABS, PA-CF, PEEK).
 
 #### D. Industrial CAD Catalog Hub (`#browse-cad-catalog`)
+
+> **Hiện trạng hiển thị (2026-12-14, S-01/S-02):** `HomeView` **không lọc** `product.status`, còn `ExploreView` chỉ hiện `published` với người không phải admin. Storefront live đang **rỗng** vì 10 product trong DB đều `draft` (9) / `under review` (1). W0 Task 6 sẽ chốt một luật `isPubliclyVisible` chỉ `published` (chưa triển khai) — xem [W0 plan](../superpowers/plans/2026-12-07-w0-money-stock-integrity.md). Không mô tả như đã sửa.
+
 - **Filter Command Strip**: Search bar with clear button, horizontal scroll category filter chips with live item counts, quick engineering tag pills.
 - **Visual Card Grid** (paginated, 6 cards per page; "Xem thêm" loads +6):
   - Image frame with 4:3 aspect ratio and hover overlay triggering instant 360° 3D inspection (`CadQuickViewModal`).
@@ -339,8 +352,8 @@ Authentication is handled via Supabase Auth client (`src/backend/supabase/client
 - Supported roles: `admin`, `lab` / `workshop` (MES lab), `designer` (creator studio), `customer`.
 
 ### 7.2 Features
-- **Email & Password Authentication**: Standard login and registration flows with sanitized inputs and comprehensive error feedback. Registration always creates a `customer` role server-side; creator/lab roles are granted later from the DB.
-- **Google OAuth Integration**: Gated by the `ENABLE_GOOGLE_OAUTH` flag in `AuthModal.tsx` — currently `false`, so the Google button is not rendered.
-- **Password Reset**: Gated by `ENABLE_PASSWORD_RESET` — currently `false`; login shows a static "contact support" hint instead of a reset flow.
+- **Email & Password Authentication**: Standard login and registration flows with sanitized inputs and comprehensive error feedback. Registration offers `customer` or `designer` (T58); the SQL trigger maps only `designer` to that role and every other value (including `admin`) to `customer`. Lab/workshop roles are granted later from the DB.
+- **Google OAuth Integration**: Gated by the `ENABLE_GOOGLE_OAUTH` flag in `src/frontend/lib/authFlags.ts` (read by `LoginView.tsx`/`RegisterView.tsx`) — currently `false`, so the Google button is not rendered.
+- **Password Reset**: Gated by `ENABLE_PASSWORD_RESET` in the same file — currently `false`; login shows a static "contact support" hint instead of a reset flow.
 - **Password Strength Analyzer**: Real-time evaluation of password complexity (length, numbers, special characters) with visual color-coded meter (YẾU / TRUNG BÌNH / MẠNH).
 - **Session Restoration**: Handles deep links seamlessly through URL `redirectTo` parameters without prematurely dropping authenticated sessions during page reloads.

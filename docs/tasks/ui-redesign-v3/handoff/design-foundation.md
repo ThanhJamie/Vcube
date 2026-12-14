@@ -1,4 +1,4 @@
-<!-- doc-meta: status=active; verified=2026-10-20; owner=design-foundation -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=design-foundation -->
 # HANDOFF — W1 Foundation (design-foundation) · v3 "Soft Studio"
 
 > **Trạng thái: DONE — W2 có thể bắt đầu.** Toàn bộ gate offline xanh; chưa chụp browser

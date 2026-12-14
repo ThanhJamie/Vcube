@@ -1,5 +1,5 @@
 /**
- * VCUBE theme tokens — nguồn DUY NHẤT cho màu sắc dùng trong JavaScript.
+ * Laytr1x theme tokens — nguồn DUY NHẤT cho màu sắc dùng trong JavaScript.
  *
  * Vì sao cần: token trong `src/index.css` là biến CSS, nên mọi màu viết bằng
  * `className` tự đúng token. Nhưng màu vẽ trong JS — ví dụ `new THREE.Color(0x...)`

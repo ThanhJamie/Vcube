@@ -1,3 +1,5 @@
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=thanh -->
+
 # QA — Đồng bộ UI/UX & tính năng các bề mặt 3D review (Task 7)
 
 - **Ngày:** 2026-11-17 (re-run #3 sau F7 + **final fix-wave spot-check**: keyboard focus, fullscreen scope, banner, disclosures, plate ids)

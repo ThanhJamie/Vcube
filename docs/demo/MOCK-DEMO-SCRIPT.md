@@ -1,9 +1,16 @@
+<!-- doc-meta: status=active; verified=2026-12-14; owner=thanh -->
+
 # Kịch bản demo MOCK — 4 actor (LOCAL/MOCK)
 
 > **Phạm vi:** chỉ mock mode (`VITE_MOCK_MARKETPLACE=true`). Không DB, không Supabase, không tiền thật.
 > **Nguồn sự thật:** plan `docs/superpowers/plans/2026-11-16-mock-first-marketplace.md` (M5-03),
 > `src/backend/marketplace/**`, fixtures seed, và evidence `.loop/task-machine-evidence/M5-02.json`.
 > Mọi bản ghi hiển thị là hư cấu có nhãn `[DEMO]`; không PII, không CAD thật, không số tài khoản.
+
+> **Đối chiếu 2026-12-14:** mock layer hiện có **14 module / 5.193 dòng** trong
+> `src/backend/marketplace/mock/`, port `MarketplacePort` hoạt động với `VITE_MOCK_MARKETPLACE=true`
+> (mặc định tắt; live giữ nguyên). **Nợ W0:** **31 deep-import `marketplace/mock/*` ở 17 file**
+> vẫn đi vòng `getMarketplace()`; demo này không phụ thuộc số đó, nhưng UI mới phải gọi port.
 
 **Kết quả mong đợi:** chạy hết 4 kịch bản dưới đây trong **một tab** trình duyệt, không có
 `pageerror`, không tràn ngang ở 390/768/1440, và **0 request** ra host ngoài dev server

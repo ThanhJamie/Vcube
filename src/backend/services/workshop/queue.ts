@@ -1,4 +1,5 @@
 import { supabase } from '../../supabase/client';
+import { getOrderPrintFiles } from '../../supabase/printFiles';
 import { fail } from '../../lib/result';
 import { mapMyQueueOrder } from './shared';
 import type { MyQueueResult, MyOrderProgressInput, MyOrderProgressResult } from './types';
@@ -25,7 +26,15 @@ export async function getMyQueueOrders(partnerId: string | null): Promise<MyQueu
     .eq('assigned_workshop_id', partnerId)
     .order('created_at', { ascending: false });
   if (error) return { data: [], error: error.message };
-  return { data: ((data ?? []) as unknown as Record<string, unknown>[]).map(mapMyQueueOrder) };
+  const orders = ((data ?? []) as unknown as Record<string, unknown>[]).map(mapMyQueueOrder);
+  const printFiles = await getOrderPrintFiles(orders.map((order) => order.id));
+  return {
+    data: orders.map((order) => ({
+      ...order,
+      printVerification: printFiles.get(order.id)?.verification,
+      printFiles: printFiles.get(order.id)?.files,
+    })),
+  };
 }
 
 /**
@@ -76,7 +85,7 @@ export async function updateMyOrderProgress(input: MyOrderProgressInput): Promis
       typeof row.status_stage_index === 'number' ? row.status_stage_index : 0;
     if (currentStage < PRINTING_STAGE_INDEX) {
       const items = Array.isArray(row.items) ? (row.items as PrintFileItemLike[]) : [];
-      const gate = evaluatePrintFileGate(items);
+      const gate = evaluatePrintFileGate(items, (await getOrderPrintFiles([input.orderId])).get(input.orderId)?.verification);
       if (!gate.ready) {
         return fail(
           `Chưa bắt đầu in được: ${formatPrintFileGateReason(gate)}. Chỉ được nhận việc/kiểm hồ sơ.`,
@@ -113,4 +122,23 @@ export async function updateMyOrderProgress(input: MyOrderProgressInput): Promis
   } catch (e: any) {
     return fail(e, 'Lỗi không xác định khi cập nhật tiến độ đơn.');
   }
+}
+
+/**
+ * Ghi đơn vị vận chuyển + mã vận đơn cho đơn CỦA XƯỞNG NÀY. Gọi TRƯỚC khi chuyển sang nấc giao
+ * hàng: DB (`fn_protect_order_privileged_columns`) chặn bước đó nếu chưa có mã.
+ */
+export async function saveMyOrderShipment(
+  orderId: string,
+  partnerId: string,
+  carrier: { name: string; trackingCode: string },
+): Promise<string | null> {
+  const { data, error } = await supabase
+    .from('orders')
+    .update({ carrier })
+    .eq('id', orderId)
+    .eq('assigned_workshop_id', partnerId)
+    .select('id');
+  if (error) return error.message;
+  return data?.length ? null : 'Máy chủ không cập nhật hàng nào (đơn không thuộc xưởng này).';
 }

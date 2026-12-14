@@ -216,3 +216,26 @@ export async function saveMyWorkshopProfile(
     return { success: false, error: e?.message || 'Lỗi không xác định khi lưu hồ sơ xưởng.' };
   }
 }
+/** Xưởng khách được chọn khi đặt in: đã duyệt VÀ đã có mã đối tác (đơn gắn theo `partnerId`). */
+export interface SelectableWorkshop {
+  partnerId: string;
+  name: string;
+  region: string;
+  address: string;
+}
+
+export async function listSelectableWorkshops(): Promise<SelectableWorkshop[]> {
+  const { data, error } = await supabase
+    .from('workshop_profiles')
+    .select('partner_id,workshop_name,region,address')
+    .eq('verified_status', 'Verified')
+    .not('partner_id', 'is', null)
+    .order('workshop_name', { ascending: true });
+  if (error) throw new Error(`Không tải được danh sách xưởng: ${error.message}`);
+  return (data ?? []).map((d) => ({
+    partnerId: String(d.partner_id),
+    name: String(d.workshop_name ?? ''),
+    region: String(d.region ?? ''),
+    address: String(d.address ?? ''),
+  }));
+}

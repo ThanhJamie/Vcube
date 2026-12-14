@@ -75,7 +75,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
    */
   const cfg: InkiriCostFormulaConfig | null = pricingConfig ?? null;
 
-  const [viewMode, setViewMode] = useState<'3d' | 'image'>('3d');
+  const [viewMode, setViewMode] = useState<'3d' | 'image'>(() => (product.images?.some((u) => !isFabricatedImage(u)) ? 'image' : '3d')); // khung 3D chỉ là minh hoạ
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const [selectedMaterial, setSelectedMaterial] = useState<string>(product.supportedMaterials?.[0] ?? '');
   const [selectedColorName, setSelectedColorName] = useState<string>(product.colors?.[0]?.name || '');
@@ -379,7 +379,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
     <div className="min-h-dvh bg-canvas pb-28 text-fg lg:pb-12">
       <SEOHead
         title={product.name}
-        description={product.description || (`Chi tiết mô hình CAD và thông số in 3D ${product.name} tại VCUBE.`)}
+        description={product.description || (`Chi tiết mô hình CAD và thông số in 3D ${product.name} tại Laytr1x.`)}
         image={product.thumbnailUrl || imageList[0]}
         url={typeof window !== 'undefined' ? window.location.href : undefined}
         type="product"
@@ -392,7 +392,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
           sku: product.sku || product.id,
           brand: {
             '@type': 'Brand',
-            name: 'VCUBE Vietnam'
+            name: 'Laytr1x Vietnam'
           },
           // Chỉ khai giá khi có giá THẬT (`> 0`) — không đẩy `null`/`0` (người bán chưa mở bán
           // kênh này) vào structured data, tránh để máy tìm kiếm đọc "0₫" như một mức giá.
@@ -422,7 +422,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
                 onClick={() => onNavigate('home')}
                 className="cursor-pointer whitespace-nowrap rounded-sm px-1 font-bold text-fg transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                VCUBE
+                Laytr1x
               </button>
               <span aria-hidden="true" className="text-fg-subtle">/</span>
               <button
@@ -538,7 +538,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
 
                   {viewMode === 'image' && (
                     <span className="font-mono text-xs text-fg-muted">
-                      {imageList.length} góc chụp thực tế
+                      {imageList.length} ảnh sản phẩm
                     </span>
                   )}
                 </div>
@@ -634,7 +634,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
                       <span className="font-mono text-xs font-bold uppercase tracking-wider text-fg">
                         Đợt sản xuất gom chung
                       </span>
-                      <Badge variant="info">In gom VCUBE</Badge>
+                      <Badge variant="info">In gom Laytr1x</Badge>
                     </div>
                     <p className="text-xs leading-relaxed text-fg-muted">
                       Đã đăng ký <strong className="tabular-nums text-fg">{product.batchProgress.current}/{product.batchProgress.total}</strong> đơn. Dự kiến bấm máy xuất xưởng vào ngày <strong className="text-fg">{product.batchProgress.targetDate}</strong>.
@@ -934,7 +934,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
                         id="pdp-engraving"
                         type="text"
                         maxLength={25}
-                        placeholder="VD: VCUBE-LAB-01…"
+                        placeholder="VD: LAYTR1X-LAB-01…"
                         value={customEngraving}
                         onChange={(e) => setCustomEngraving(e.target.value)}
                         className="h-10 max-md:min-h-11 w-full rounded-md border border-line-control bg-surface px-3 font-mono text-sm text-fg placeholder:text-fg-subtle focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring"
@@ -945,7 +945,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
                           <span>
                             {isAdmin
                               ? 'Chưa cấu hình phí khắc laser (customEngravingFee) nên chưa thể đặt khắc. Nhập ở /admin, mục Cấu hình giá.'
-                              : 'Chưa cấu hình phí khắc laser nên chưa thể đặt khắc. Vui lòng liên hệ VCUBE nếu bạn cần khắc tên.'}
+                              : 'Chưa cấu hình phí khắc laser nên chưa thể đặt khắc. Vui lòng liên hệ Laytr1x nếu bạn cần khắc tên.'}
                           </span>
                         </p>
                       )}
@@ -1079,7 +1079,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
                       </span>
                     </div>
                     <p className="max-w-md text-xs leading-relaxed text-fg-muted">
-                      Điểm trung bình chỉ tính các đánh giá đến từ đơn hàng thật trên VCUBE. Bản vẽ chưa phát sinh đơn sẽ không có điểm.
+                      Điểm trung bình chỉ tính các đánh giá đến từ đơn hàng thật trên Laytr1x. Bản vẽ chưa phát sinh đơn sẽ không có điểm.
                     </p>
                   </div>
                 ) : (
@@ -1090,7 +1090,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
                     description="Bản vẽ này chưa có đánh giá nào từ đơn hàng thật."
                     action={
                       <InfoTip label="Vì sao chưa có đánh giá?">
-                        VCUBE chỉ hiển thị đánh giá đến từ đơn hàng thật, nên bản vẽ chưa phát sinh đơn sẽ không có điểm.
+                        Laytr1x chỉ hiển thị đánh giá đến từ đơn hàng thật, nên bản vẽ chưa phát sinh đơn sẽ không có điểm.
                       </InfoTip>
                     }
                   />

@@ -9,7 +9,7 @@ export const SEED_WORKSHOP_PROFILES: WorkshopProfile[] = [
   {
     id: 'ws_hanoi_hub',
     partnerId: 'partner-hn-01',
-    workshopName: 'VCUBE Innovation Lab & Central Hub - Hà Nội',
+    workshopName: 'Laytr1x Innovation Lab & Central Hub - Hà Nội',
     address: 'Số 10 Tạ Quang Bửu, Phường Bách Khoa, Quận Hai Bà Trưng, Hà Nội',
     region: 'Bắc',
     totalMachines: 16,
@@ -27,7 +27,7 @@ export const SEED_WORKSHOP_PROFILES: WorkshopProfile[] = [
   {
     id: 'ws_danang_smart',
     partnerId: 'partner-dn-02',
-    workshopName: 'VCUBE FabLab Miền Trung - Đà Nẵng',
+    workshopName: 'Laytr1x FabLab Miền Trung - Đà Nẵng',
     address: 'Khu Công Nghệ Cao Đà Nẵng, Hòa Vang, Đà Nẵng',
     region: 'Trung',
     totalMachines: 8,
@@ -45,7 +45,7 @@ export const SEED_WORKSHOP_PROFILES: WorkshopProfile[] = [
   {
     id: 'ws_hcm_speed',
     partnerId: 'partner-hcm-03',
-    workshopName: 'VCUBE Rapid Prototyping Center - TP. Hồ Chí Minh',
+    workshopName: 'Laytr1x Rapid Prototyping Center - TP. Hồ Chí Minh',
     address: 'Khu Công Nghệ Cao TP.HCM, Quận 9 (TP. Thủ Đức), TP. Hồ Chí Minh',
     region: 'Nam',
     totalMachines: 24,
@@ -139,7 +139,7 @@ export const SEED_WORKSHOP_MATERIALS: WorkshopMaterial[] = [
     materialType: 'PLA',
     pricePerKg: 320000,
     colorHex: '#00687a',
-    colorName: 'Xanh Teal VCUBE',
+    colorName: 'Xanh Teal Laytr1x',
     density: 1.24,
     stockStatus: 'Tracking',
     currentStockGrams: 12500,
@@ -278,7 +278,7 @@ export const SEED_CUSTOMER_PROFILES: CustomerProfile[] = [
     companyName: '',
     // Q1 — Đợt 8C §0 (gate `fake-financial-id`) / data-honesty CI-08: MST bịa (trùng MST
     // một doanh nghiệp thật) đã gỡ. Nguồn thật: `customer_profiles.tax_id` do
-    // khách hàng nhập; MST của VCUBE là `app_settings.taxCode`.
+    // khách hàng nhập; MST của Laytr1x là `app_settings.taxCode`.
     taxId: '',
     // Q1 — Đợt 8C §0: email nghiệp vụ của bên thứ ba trong fixture đã gỡ.
     // Nguồn thật: `customer_profiles.billing_email` do khách hàng nhập.
@@ -366,7 +366,7 @@ export const SEED_WORKSHOP_ACCESSORIES: WorkshopAccessory[] = [
   },
   {
     id: 'acc_box_standard',
-    name: 'Hộp carton định hình VCUBE Eco + Mút xốp chống va đập',
+    name: 'Hộp carton định hình Laytr1x Eco + Mút xốp chống va đập',
     groupName: 'Packaging',
     qtyPerPack: 50,
     pricePerPack: 350000,

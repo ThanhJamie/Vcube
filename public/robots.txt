@@ -1,4 +1,4 @@
-# VCUBE — sinh bởi scripts/gen-seo-files.mjs
+# Laytr1x — sinh bởi scripts/gen-seo-files.mjs
 # Chưa cấu hình domain production (SEO-01). Sinh lại:
 #   node scripts/gen-seo-files.mjs --site https://<domain>
 User-agent: *

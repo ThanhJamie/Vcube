@@ -1,4 +1,4 @@
-<!-- doc-meta: status=active; verified=2026-10-19; owner=thanh -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=thanh -->
 # REVIEW — Giao thức review chéo & handoff
 
 > Dùng cho reviewer R1/R2 và integrator. Mọi subagent thi công cũng phải đọc §5

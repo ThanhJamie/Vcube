@@ -1,5 +1,5 @@
 /**
- * VCUBE Dedicated CAD Geometry Web Worker
+ * Laytr1x Dedicated CAD Geometry Web Worker
  * Off-main-thread binary STL parser, WebAssembly STEP/IGES CAD kernel & Gauss divergence volume calculator.
  * Prevents main-thread UI freezing and Out of Memory (OOM) during large CAD parsing.
  */

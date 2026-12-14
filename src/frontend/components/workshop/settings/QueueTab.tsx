@@ -22,6 +22,7 @@ import {
   DELIVER_READY_TITLE,
 } from './queueRowModel';
 import { QueueMobileCards } from './QueueMobileCards';
+import { useShipmentStep } from './ShipmentStep';
 import { useIsDesktop } from './useMediaQuery';
 import type { WorkshopSettingsController } from './types';
 import { isMockMarketplace } from '@backend/marketplace/mode';
@@ -274,7 +275,9 @@ export interface QueueTabProps {
   ctl: WorkshopSettingsController;
 }
 
-export const QueueTab: React.FC<QueueTabProps> = ({ ctl }) => {
+export const QueueTab: React.FC<QueueTabProps> = ({ ctl: rawCtl }) => {
+  /** Bước sang nấc giao hàng phải nhập mã vận đơn trước. */
+  const { ctl, shipmentDialog } = useShipmentStep(rawCtl);
   const { applyStage, busyOrderId, handleAcceptJob, handleConfirmDone,
     handleMarkDelivered, handleSaveLayerProgress, hasPartner, layerDraft,
     loadQueue, loadingOrders, machines, orders,
@@ -525,6 +528,7 @@ const queueColumns = useMemo<DataTableColumn<MyQueueOrder>[]>(
   if (isMockMarketplace()) return <MockRfqQueue />;
 
   return (
+    <>
 <section className="space-y-4">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
@@ -709,6 +713,8 @@ const queueColumns = useMemo<DataTableColumn<MyQueueOrder>[]>(
               </div>
             )}
           </section>
+      {shipmentDialog}
+    </>
   );
 };
 

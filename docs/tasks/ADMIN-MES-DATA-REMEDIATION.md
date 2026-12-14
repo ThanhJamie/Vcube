@@ -1,4 +1,9 @@
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=thanh -->
 # Runbook — Khắc phục Audit Admin & Partner MES
+
+> **Snapshot lịch sử (audit 2026-09).** Số hiện hành 2026-12-14: 16 migration · 33 bảng · 2 view ·
+> 97 policy bảng · 14 policy storage · 32 route · 670 test. Kế hoạch thi công hiện hành:
+> [W0](../superpowers/plans/2026-12-07-w0-money-stock-integrity.md).
 
 > Nguồn: audit 20 ảnh giao diện (2026-09). **Nguyên tắc**: repo hiển thị TRUNG THỰC trạng thái
 > "chưa cấu hình" — phần lớn mục audit là **dữ liệu nghiệp vụ chủ dự án cần nhập**, KHÔNG phải bug.

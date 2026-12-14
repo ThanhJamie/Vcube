@@ -58,7 +58,7 @@ export const PricingHeader: React.FC<PricingHeaderProps> = (props) => {
           >
             <p className="flex items-start gap-1.5 font-bold text-warning">
               <Icon name="warning" size={16} className="shrink-0 text-warning" />
-              <span>Đang dùng giá trị mẫu theo Inkiri — chưa được xem xét cho VCUBE. Xem lại rồi bấm Lưu để áp dụng.</span>
+              <span>Đang dùng giá trị mẫu theo Inkiri — chưa được xem xét cho Laytr1x. Xem lại rồi bấm Lưu để áp dụng.</span>
             </p>
             <InfoTip label="Nguồn số mẫu, cảnh báo VAT và các ô cần anh quyết định" title="Về bộ số mẫu Inkiri">
               <span className="flex flex-col gap-2">

@@ -200,7 +200,7 @@ export function AppOverlays({
               <div className="space-y-3">
                 <div className="flex items-center gap-2">
                   <span className="font-display font-black text-2xl tracking-tighter text-on-inverse uppercase italic">
-                    VCUBE
+                    Laytr1x
                   </span>
                   <span className="text-xs font-sans uppercase tracking-[0.2em] text-accent border-l border-on-inverse/20 pl-2">
                     Việt Nam
@@ -303,7 +303,7 @@ export function AppOverlays({
             </div>
 
             <div className="pt-8 border-t border-on-inverse/15 flex flex-col sm:flex-row items-center justify-between text-xs text-on-inverse/70 font-sans gap-4">
-              <p>{t('footerRights', '© 2026 VCUBE Việt Nam. Bảo lưu mọi quyền.')}</p>
+              <p>{t('footerRights', '© 2026 Laytr1x Việt Nam. Bảo lưu mọi quyền.')}</p>
               <div className="flex items-center gap-4">
                 <span>{t('footerCadSecurity', 'Bảo mật dữ liệu CAD/STL')}</span>
                 <span>•</span>

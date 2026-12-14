@@ -1,4 +1,4 @@
-<!-- doc-meta: status=active; verified=2026-10-20; owner=thanh -->
+<!-- doc-meta: status=active; verified=2026-12-14; owner=thanh -->
 # Taste Contract — UI/UX skill usage for VCUBE
 
 > **Mục đích**: ràng buộc cách áp các "taste skill" vào VCUBE để cải thiện UI/UX mà **không
@@ -11,6 +11,11 @@
 ---
 
 ## 1. Skill đã cài (global, `~/.agents/skills/`)
+
+> **Cập nhật 2026-12-14:** bộ skill ngoài repo hiện nằm ở `.agents/skills/` (**22** skill, gitignored:
+> superpowers + ponytail + graphify), không phải `~/.agents/skills/`; `.opencode/skills/` có **30**
+> skill (27 mattpocock + graphify + task-machine + web-improvement-loop). Bảng dưới giữ làm lịch sử
+> cài đặt 2026-10-20.
 
 | Skill (install name) | Folder | Vai trò trong VCUBE |
 |---|---|---|

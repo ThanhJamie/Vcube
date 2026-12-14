@@ -24,7 +24,7 @@ export function HomeCatalogEmpty({ onNavigate }: HomeCatalogEmptyProps) {
         bordered={false}
         icon={<Icon name="inventory_2" size={20} />}
         title="Kho bản vẽ đang trống"
-        description="Chưa có bản vẽ CAD nào được đăng trên VCUBE."
+        description="Chưa có bản vẽ CAD nào được đăng trên Laytr1x."
         action={
           <Button
             size="sm"

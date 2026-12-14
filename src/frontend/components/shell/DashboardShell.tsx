@@ -74,7 +74,7 @@ export const DashboardShell: React.FC<{
           brand={
             <span className="flex min-w-0 items-center gap-2">
               <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-brand text-xs font-bold text-fg shadow-soft">
-                V
+                L
               </span>
               <span className="hidden min-w-0 flex-col leading-tight sm:flex">
                 <span className="truncate text-sm font-semibold tracking-tight text-fg">

@@ -1,4 +1,4 @@
-<!-- doc-meta: status=draft; verified=2026-11-13; owner=po-discovery -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=po-discovery -->
 # ADMIN IA REVISION — từ 17 mục menu sang 4 hàng đợi việc
 
 > Source: `src/frontend/components/admin/AdminSidebar.tsx`, `src/frontend/views/AdminDashboardView.tsx`,

@@ -1,8 +1,8 @@
-<!-- doc-meta: status=active; verified=2026-11-09; owner=lead -->
+<!-- doc-meta: status=active; verified=2026-12-14; owner=lead -->
 # Code Machine — reviewer điều phối agent tự quyết định hướng tối ưu
 
 Bộ máy gồm **1 orchestrator kiêm reviewer** và **3 agent chuyên trách**, chạy vòng lặp có bằng
-chứng. Mục tiêu: tăng điểm PO (`docs/po/ACCEPTANCE.md`) mà không hồi quy 19 gate.
+chứng. Mục tiêu: tăng điểm PO (`docs/po/ACCEPTANCE.md`) mà không hồi quy 24 gate (đo 2026-12-14).
 
 ## 1. Kiến trúc
 
@@ -28,7 +28,7 @@ chứng. Mục tiêu: tăng điểm PO (`docs/po/ACCEPTANCE.md`) mà không hồ
 | Orchestrator | `.opencode/agent/code-machine.md` | Phân tích, quyết định hướng, giao việc, nghiệm thu |
 | Reviewer | `.opencode/agent/machine-reviewer.md` | Root cause + phương án + test plan (chỉ đọc) |
 | Implementer | `.opencode/agent/machine-implementer.md` | Sửa đúng file được giao, tsc xanh |
-| Verifier | `.opencode/agent/machine-verifier.md` | 19 gate + PO audit + smoke, kết luận pass/regression |
+| Verifier | `.opencode/agent/machine-verifier.md` | 24 gate + PO audit + smoke, kết luận pass/regression |
 | Bộ não chọn việc | `scripts/machine-next.mjs` | Ánh xạ tiêu chí fail → task; chặn task cần người duyệt |
 | Đo PO | `scripts/po-audit.mjs` | 8 nhóm điểm, backlog P0/P1 |
 | Lệnh | `.opencode/command/code-machine.md` | `/code-machine N` |
@@ -61,7 +61,7 @@ node scripts/machine-next.mjs --complete <id>   # hoặc --block <id> --reason
 
 ## 4. An toàn & chống hồi quy
 
-- Verifier phải xanh **cả** `tsc`, `npm run check` (19 gate) và score PO không giảm.
+- Verifier phải xanh **cả** `tsc`, `npm run check` (24 gate, đo 2026-12-14) và score PO không giảm.
 - Không đạt → hoàn nguyên từ `.loop/backups/` và đánh dấu `blocked`.
 - Không commit/push; Lead commit theo phase.
 - Không thêm dependency, không tự áp migration.

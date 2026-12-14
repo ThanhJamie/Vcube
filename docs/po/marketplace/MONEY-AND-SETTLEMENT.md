@@ -1,4 +1,4 @@
-<!-- doc-meta: status=draft; verified=2026-11-13; owner=po-discovery -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=po-discovery -->
 # MONEY & SETTLEMENT — hiện trạng và mô hình đích
 
 > Source: `src/backend/services/orderMoney.ts`, `orderService.ts`, `src/types/orderRecords.ts`,

@@ -61,7 +61,7 @@ export class OrderService {
   static async createOrder(orderData: Omit<Order, 'id'>, options: CreateOrderOptions = {}): Promise<Order> {
     const newOrder: Order = {
       ...orderData,
-      id: `VCB-${Date.now().toString(36).toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`,
+      id: `LTX-${Date.now().toString(36).toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`,
     };
 
     const result = await dbService.saveOrder(newOrder, options.userId, {
@@ -329,9 +329,9 @@ export class OrderService {
    * ADMIN xác nhận "đã nhận tiền" cho một đơn (thủ công — không gateway).
    *
    * THỨ TỰ AN TOÀN (client-side, **KHÔNG atomic** — server-side atomic là FL-7):
-   *   1) đọc đơn + kiểm idempotency (đã paid / đã có items / đã có payment ⇒ `already_confirmed`);
+   *   1) đọc đơn + kiểm idempotency (đã paid / đã có payment paid ⇒ `already_confirmed`);
    *   2) đọc cấu hình ⇒ tính snapshot tiền + dòng `order_items`;
-   *   3) ghi `order_items` → `payment_transactions` → `order_files`;
+   *   3) dọn `order_items` dở dang (nếu có) → ghi `order_items` → `payment_transactions` → `order_files`;
    *   4) CẬP NHẬT `orders` CUỐI CÙNG (điểm "commit" duy nhất nhìn thấy được);
    *   5) lỗi ở bước 3–4 ⇒ compensation xoá những gì vừa ghi, trả `failed` + lỗi thật.
    *
@@ -383,15 +383,14 @@ export class OrderService {
     // (1b) Idempotency — đã xác nhận ⇒ trả trạng thái hiện tại, KHÔNG ghi thêm.
     try {
       const [items, payments] = await Promise.all([
-        dbService.getOrderItems(orderId).catch(() => [] as OrderItemRecord[]),
-        dbService.getPaymentTransactions(orderId).catch(() => []),
+        dbService.getOrderItems(orderId),
+        dbService.getPaymentTransactions(orderId),
       ]);
       if (
         isOrderAlreadyConfirmed({
           paymentStatus: order.payment?.status,
           isPaid: order.payment?.isPaid,
           paymentTransactions: payments,
-          orderItems: items,
         })
       ) {
         push('already_confirmed', true, 'Đơn đã được xác nhận thanh toán trước đó — không ghi thêm.');
@@ -407,8 +406,18 @@ export class OrderService {
         };
       }
     } catch (err) {
-      // Không chặn confirm vì bước kiểm tra lỗi — UNIQUE ở payment sẽ chặn ghi trùng.
-      push('already_confirmed', false, `Không kiểm tra được trạng thái cũ: ${describeError(err)}`);
+      // Không biết trạng thái cũ thì KHÔNG được đi tiếp tới bước xoá/ghi dòng tiền.
+      push('already_confirmed', false, describeError(err));
+      return {
+        status: 'failed',
+        order,
+        items: [],
+        payments: [],
+        files: [],
+        steps,
+        missingConfig: [],
+        error: `Không kiểm tra được trạng thái thanh toán cũ: ${describeError(err)}`,
+      };
     }
 
     // (2) Cấu hình + tính tiền
@@ -461,7 +470,31 @@ export class OrderService {
         ? crypto.randomUUID()
         : `oi_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
 
-    // (3a) order_items
+    // (3a) order_items. Đơn chưa paid mà còn dòng cũ = lần confirm trước chết giữa chừng;
+    // bảng không có unique nên phải dọn, nếu không royalty/payout bị nhân đôi.
+    try {
+      const stale = await dbService.getOrderItems(orderId);
+      if (stale.length > 0) {
+        const removed = await dbService.deleteOrderItemsByIds(stale.map((i) => i.id));
+        if (!removed.success) throw new Error(removed.error);
+        // RLS chặn DELETE không báo lỗi ⇒ đọc lại để chắc đã xoá thật.
+        if ((await dbService.getOrderItems(orderId)).length > 0) throw new Error('Dòng cũ vẫn còn sau khi xoá.');
+        push('compensate', true, `Đã dọn ${stale.length} dòng order_items dở dang`);
+      }
+    } catch (err) {
+      push('insert_order_items', false, describeError(err));
+      return {
+        status: 'failed',
+        order,
+        items: [],
+        payments: [],
+        files: [],
+        steps,
+        missingConfig,
+        error: `Không dọn được dòng tiền dở dang: ${describeError(err)}`,
+      };
+    }
+
     const itemRows = buildOrderItemRows(orderId, money, makeId);
     const itemIds = itemRows.map((r) => String(r.id));
     const itemWrite = await dbService.insertOrderItems(itemRows);

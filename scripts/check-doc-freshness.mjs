@@ -10,6 +10,9 @@
  *   (b) `status=active` mà `verified` cũ hơn N ngày (mặc định 60);
  *   (c) marker sai/thiếu field, status lạ, ngày sai định dạng, ngày không hợp lệ.
  *
+ * Bỏ qua file sinh tự động (`<!-- AUTO-GENERATED` ở dòng đầu, ví dụ `docs/pages/_routes.generated.md`)
+ * vì marker sẽ bị generator ghi đè; freshness của chúng do `gen-routes-doc.mjs` + source hash quản.
+ *
  * Dùng:
  *   node scripts/check-doc-freshness.mjs             # advisory, exit 0
  *   node scripts/check-doc-freshness.mjs --json
@@ -89,7 +92,8 @@ const refLabel = new Date(REF_MS).toISOString().slice(0, 10);
 function walkMarkdown(dir, out = []) {
   if (!existsSync(dir)) return out;
   for (const entry of readdirSync(dir)) {
-    if (SKIP_DIRS.has(entry)) continue;
+    // Chỉ bỏ qua thư mục lịch sử ở cấp `docs/`; `docs/superpowers/plans` vẫn phải có marker.
+    if (dir === DOC_DIR && SKIP_DIRS.has(entry)) continue;
     const full = join(dir, entry);
     const st = statSync(full);
     if (st.isDirectory()) walkMarkdown(full, out);
@@ -175,7 +179,15 @@ try {
 
   for (const docPath of docs) {
     const name = rel(docPath);
-    const line = firstLine(readFileSync(docPath, 'utf8'));
+    const text = readFileSync(docPath, 'utf8');
+    const line = firstLine(text);
+
+    // File sinh tự động: marker do generator quản, không tính freshness thủ công.
+    if (line.startsWith('<!-- AUTO-GENERATED')) {
+      result.counts.ok += 1;
+      continue;
+    }
+
     const marker = parseMarker(line);
 
     if (marker.kind === 'none') {

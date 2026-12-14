@@ -1,4 +1,4 @@
-<!-- doc-meta: status=active; verified=2026-11-06; owner=po -->
+<!-- doc-meta: status=active; verified=2026-12-14; owner=po -->
 # PO Acceptance — VCUBE “world-class”
 
 Đây là **hợp đồng nghiệm thu** mà bộ máy `scripts/po-audit.mjs` dùng để chấm điểm tự động.
@@ -38,5 +38,5 @@ node scripts/po-audit.mjs          # chấm điểm + backlog P0/P1/P2
 ```
 
 Điều kiện dừng: `score ≥ 85` **và** `p0fail === 0`, hoặc hết `N` vòng, hoặc 2 vòng liên tiếp
-không tăng điểm. Mọi thay đổi phải giữ 19/19 gate xanh; nếu không → hoàn nguyên và đánh dấu
+không tăng điểm. Mọi thay đổi phải giữ **24/24 gate** xanh (đo 2026-12-14; W0 sẽ thêm `check-mock-boundary` ⇒ 25); nếu không → hoàn nguyên và đánh dấu
 `blocked` trong `.loop/po-state.json`.

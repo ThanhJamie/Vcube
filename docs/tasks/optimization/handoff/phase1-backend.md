@@ -1,5 +1,7 @@
-<!-- doc-meta: status=active; verified=2026-10-21; owner=commerce-auth -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=commerce-auth -->
 # HANDOFF — Phase 1 backend dead-code removal (task-18)
+
+> **Snapshot lịch sử (đợt tối ưu 2026-10, DONE 2026-10-21).** Số hiện hành (2026-12-14): 16 migration · 33 bảng · 2 view · 97 policy bảng · 14 policy storage · 32 route · 670 test. Số đo trong tài liệu giữ nguyên giá trị lịch sử.
 
 > **Trạng thái: DONE.** 7 file thay đổi (4 xoá + 3 sửa): **−552 LOC net** (`553 deletions − 1 insertion`).
 > `npm run lint` PASS · `npm run build` PASS · 5 gate offline PASS · grep ký hiệu đã xoá = **0**.

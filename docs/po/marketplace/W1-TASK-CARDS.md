@@ -1,4 +1,4 @@
-<!-- doc-meta: status=active; verified=2026-11-12; owner=lead -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=lead -->
 # W1 — Task cards & file ownership
 
 > Chỉ giao **sau** khi W0 evidence map được chấp nhận. Không áp migration production.

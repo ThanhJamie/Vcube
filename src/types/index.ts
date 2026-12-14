@@ -102,7 +102,7 @@ export interface Order {
   customerType?: 'guest' | 'registered';
   secureAccessToken?: string;
   /** FL-1 — xưởng được gán (`orders.assigned_workshop_id`); null = chưa điều phối. */
-  assignedWorkshopId?: string | null;
+  assignedWorkshopId?: string | null; printVerification?: import('../lib/printFileReadiness').PrintFileVerification; // tệp in đã xác minh
   items: {
     id: string;
     name: string;
@@ -832,7 +832,7 @@ export interface OrderFinancialSplit {
   paymentGatewayFee: number; // 2%
   creatorRoyalty: number;    // Designer physical royalty or 90% digital
   workshopPayout: number;    // BOM + Machine Time + Labor + 80% rush + personalization
-  platformTakeRate: number;  // VCUBE platform revenue
+  platformTakeRate: number;  // Laytr1x platform revenue
   escrowStatus: 'holding' | 'disputed' | 'released';
   escrowReleaseDate: string; // 7 days after completion
 }
@@ -871,7 +871,7 @@ export type AdminNavSection =
 
 
 // ==============================================================================
-// INKIRI COST ENGINE & ROLE PROFILES (MULTI-TENANT VCUBE)
+// INKIRI COST ENGINE & ROLE PROFILES (MULTI-TENANT Laytr1x)
 // ==============================================================================
 
 export interface WorkshopProfile {

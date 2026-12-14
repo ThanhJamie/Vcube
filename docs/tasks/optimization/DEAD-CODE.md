@@ -1,5 +1,7 @@
-<!-- doc-meta: status=active; verified=2026-10-21; owner=lead -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=lead -->
 # DEAD CODE — danh sách có thể loại bỏ (VCUBE 2026-10-21)
+
+> **Snapshot lịch sử (đợt tối ưu 2026-10, DONE 2026-10-21).** Số hiện hành (2026-12-14): 16 migration · 33 bảng · 2 view · 97 policy bảng · 14 policy storage · 32 route · 670 test. Số đo trong tài liệu giữ nguyên giá trị lịch sử.
 
 > **Điều kiện:** mỗi mục đã đối chiếu import graph + grep toàn `src/`, `scripts/`, `tests/`.
 > Không xoá DB/schema trong đợt này. Mọi mục `SAFE` phải xoá theo cụm + chạy `lint/build/check`.

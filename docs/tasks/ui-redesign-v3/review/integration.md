@@ -1,4 +1,4 @@
-<!-- doc-meta: status=active; verified=2026-10-20; owner=integrator-w5 -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=integrator-w5 -->
 # W5 — INTEGRATION / FIX LOG (VCUBE UI v3)
 
 > **Snapshot:** `HEAD 97cc256` + working tree **2026-10-20 14:xx** (cây đã dirty từ W1–W3, chưa commit).

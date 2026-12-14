@@ -1,4 +1,4 @@
-<!-- doc-meta: status=active; verified=2026-10-23; owner=design-foundation -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=design-foundation -->
 # USER PERSONAS — ai dùng VCUBE, cần gì, đau ở đâu
 
 > Dựa trên **code thật** (role DB, route, service) + quan sát browser guest flow.
@@ -224,7 +224,7 @@ redirect đúng kèm `redirectTo`.
 `validSections` **22 mục** (`AdminDashboardView.tsx:118-124`); nav 16 nhóm
 (`AdminSidebar.tsx:47-176`); 11 panel + 6 group panel (lazy).
 
-**Dữ liệu:** toàn bộ 32 bảng; trọng tâm `products`, `orders`, `workshop_*`, `user_profiles`,
+**Dữ liệu:** toàn bộ 33 bảng; trọng tâm `products`, `orders`, `workshop_*`, `user_profiles`,
 `designer_profiles`, `pricing_configs/pricing_global_settings`, `site_content`, `materials`,
 `printer_fleet`, `accessories`, `setting_audit`.
 

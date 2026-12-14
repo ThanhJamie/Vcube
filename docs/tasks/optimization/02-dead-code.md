@@ -1,5 +1,7 @@
-<!-- doc-meta: status=active; verified=2026-10-21; owner=lead -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=lead -->
 # 02 — Dead-code audit (re-verify tại HEAD `9c5d99c`)
+
+> **Snapshot lịch sử (đợt tối ưu 2026-10, DONE 2026-10-21).** Số hiện hành (2026-12-14): 16 migration · 33 bảng · 2 view · 97 policy bảng · 14 policy storage · 32 route · 670 test. Số đo trong tài liệu giữ nguyên giá trị lịch sử.
 
 > **Phạm vi:** audit read-only. Không sửa `src/`, không commit. Chỉ ghi file này.
 > **Nguồn gốc:** `/tmp/vcube-deadscan3.out` (10:06 2026-10-21) + danh sách ứng viên trong task.

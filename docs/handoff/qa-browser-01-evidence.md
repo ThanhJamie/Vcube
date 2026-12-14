@@ -1,5 +1,7 @@
-<!-- doc-meta: status=active; verified=2026-11-10; owner=lead -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=lead -->
 # QA-BROWSER-01 — Evidence: browser smoke 390/1440
+
+> **Snapshot lịch sử (2026-11-10).** Số hiện hành (2026-12-14): **32 route = 24 màn + 8 redirect** (`AppRoutes.tsx`). Số đo "30 route × 2 width = 60 navigation" dưới đây giữ nguyên giá trị lịch sử tại commit `004dfc8`.
 
 > **Trạng thái 2026-11-10:** `public routes PASS (mock, read-only)` · `console đã đăng nhập: BLOCKED`
 > (thiếu tài khoản staging) · `PDP published / tracking chi tiết: BLOCKED` (catalog rỗng, không có

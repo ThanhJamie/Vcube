@@ -36,7 +36,7 @@ export const MachineModal: React.FC<MachineModalProps> = ({ ctl }) => {
         <form id="w1b-machine-form" onSubmit={handleSaveMachine} className="flex flex-col gap-4">
           {fleetCatalog.length > 0 ? (
             <Field
-              label="Gợi ý từ danh mục máy của VCUBE"
+              label="Gợi ý từ danh mục máy của Laytr1x"
               hint="Chọn để điền sẵn tên và khổ in. Đây là danh mục tham chiếu, không phải máy của xưởng bạn."
               optionalLabel={null}
             >

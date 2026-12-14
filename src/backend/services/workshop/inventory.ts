@@ -133,7 +133,7 @@ export async function getMyInventoryLogs(materialIds: string[]): Promise<MyInven
 }
 
 /**
- * Ghi phiếu nhập/xuất kho + cập nhật tồn của vật liệu (và đơn giá nếu phiếu nhập có giá).
+ * Ghi phiếu nhập/xuất/điều chỉnh kho rồi trả tồn hiện tại của vật liệu.
  * Trả `stockUpdated = false` khi phiếu đã ghi nhưng tồn CHƯA cập nhật — tầng view phải
  * nói đúng trạng thái đó, không được báo "thành công" trọn vẹn.
  */
@@ -163,39 +163,33 @@ export async function addMyInventoryLog(input: MyInventoryLogInput): Promise<MyI
       return fail('Phiếu kho chưa được ghi (quyền RLS).');
     }
 
-    // Đọc tồn hiện tại TỪ MÁY CHỦ (không tin state trong RAM) rồi mới tính tồn mới.
+    // Một writer cho mỗi loại phiếu: Import/Export do trigger
+    // `fn_sync_material_on_inventory_log` cộng/trừ (và cập nhật giá nhập) ngay khi INSERT;
+    // trigger bỏ qua Adjustment nên service đặt tồn theo số đếm.
     const { data: matData, error: matError } = await supabase
       .from('workshop_materials')
-      .select('current_stock_grams,price_per_kg,low_stock_threshold_grams')
+      .select('current_stock_grams,low_stock_threshold_grams')
       .eq('id', input.materialId)
       .eq('workshop_id', input.workshopProfileId);
 
     if (matError || !matData || matData.length === 0) {
-      // Phiếu ĐÃ ghi thành công; chỉ tồn kho chưa cập nhật được. Tầng view phải đọc
-      // `stockUpdated === false` để nói đúng — nhánh success không mang `error`.
+      // Phiếu ĐÃ ghi; chỉ không xác nhận được tồn. Tầng view đọc `stockUpdated === false`.
       return { success: true, stockUpdated: false, newStockGrams: null };
     }
 
     const row = matData[0] as Record<string, unknown>;
-    const currentStock = Number(row.current_stock_grams ?? 0);
-    const threshold = Number(row.low_stock_threshold_grams ?? 500);
-    let newStock: number;
-    if (input.action === 'Import') newStock = currentStock + input.grams;
-    else if (input.action === 'Export') newStock = Math.max(0, currentStock - input.grams);
-    else newStock = Math.max(0, input.grams);
-
-    const stockPayload: Record<string, unknown> = {
-      current_stock_grams: newStock,
-      stock_status: computeStockStatus(newStock, threshold),
-      updated_at: new Date().toISOString(),
-    };
-    if (input.action === 'Import' && typeof input.pricePerKgAtTime === 'number' && input.pricePerKgAtTime > 0) {
-      stockPayload.price_per_kg = input.pricePerKgAtTime;
+    if (input.action !== 'Adjustment') {
+      return { success: true, stockUpdated: true, newStockGrams: Number(row.current_stock_grams ?? 0) };
     }
 
+    const newStock = Math.max(0, input.grams);
     const { data: updData, error: updError } = await supabase
       .from('workshop_materials')
-      .update(stockPayload)
+      .update({
+        current_stock_grams: newStock,
+        stock_status: computeStockStatus(newStock, Number(row.low_stock_threshold_grams ?? 500)),
+        updated_at: new Date().toISOString(),
+      })
       .eq('id', input.materialId)
       .eq('workshop_id', input.workshopProfileId)
       .select('id');
@@ -238,7 +232,7 @@ export interface StockDeductionSummary {
  *
  * CHỈ trừ khi item khai `weightGrams` (khối lượng thực của chi tiết). Item không khai khối
  * lượng ⇒ `skipped` (KHÔNG bịa số gram). Mỗi lần trừ ghi một phiếu `Export` vào sổ kho để
- * truy vết, dùng lại `addMyInventoryLog` (đọc tồn từ máy chủ rồi mới tính tồn mới).
+ * truy vết, dùng lại `addMyInventoryLog` (trigger trừ tồn).
  *
  * Không tìm thấy hồ sơ/vật liệu: vẫn tăng `skipped` cho từng item không xử lý được, kèm
  * `reason` nói đúng nguyên nhân (và `console.warn` để còn dấu vết khi UI chưa đọc `reason`).

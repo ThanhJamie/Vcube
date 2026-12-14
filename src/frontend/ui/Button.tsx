@@ -1,5 +1,5 @@
 /**
- * Button — primitive nút duy nhất của VCUBE (spec: docs/design/tokens.md §8).
+ * Button — primitive nút duy nhất của Laytr1x (spec: docs/design/tokens.md §8).
  *
  * Hợp đồng:
  * - 5 biến thể: `primary` (bg-primary / text-primary-fg / shadow-e1), `secondary` (bg-surface /

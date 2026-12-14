@@ -1,4 +1,4 @@
-<!-- doc-meta: status=active; verified=2026-10-20; owner=ui-auditor -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=ui-auditor -->
 # COPY-GLOSSARY — Một ngôn ngữ (VI) · allowlist thuật ngữ · chuỗi English cần sửa · format
 
 > **Snapshot:** `HEAD 97cc256` + working tree **2026-10-20 11:2x**. Line number có thể lệch do W1 đang

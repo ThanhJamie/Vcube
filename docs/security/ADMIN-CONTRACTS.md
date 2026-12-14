@@ -1,8 +1,8 @@
-<!-- doc-meta: status=draft; verified=2026-11-13; owner=vcube-security -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=vcube-security -->
 # ADMIN-CONTRACTS — hợp đồng DB cho panel admin (W0)
 
 > Read-only. KHÔNG sửa source, KHÔNG apply DB, KHÔNG chạm Storage.
-> Base `main` @ `bd12183`. `DEPLOYED-READ` = có trong chuỗi 16 migration đã áp; `NOT RUN` = chưa đo.
+> Base `main` @ `bd12183`. `DEPLOYED-READ` = có trong chuỗi **16 migration** đã dựng sạch trên DB trắng (2026-11-13; #15 đã áp project hiện tại — xem `docs/security/applied/2026-11-13-migration-chain.md`); `NOT RUN` = chưa đo.
 
 **TL;DR:** hoàn tiền chỉ có nghĩa **toàn bộ** (RPC từ chối số tiền lệch tổng đơn); chuyển nấc **có
 cổng DB cho cả admin** — chỉ +1 nấc, nấc ≥3 cần `paid` và chặn COD (migration #15); thanh toán chỉ
@@ -13,27 +13,27 @@ một nguồn `confirm_payment_atomic`; chỉ **1 role `admin`**, chưa tách Op
 ## 1. Refund contract
 
 `public.refund_order(p_order_id text, p_amount numeric default null, p_reason text default null)` —
-`supabase/migrations/20261114_w21_containment.sql:215-259` (`DEPLOYED-READ`; bản trước ở
-`20261113_admin_containment.sql:11-58`, gốc `20261112_runtime_reconciliation.sql:986-1013`).
+`supabase/migrations/20261114_w21_containment.sql:267-311` (`DEPLOYED-READ`; bản trước ở
+`20261113_admin_containment.sql:11-58`, gốc `20261112_runtime_reconciliation.sql:988-1013`).
 
 | Khía cạnh | Thực tế | Bằng chứng |
 |---|---|---|
-| Điều kiện gọi | `is_admin()` hoặc JWT `service_role` | `:223` |
-| Trạng thái nguồn | chỉ `paid`; `refunded` ⇒ trả **bản ghi cũ**, không raise; khác ⇒ `22023` | `:228-241` |
-| Số tiền | `p_amount` null ⇒ `total`; lệch quá **0,5đ** ⇒ `22023` (**full-only**); `<= 0` ⇒ `22023` | `:243-248` |
-| Lý do | bắt buộc, `null`/rỗng ⇒ `22023` | `:249` |
-| Đơn | **luôn** `payment_status='refunded'` + `payment.status` + `refundedDate` | `:251-253` |
-| File | revoke mọi `order_files` **chưa** revoke của đơn | `:254-256` |
-| Sổ | 1 dòng `order_refunds(order_id, amount, reason, actor)` | `:257` |
-| Idempotency | **retry idempotent**: lần 2 trả đúng bản ghi sổ cũ; `23505` khi đơn `refunded` mà **thiếu** dòng sổ (`:232`) **hoặc** `p_amount` khác số đã hoàn >0,5đ (`:233-235`) | `:228-239` |
-| Grant | `revoke` khỏi `public`/`anon`; `authenticated` + `service_role` execute | `:261-263` |
+| Điều kiện gọi | `is_admin()` hoặc JWT `service_role` | `:275` |
+| Trạng thái nguồn | chỉ `paid`; `refunded` ⇒ trả **bản ghi cũ**, không raise; khác ⇒ `22023` | `:280-293` |
+| Số tiền | `p_amount` null ⇒ `total`; lệch quá **0,5đ** ⇒ `22023` (**full-only**); `<= 0` ⇒ `22023` | `:295-300` |
+| Lý do | bắt buộc, `null`/rỗng ⇒ `22023` | `:301` |
+| Đơn | **luôn** `payment_status='refunded'` + `payment.status` + `refundedDate` | `:303-305` |
+| File | revoke mọi `order_files` **chưa** revoke của đơn | `:306-308` |
+| Sổ | 1 dòng `order_refunds(order_id, amount, reason, actor)` | `:309` |
+| Idempotency | **retry idempotent**: lần 2 trả đúng bản ghi sổ cũ; `23505` khi đơn `refunded` mà **thiếu** dòng sổ (`:284`) **hoặc** `p_amount` khác số đã hoàn >0,5đ (`:285-287`) | `:280-291` |
+| Grant | `revoke` khỏi `public`/`anon`; `authenticated` + `service_role` execute | `:313-315` |
 
 RPC **chỉ hỗ trợ hoàn toàn phần**: `p_amount` lệch `orders.total_amount` quá 0,5đ bị từ chối ngay
-(`:243-246`), nên không còn đường "hoàn 30% nhưng khoá 100%". Không có bảng phân bổ, không hoàn theo
+(`:296-298`), nên không còn đường "hoàn 30% nhưng khoá 100%". Không có bảng phân bổ, không hoàn theo
 `order_items`, không hoàn 2 lần, không hoàn bù.
 
 **Đơn mixed (in + file số):** revoke theo `order_id`, không theo `order_items.fulfillment`
-(`:254-255`) ⇒ hoàn trước khi in xong vẫn revoke file số; khách đã tải file vẫn bị revoke —
+(`:306-307`) ⇒ hoàn trước khi in xong vẫn revoke file số; khách đã tải file vẫn bị revoke —
 không có "giữ quyền tải, hoàn phần in". Chấp nhận ở W1, không phải bug.
 
 **UI được phép ở W1:**
@@ -130,7 +130,7 @@ Luật chung: panel **không** hiển thị token; field nhạy cảm đọc qua
 
 ## 4. Payment contract
 
-- **Nguồn duy nhất:** `confirm_payment_atomic(p_order_id, p_ref)` — `:310-444` (`DEPLOYED-READ`):
+- **Nguồn duy nhất:** `confirm_payment_atomic(p_order_id, p_ref)` — `20261112_runtime_reconciliation.sql:312-443` (`DEPLOYED-READ`):
   chặn non-admin/service (`:333-335`), idempotent theo `transaction_id` + trạng thái `paid`
   (`:347-369`), ghi `payment_transactions`, set `paid` + `status_stage_index >= 1`, gọi
   `finalize_digital_delivery` cùng transaction nếu có item `digital` (`:425-433`).

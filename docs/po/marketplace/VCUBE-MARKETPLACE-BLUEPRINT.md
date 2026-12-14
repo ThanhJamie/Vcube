@@ -1,4 +1,4 @@
-<!-- doc-meta: status=active; verified=2026-11-12; owner=po-discovery -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=po-discovery -->
 # VCUBE Marketplace Blueprint — hợp nhất 4 vai trò
 
 > **Tài liệu hợp nhất** từ 7 file trong `docs/po/marketplace/` (12/11/2026).

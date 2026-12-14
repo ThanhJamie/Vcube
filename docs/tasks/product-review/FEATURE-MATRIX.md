@@ -1,11 +1,11 @@
-<!-- doc-meta: status=active; verified=2026-10-23; owner=design-foundation -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=design-foundation -->
 # FEATURE MATRIX — cái gì cần, cái gì có thật (code + DB + quan sát)
 
 > **Cột "Hiện có":** ✅ đủ dùng end-to-end · ⚠️ một phần (có UI/service nhưng thiếu dây) ·
 > ❌ thiếu (không có UI hoặc không có writer/reader) · 🧪 mock/demo-only.
 > **"Mức":** B = bắt buộc để bán thật · Q = quan trọng · N = nice-to-have.
 > Mọi dòng có bằng chứng `route` + `file:line`; route line lấy từ
-> `src/frontend/routes/AppRoutes.tsx`, DB từ `supabase/migrations/*.sql` (32 bảng/2 view).
+> `src/frontend/routes/AppRoutes.tsx`, DB từ `supabase/migrations/*.sql` (33 bảng/2 view).
 > Khảo sát runtime guest: 2026-10-23, DB demo `[MẪU]` (10 sản phẩm, 8 vật liệu, 7 máy in).
 
 ## Tổng hợp
@@ -153,7 +153,7 @@
 
 ## 7. Tính năng đã có bảng DB nhưng **không có UI/writer** (đối chiếu nhanh)
 
-| Bảng (32 bảng) | Có writer/reader trong `src/`? | Hệ quả người dùng |
+| Bảng (33 bảng) | Có writer/reader trong `src/`? | Hệ quả người dùng |
 |---|---|---|
 | `order_items` | **0 ref** trong `src/` | Không có dòng hàng để chia xưởng/đối soát |
 | `order_files` | 0 writer (chỉ comment TODO) | Không bàn giao file CAD |

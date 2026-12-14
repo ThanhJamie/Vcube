@@ -69,7 +69,7 @@ export const CartView: React.FC<CartViewProps> = ({
   /**
    * TRUNG THỰC DỮ LIỆU (docs/design/data-honesty.md): schema KHÔNG có bảng khuyến mãi nào,
    * nên không mã nào xác thực được. Ô này trước đây nhận 3 mã cứng — `TECH3D` (−20.000 đ),
-   * `VCUBE10` / `VN3DHUN` (−10%) — rồi trừ thẳng vào số tiền khách nhìn thấy: một khoản giảm
+   * `LAYTR1X10` / `VN3DHUN` (−10%) — rồi trừ thẳng vào số tiền khách nhìn thấy: một khoản giảm
    * giá không có nguồn nào trong hệ thống. Nay ô chỉ TỪ CHỐI và nói rõ lý do; KHÔNG mã nào
    * làm thay đổi số tiền phải trả.
    */
@@ -110,7 +110,7 @@ export const CartView: React.FC<CartViewProps> = ({
             className="w-full bg-surface"
             icon={<Icon name="shopping_cart" size={22} />}
             title="Giỏ hàng của bạn đang trống"
-            description="Chưa có bản vẽ kỹ thuật CAD hoặc linh kiện in 3D nào được chọn. Hãy khám phá kho thư viện cơ khí tuyển chọn của VCUBE."
+            description="Chưa có bản vẽ kỹ thuật CAD hoặc linh kiện in 3D nào được chọn. Hãy khám phá kho thư viện cơ khí tuyển chọn của Laytr1x."
             action={
               // 2 intent tách bạch: khám phá kho (primary) và gửi tệp để báo giá (secondary).
               // Xếp dọc vì 2 nhãn tiếng Việt không vừa một hàng trong card `max-w-md`;
@@ -429,7 +429,7 @@ export const CartView: React.FC<CartViewProps> = ({
                 </Button>
               </div>
 
-              {/* KHÔNG còn "mã gợi ý": các mã cũ (VCUBE10 / TECH3D / VN3DHUN) không có
+              {/* KHÔNG còn "mã gợi ý": các mã cũ (LAYTR1X10 / TECH3D / VN3DHUN) không có
                   nguồn nào trong schema nên không được quảng cáo như mã thật. */}
               <p className="pt-1 text-xs leading-relaxed text-fg-subtle">
                 Hệ thống chưa có danh sách khuyến mãi để đối chiếu: mọi mã đều bị từ chối và không mã nào thay đổi số tiền phải trả.
@@ -534,11 +534,11 @@ export const CartView: React.FC<CartViewProps> = ({
               <div className="space-y-2 border-t border-line-subtle pt-4 text-xs text-fg-subtle">
                 <div className="flex items-center gap-2">
                   <Icon name="lock" size={16} className="shrink-0 text-fg-muted" />
-                  <span>Đơn hàng được lưu trên hệ thống VCUBE; thanh toán do VCUBE đối soát thủ công</span>
+                  <span>Đơn hàng được lưu trên hệ thống Laytr1x; thanh toán do Laytr1x đối soát thủ công</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <Icon name="verified" size={16} className="shrink-0 text-fg-muted" />
-                  <span>In lại miễn phí nếu lỗi kỹ thuật thuộc VCUBE (theo điều khoản)</span>
+                  <span>In lại miễn phí nếu lỗi kỹ thuật thuộc Laytr1x (theo điều khoản)</span>
                 </div>
               </div>
             </Card>

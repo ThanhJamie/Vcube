@@ -118,7 +118,7 @@ const orderToProductionJob = (order: Order): ProductionJob => {
     layerProgress: typeof order.layerProgress === 'number' ? order.layerProgress : null,
     priority: 'normal',
     operatorNotes: '',
-    ...printFileGateFields(items),
+    ...printFileGateFields(items, order.printVerification),
     createdAt: order.date || ''
   };
 };

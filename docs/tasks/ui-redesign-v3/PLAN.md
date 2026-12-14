@@ -1,5 +1,7 @@
-<!-- doc-meta: status=active; verified=2026-10-20; owner=thanh -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=thanh -->
 # PLAN — UI/UX v3 "Soft Studio" (UI-first · một ngôn ngữ · không lỗi tồn đọng)
+
+> **Snapshot lịch sử (2026-10-20; v3 DONE 2026-10-21).** Số hiện hành (2026-12-14): **32 route = 24 màn + 8 redirect**; 23 UI primitive; 670 test. Con số "30 route"/"29 primitive" trong tài liệu là số đo lúc lập plan.
 
 > **Trạng thái: APPROVED (2026-10-20) — đang thi công W1–W6.**
 > Mọi agent phải đọc file này + `DESIGN-LANGUAGE.md` (v3) trước khi sửa bất kỳ `.tsx` nào.

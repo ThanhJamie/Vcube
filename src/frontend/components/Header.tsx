@@ -196,13 +196,13 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             onClick={() => handleNavClick('home')}
             className="group flex shrink-0 items-center gap-2.5 rounded-md cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            aria-label="Về trang chủ VCUBE"
+            aria-label="Về trang chủ Laytr1x"
           >
             <span className="grid size-10 place-items-center rounded-md bg-brand font-display text-lg font-bold uppercase leading-none text-fg shadow-soft">
-              V
+              L
             </span>
             <span className="flex flex-col items-start leading-none">
-              <span className="font-display text-xl font-bold uppercase tracking-tight text-fg">VCUBE</span>
+              <span className="font-display text-xl font-bold uppercase tracking-tight text-fg">Laytr1x</span>
               <span className="mt-1 text-xs font-semibold uppercase tracking-wider text-fg-muted">
                 Việt Nam
               </span>
@@ -379,10 +379,10 @@ export const Header: React.FC<HeaderProps> = ({
             <div className="flex items-center justify-between pb-4 border-b border-line-subtle">
               <span className="flex items-center gap-2.5">
                 <span className="grid size-9 place-items-center rounded-md bg-brand font-display text-base font-bold uppercase leading-none text-fg shadow-soft">
-                  V
+                  L
                 </span>
                 <span className="flex flex-col leading-none">
-                  <span className="font-display text-lg font-bold uppercase tracking-tight text-fg">VCUBE</span>
+                  <span className="font-display text-lg font-bold uppercase tracking-tight text-fg">Laytr1x</span>
                   <span className="mt-1 text-xs font-semibold uppercase tracking-wider text-fg-muted">Việt Nam</span>
                 </span>
               </span>

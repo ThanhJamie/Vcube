@@ -1,10 +1,10 @@
-<!-- doc-meta: status=proposal; verified=2026-10-23; owner=lead -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=lead -->
 # FEATURE ROADMAP 12 THÁNG — VCUBE (2026 Q4 → 2027 Q3)
 
 > **Trạng thái: ĐỀ XUẤT chờ chủ dự án chốt.** Tác giả: `pdp-viewer` (task-47), read-only `src/**`, không commit.
 > **Căn cứ:** `docs/tasks/product-review/*` (6 persona · 72 tính năng · top 10 pain), `docs/tasks/world-class/PLAN.md`
 > (full-flow FL-0…FL-7; FL-0/1/2a DONE), và quét năng lực code tại HEAD `579ef55`
-> (`meshParser`, `pricingEngine`, `integrations/*`, DB 32 bảng, Storage 2 bucket, realtime 3 kênh, Edge function legacy).
+> (`meshParser`, `pricingEngine`, `integrations/*`, DB 33 bảng, Storage 2 bucket, realtime 3 kênh, Edge function legacy).
 >
 > **Nguyên tắc:** H1 **không thêm dependency**; AI/3rd-party để H2–H3; không đổi theme/layout; UI VI-only;
 > data-honesty (không số bịa). Top 12 **không thay** full-flow FL-2b→FL-6 — đó là điều kiện tiên quyết.
@@ -71,12 +71,12 @@
 | Ước lượng **gram/giờ in**, throughput, per-plate | `src/utils/printEstimate.ts` | Quote/lead-time, capacity planning |
 | **Pricing engine** đa tầng (điện/nhân công/vật tư/máy/lãi/3 bên), delivery packages | `src/utils/pricingEngine.ts` | Multi-quote, license/royalty, B2B |
 | **Adapters** `PaymentProvider`/`PayoutProvider`/`NotificationProvider`/`FileStorage` | `src/backend/integrations/*` | FL-7 + H2/H3 integrations |
-| **DB 32 bảng + 2 view** đã có sẵn nhiều bảng “chưa nối”: `quotes`, `reviews`, `order_files`, `payment_transactions`, `warranty_claims`, `designer_payout_info`, `workshop_commission_terms`, `cart_items`… | `supabase/migrations/*.sql` | H1 không cần migration mới cho phần lớn |
+| **DB 33 bảng + 2 view** đã có sẵn nhiều bảng “chưa nối”: `quotes`, `reviews`, `order_files`, `payment_transactions`, `warranty_claims`, `designer_payout_info`, `workshop_commission_terms`, `cart_items`… | `supabase/migrations/*.sql` | H1 không cần migration mới cho phần lớn |
 | **Storage** bucket `cad-files` (private) + `product-images` (public), signed URL | migration #2/#12; `fileStorage.ts` | review ảnh, QC ảnh, license delivery, storefront |
 | **Realtime** 3 kênh: `products`, `settings`, `custom_design_requests` | `useCatalogData.ts:157`, `settingsService.ts:336`, `customDesignService.ts:380` | thêm channel `orders`/`notifications` (H1) |
 | **Supabase Edge Functions** (Deno) đã có hạ tầng; hiện 1 function legacy `calculate-quote` (154 dòng, **0 caller**) | `supabase/functions/calculate-quote/index.ts` | H2 fan-out quote, AI proxy, scheduled SLA/dispatch |
 | Vercel static + SPA rewrites (chưa prerender) | `vercel.json` | SEO/SSG là **quyết định kiến trúc** cho H2 |
-| 30 route, 16 view, 4 console role, VI-only | `AppRoutes.tsx`; `docs/pages/_routes.generated.md` | bề mặt để gắn feature mới |
+| 32 route, 16 view, 4 console role, VI-only | `AppRoutes.tsx`; `docs/pages/_routes.generated.md` | bề mặt để gắn feature mới |
 
 ---
 

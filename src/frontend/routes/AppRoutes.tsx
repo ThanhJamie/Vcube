@@ -69,6 +69,7 @@ export interface AppRoutesProps
   extends Pick<
       CatalogData,
       | 'products'
+      | 'visibleProducts'
       | 'productsLoading'
       | 'productsError'
       | 'loadProducts'
@@ -98,6 +99,7 @@ export interface AppRoutesProps
 // Props chỉ dùng để tsc kiểm tra contract; JSX bên dưới dùng tên trực tiếp như bản gốc.
 export function AppRoutes({
   products,
+  visibleProducts,
   productsLoading,
   productsError,
   loadProducts,
@@ -150,7 +152,7 @@ export function AppRoutes({
             path="/"
             element={
               <HomeView
-                products={products}
+                products={visibleProducts}
                 productsLoading={productsLoading}
                 productsError={productsError}
                 onRetryProducts={loadProducts}
@@ -168,7 +170,7 @@ export function AppRoutes({
             path="/explore"
             element={
               <ExploreRoute
-                products={products}
+                products={visibleProducts}
                 productsLoading={productsLoading}
                 productsError={productsError}
                 onRetry={loadProducts}

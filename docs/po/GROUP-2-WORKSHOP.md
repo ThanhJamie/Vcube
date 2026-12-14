@@ -1,5 +1,7 @@
-<!-- doc-meta: status=active; verified=2026-11-11; owner=lead -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=lead -->
 # Group 2 — Xưởng In (mock UI + source rules)
+
+> **Snapshot lịch sử (2026-11-10/11).** Số hiện hành (2026-12-14): 16 migration · 33 bảng · 2 view · 97 policy bảng · 14 policy storage · 32 route · 670 test. Số đo trong tài liệu giữ nguyên giá trị lịch sử.
 
 > Base: `main` @ `955d177` (sau Nhóm 0/1). **Không push/deploy.** Không migration/DB, không submit đơn.
 > Mục tiêu: phiếu việc xưởng có dữ liệu in; chỉ cho hành động hợp lệ theo loại thanh toán; trạm/kho không tạo dữ liệu ma.

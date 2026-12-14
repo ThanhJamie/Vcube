@@ -1,3 +1,5 @@
+<!-- doc-meta: status=active; verified=2026-12-14; owner=thanh -->
+
 # VCUBE Specification: Designer Studio & Workshop MES Portals
 
 ## 1. System Scope & Portals Overview
@@ -13,6 +15,11 @@ This document specifies the professional operational portals for VCUBE's two cor
 | `/designer` / `/designer/:tab` | `DesignerDashboardView.tsx` | Role: `designer`, `admin` | `DesignerDashboardShell` | `overview`, `models`, `wizard`, `requests`, `payouts` |
 | `/lab` / `/lab/:tab` | `WorkshopSettingsView.tsx` | Role: `lab`, `workshop`, `admin` | `LabDashboardShell` | `queue`, `machines`, `materials`, `accessories`, `audit_trail`, `preferences` |
 | `/lab` (Unverified / Pending) | `WorkshopOnboardingWizard.tsx` | Role: `lab`, `workshop` | `LabDashboardShell` | 4-step wizard: Facility info, Machine fleet, Material inventory, Pending review |
+
+**Mock-first (`VITE_MOCK_MARKETPLACE=true`, mặc định tắt):** Designer Studio đọc/ghi mock store trong
+`sessionStorage` (actor demo `demo-designer-a`, không chạm `dbService`/Supabase/Storage); Lab portal dùng
+`MOCK_WORKSHOP_PROFILE` và `MockRfqQueue` cho tab queue. Live mode (`false`) giữ nguyên props/service DB.
+Mock chỉ để demo — không dùng làm chuẩn tiền/tồn kho/trạng thái.
 
 ---
 

@@ -473,12 +473,12 @@ export const DesignerModelsManagerTab: React.FC<DesignerModelsManagerTabProps> =
                       <p className="mt-1 text-xs text-fg-muted">
                         Tác giả nhận: <strong>{EMPTY_VALUE}</strong> — tỉ lệ bản quyền tệp số theo
                         cấu hình giá: <strong>{designerRoyaltyPercent}%</strong>; số tiền quyết
-                        toán tính theo công thức giá của VCUBE.
+                        toán tính theo công thức giá của Laytr1x.
                       </p>
                     ) : (
                       <p className="mt-1 text-xs text-fg-muted">
                         Tác giả nhận: <strong>{EMPTY_VALUE}</strong> — tỉ lệ bản quyền tệp số chưa
-                        được cấu hình trong giá, VCUBE công bố khi quyết toán.
+                        được cấu hình trong giá, Laytr1x công bố khi quyết toán.
                       </p>
                     )}
                   </div>

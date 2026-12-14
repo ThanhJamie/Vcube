@@ -863,15 +863,15 @@ ${urls
 </urlset>
 `;
 
-const robots = `# VCUBE — sinh bởi scripts/gen-seo-files.mjs
+const robots = `# Laytr1x — sinh bởi scripts/gen-seo-files.mjs
 ${buildRobotsRules().join('\n')}
 
 Sitemap: ${site}/sitemap.xml
 `;
 
 const manifest = {
-  name: 'VCUBE — In 3D công nghiệp & CAD chính xác',
-  short_name: 'VCUBE',
+  name: 'Laytr1x — In 3D công nghiệp & CAD chính xác',
+  short_name: 'Laytr1x',
   description: 'Marketplace in 3D và báo giá CAD chính xác cho cơ khí, vỏ hộp IoT và khuôn mẫu.',
   lang: 'vi',
   dir: 'ltr',

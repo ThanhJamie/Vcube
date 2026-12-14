@@ -1,5 +1,7 @@
-<!-- doc-meta: status=draft; verified=2026-11-12; owner=lead -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=lead -->
 # PLAN — Admin/marketplace revision (4 vai trò)
+
+> **Snapshot lịch sử (2026-11-12).** Kế hoạch thi công hiện hành (2026-12-07): [W0 plan](../../superpowers/plans/2026-12-07-w0-money-stock-integrity.md) + [QC report](../../review/2026-12-07-qc-qa/00-QC-REPORT.md). Nội dung dưới đây giữ nguyên trạng thái lúc lập plan.
 
 > Đầu vào: brief PO 12/11, `FOUR-ACTOR-JOURNEYS.md`, `BUSINESS-RULES.md`,
 > `OBJECT-ACCESS-MATRIX.md`, `MONEY-AND-SETTLEMENT.md`, `ADMIN-IA-REVISION.md`, `UX-FINDINGS.md`.

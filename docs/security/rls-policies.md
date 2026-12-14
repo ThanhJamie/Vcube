@@ -1,8 +1,10 @@
+<!-- doc-meta: status=active; verified=2026-12-14; owner=thanh -->
+
 # VCUBE Row Level Security (RLS) & Authorization Architecture
 
 > **Security Baseline**: Supabase PostgreSQL 15+  
 > **Enforcement Tier**: Database Kernel Layer (PostgreSQL Row Level Security)  
-> **Policy Count (toàn chuỗi 16 migration; cập nhật 2026-11-13 sau #14–#16)**: **97 policy bảng hiệu lực** trên **33 bảng** + **11 policy storage** trên `storage.objects` + **1 policy** `realtime.messages` (`orders_admin_realtime`, chỉ admin; có thể SKIP nếu Realtime Authorization chưa bật). `20261010_harden_rls.sql` một mình tạo **88** policy hiệu lực từ allowlist `v_keep` **90 tên** — 2 policy `pricing_config` bị bỏ qua vì `pricing_config` là **VIEW**; 4 policy `designer_payout_info` được thêm ở `20261013090000_sec01_payout_table.sql` ⇒ **92** (đến #10); #13 thêm 4 policy `products` designer ⇒ 96; #14 thêm `order_refunds` ⇒ **97**.  
+> **Policy Count (toàn chuỗi 16 migration; cập nhật 2026-12-14 sau #14–#16)**: **97 policy bảng hiệu lực** trên **33 bảng** + **14 policy storage** trên `storage.objects` (8 trước #16; #16 tách **cả** `digital_owner_rw` **và** `cad_owner_rw`, mỗi policy thay bằng 4 ⇒ 8 + (4−1) + (4−1) = 14) + **1 policy** `realtime.messages` (`orders_admin_realtime`, chỉ admin; có thể SKIP nếu Realtime Authorization chưa bật). `20261010_harden_rls.sql` một mình tạo **88** policy hiệu lực từ allowlist `v_keep` **90 tên** — 2 policy `pricing_config` bị bỏ qua vì `pricing_config` là **VIEW**; 4 policy `designer_payout_info` được thêm ở `20261013090000_sec01_payout_table.sql` ⇒ **92** (đến #10); #13 thêm 4 policy `products` designer ⇒ 96; #14 thêm `order_refunds` ⇒ **97**; #15/#16 không thêm policy bảng (chỉ storage + trigger).  
 > **Compliance Target**: Zero Trust, Least Privilege, Vietnam Personal Data Protection Decree 13/2023/NĐ-CP
 
 ---
@@ -50,7 +52,7 @@ Earlier prototype migrations suffered from classic Supabase security vulnerabili
 
 ### 1.3 Elimination of Hardcoded Administrator Emails
 - **The Vulnerability**: Hardcoding administrative emails (e.g. `auth.jwt() ->> 'email' = 'chithanhso10@gmail.com'`) in 40+ policy strings creates static attack vectors, prevents dynamic role delegation, and violates auditability.
-- **The Remedy**: Administrative privileges are granted exclusively via `public.user_profiles.role = 'admin'`, provisioned through [supabase/scripts/bootstrap_admin.sql](supabase/scripts/bootstrap_admin.sql). Zero hardcoded emails remain in any production migration file.
+- **The Remedy**: Administrative privileges are granted exclusively via `public.user_profiles.role = 'admin'`, provisioned through [supabase/scripts/bootstrap_admin.sql](../../supabase/scripts/bootstrap_admin.sql). Zero hardcoded emails remain in any production migration file.
 
 ### 1.4 Fail-Closed Architecture
 `public.current_app_role()` is authored in PL/pgSQL and intercepts `undefined_table` exceptions:
@@ -118,7 +120,7 @@ The system governs 5 distinct actors:
 | `cost_rules` | None | None | None | None | Full Access |
 | `app_settings` | Read public | Read public | Read public | Read public | Insert/Update |
 | Storage: `product-images` | Read public | Read public | Read public | Read public | Full Access |
-| Storage: `cad-files` | None | Read purchased CAD | Full Access `digital/<uid>/` | Read assigned CAD | Full Access |
+| Storage: `cad-files` | None | Read purchased CAD | Full Access `cad/<uid>/` + legacy `digital/<uid>/` (tệp đã bán bất biến) | Read assigned CAD | Full Access |
 
 ---
 
@@ -130,9 +132,10 @@ RLS governs row-level access (which rows a user can see or alter). However, stan
 - **Trigger**: `trg_protect_order_privileged_columns`
 - **Function**: `fn_protect_order_privileged_columns()`
 - **Security Invariant**: When a workshop partner updates an assigned order, they must **only** be able to update production progress indicators:
-  - Allowed: `status`, `status_stage_index`, `layer_progress`, `updated_at`.
+  - Allowed: `status`, `status_stage_index`, `layer_progress`, `carrier`, `updated_at`.
+  - Value rules (2026-12-14): order must be `paid` and not `completed`/`cancelled`; stage stays or moves +1; `status` must match the stage (`completed` only from stage 7); entering stage 7 requires `carrier.name` and `carrier.trackingCode`.
   - Blocked: every other column, e.g. `total_amount`, `shipping_fee`, `payment_status`, `payment_method`, `secure_access_token`, `customer_email`, `customer_phone`, `customer_name`, `items`, `assigned_workshop_id`. The trigger enforces this as a **fail-closed allow-list** (`to_jsonb(new) - v_allowed`), so columns added to `orders` later are blocked automatically.
-  - Violation Result: `raise exception ... using errcode = 'insufficient_privilege'` (SQLSTATE `42501`), message `'VCUBE: xưởng in chỉ được đổi status/status_stage_index/layer_progress/updated_at của đơn được giao (bị chặn: <column list>)'`.
+  - Violation Result: `raise exception ... using errcode = 'insufficient_privilege'` (SQLSTATE `42501`), message `'VCUBE: xưởng in chỉ được đổi status/status_stage_index/layer_progress/carrier/updated_at của đơn được giao (bị chặn: <column list>)'`.
 
 ### 4.2 Profile Elevation Prevention (`user_profiles`)
 - **Trigger**: `trg_protect_profile_privileged_columns`
@@ -185,19 +188,28 @@ VCUBE enforces multi-tenant security across its two storage buckets:
 - **Size Limit**: 150 MB
 - **Allowed MIME**: `application/octet-stream`, `model/stl`, `model/step`, `model/3mf`, `model/obj`, `application/zip`
 - **Path Schemes**:
-  - Designer Assets: `digital/<auth.uid()>/<asset_name>.<ext>`
-  - CAD owner scheme (T25 / D3, `20261013110000_storage_scheme.sql`): `cad/<auth.uid()>/<uuid>/<file>` — bắt buộc đủ ≥3 cấp + chặn mọi đoạn `..`; guest chưa có luồng upload riêng (cần service-role/signed upload).
+  - Current CAD owner scheme (T25 / D3, `20261013110000_storage_scheme.sql`): `cad/<auth.uid()>/<uuid>/<file>` — bắt buộc đủ ≥3 cấp + chặn mọi đoạn `..`; guest chưa có luồng upload riêng (cần service-role/signed upload).
+  - Legacy digital assets: `digital/<auth.uid()>/<asset_name>.<ext>` — chỉ còn để chủ tệp cũ đọc/ghi; **không** dùng cho upload mới.
   - Order attachments **không** nằm dưới `orders/<order_id>/…` (file upload TRƯỚC khi đơn tồn tại); liên kết qua bảng `order_files` (T40).
 - **Policies**:
   1. `vcube_cad_files_admin_all`: Admin full control across all buckets.
-  2. `vcube_cad_files_digital_owner_select/insert/update/delete` (tách từ `digital_owner_rw` ở #16, đã bỏ): designer đọc/ghi/xoá trong thư mục riêng `digital/<auth.uid()>/…`; điều kiện:
+  2. `vcube_cad_files_digital_owner_select/insert/update/delete` (tách từ `digital_owner_rw` ở #16, đã bỏ policy `ALL`): designer đọc/ghi/xoá trong thư mục riêng `digital/<auth.uid()>/…` (legacy scheme); điều kiện:
      ```sql
      bucket_id = 'cad-files'
      AND (storage.foldername(name))[1] = 'digital'
      AND (storage.foldername(name))[2] = (select auth.uid())::text
      ```
      `_update`/`_delete` còn guard `not public.fn_asset_sold(name)` (#16): object đã có dòng trong `order_files` là tệp đã bán ⇒ chủ file không sửa/xoá được nữa; `select`/`insert` không có guard này.
-  3. `vcube_cad_files_order_files_read`: Authenticated buyers can download files associated with their orders (P0-3 in #14 removed lab: chỉ owner hoặc `is_admin()`):
+  3. `vcube_cad_files_cad_owner_select/insert/update/delete` (tách từ `cad_owner_rw` ở #16, đã bỏ policy `ALL`): designer quản file theo scheme hiện hành `cad/<auth.uid()>/<uuid>/<file>`; điều kiện chung:
+     ```sql
+     bucket_id = 'cad-files'
+     AND (storage.foldername(name))[1] = 'cad'
+     AND (storage.foldername(name))[2] = (select auth.uid())::text
+     AND position('..' in name) = 0
+     AND coalesce(array_length(storage.foldername(name), 1), 0) >= 3
+     ```
+     `_update`/`_delete` thêm guard `not public.fn_asset_sold(name)`: tệp đã bán là **bất biến**; `select`/`insert` không có guard này.
+  4. `vcube_cad_files_order_files_read`: Authenticated buyers can download files associated with their orders (P0-3 in #14 removed lab: chỉ owner hoặc `is_admin()`):
      ```sql
      EXISTS (
        SELECT 1 FROM public.order_files of
@@ -206,10 +218,9 @@ VCUBE enforces multi-tenant security across its two storage buckets:
          AND (o.user_id::text = (select auth.uid())::text OR public.is_admin())
      )
      ```
-  4. `vcube_cad_files_buyer_read`: Backwards-compatible heuristic verifying if the file name is referenced in `orders.items` JSON.
-  5. `vcube_cad_files_cad_owner_rw`: `ALL` cho `authenticated` trong `cad/<auth.uid()>/<uuid>/<file>` (guard `position('..' in name) = 0` + `array_length(storage.foldername(name),1) >= 3` ở **cả** `USING` và `WITH CHECK`) — tái tạo ở `20261013110000_storage_scheme.sql`.
+  5. `vcube_cad_files_buyer_read`: Backwards-compatible heuristic verifying if the file name is referenced in `orders.items` JSON (chưa bỏ; xem `B5-B10-POLICY-DRAFTS.md` §B-10).
 
-> Tổng: **11** = 7 `v_ok` (allowlist, gồm `vcube_cad_files_cad_owner_rw` của T25) + 1 `vcube_product_images_designer_rw` (#14, `20261112_runtime_reconciliation.sql`) = **8 trước #16**; #16 (`20261114_w21_containment.sql`) bỏ `digital_owner_rw` và tạo 4 policy `digital_owner_select/insert/update/delete` ⇒ 8 + 4 − 1 = **11**.
+> Tổng **14 policy hiệu lực** sau #16. Allowlist `v_ok` hiện có **16 tên** (7 tên gốc + `vcube_product_images_designer_rw` #14 + 4 `digital_owner_*` + 4 `cad_owner_*`; vẫn giữ 2 tên `_rw` cũ để DB chưa chạy #16 không bị dọn nhầm). Công thức: 7 gốc + 1 `designer_rw` = **8 trước #16**; #16 (`20261114_w21_containment.sql`) tách **cả** `digital_owner_rw` **và** `cad_owner_rw` thành 4 policy `select`/`insert`/`update`/`delete` mỗi loại ⇒ 8 + (4−1) + (4−1) = **14**. Lịch sử: đến #15 là **11** (chỉ mới tách `digital_owner_rw`); #16 tách thêm `cad_owner_rw` ⇒ **14**.
 
 ---
 
@@ -221,7 +232,7 @@ Dưới đây là catalog **90 tên** trong allowlist `v_keep` của `supabase/m
 - `20261012090000_sec02_open_requests.sql` **định nghĩa lại** 2 policy `vcube_custom_design_requests_designer_select` / `_designer_update` — bỏ nhánh `designer_id is null` (nhận việc qua RPC `claim_design_request` nguyên tử). Tên policy không đổi ⇒ không tăng số đếm.
 - `20261013090000_sec01_payout_table.sql` thêm **4 policy** cho bảng mới `designer_payout_info` → xem §6.11.
 - `20261012130000_orders_broadcast.sql` thêm **1 policy** trên `realtime.messages` (`orders_admin_realtime`) — không thuộc bảng `public` nên không tính vào 97.
-- `20261112_runtime_reconciliation.sql` tạo bảng `public.order_refunds` (bảng thứ 33) và policy `vcube_order_refunds_admin_read` — **policy thứ 97** của bảng public. Migration `20261113`/`20261114` không thêm policy bảng; #16 chỉ đổi storage (xem trên).
+- `20261112_runtime_reconciliation.sql` tạo bảng `public.order_refunds` (bảng thứ 33) và policy `vcube_order_refunds_admin_read` — **policy thứ 97** của bảng public. Migration `20261113`/`20261114` không thêm policy bảng; #16 chỉ đổi storage (tách **cả** `digital_owner_rw` **và** `cad_owner_rw` ⇒ 14 storage policy).
 
 ### 6.1 Products (2 Policies)
 | Policy Name | Cmd | Target Roles | Security Rule (`USING` / `WITH CHECK`) |
@@ -430,5 +441,11 @@ node scripts/verify-rls.mjs --writes
 ## Cập nhật 2026-10-23 — migration #13 (products designer publish)
 
 - **+4 policy bảng** trên `products`: `vcube_products_designer_read_own` (select), `..._insert_pending`, `..._update_pending`, `..._delete_pending` — **mọi thao tác chỉ với sản phẩm CỦA MÌNH và `lower(status) in ('under review','pending','draft')`**. Designer KHÔNG tự publish; admin-all + public-read giữ nguyên.
-- Tổng tại thời điểm này: **96 policy bảng hiệu lực** + **8 policy storage** (+1 `realtime.messages`); số hiện tại xem header (97 + 11). Cột mới `products.designer_id` (nullable, FK auth.users, on delete set null).
+- Tổng tại thời điểm này: **96 policy bảng hiệu lực** + **8 policy storage** (+1 `realtime.messages`). **Số hiện hành (2026-12-14, sau #14–#16): 97 policy bảng + 14 storage** (+1 realtime; xem header). Cột mới `products.designer_id` (nullable, FK auth.users, on delete set null).
 - Đã áp production 2026-10-23 (chủ dự án chạy `docs/tasks/world-class/sql/APPLY-TODAY.sql`; verify bằng probe: designer insert pending ✅, designer tự publish bị chặn ✅, pending không lộ public ✅, admin publish ✅, anon thấy bản published ✅).
+
+## Tệp in cho xưởng (2026-12-14)
+
+- `fn_order_print_files(order_ids)`: máy chủ xác minh tệp in của đơn **đã trả tiền, chưa kết thúc**; chỉ admin và xưởng `Verified` được giao đơn. Tệp phải thuộc đúng chủ sản phẩm (sản phẩm nền tảng: tệp do admin đứng tên).
+- Storage policy `vcube_cad_files_workshop_print_read`: xưởng được giao đọc đúng các tệp đó.
+- Còn hở: policy `vcube_digital_assets_designer_all` cho designer gắn tệp vào bất kỳ `product_id`; `finalize_digital_delivery` chưa lọc chủ tệp cho dòng sản phẩm nền tảng.

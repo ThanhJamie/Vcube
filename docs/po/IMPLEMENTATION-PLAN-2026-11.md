@@ -1,5 +1,7 @@
-<!-- doc-meta: status=active; verified=2026-11-09; owner=lead -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=lead -->
 # Kế hoạch triển khai theo vai trò — VCUBE (11/2026)
+
+> **SUPERSEDED (2026-12-14) bởi** [W0 plan](../superpowers/plans/2026-12-07-w0-money-stock-integrity.md) + [QC report](../review/2026-12-07-qc-qa/00-QC-REPORT.md). Kế hoạch dưới đây là snapshot 2026-11-09, không dùng để triển khai. Mọi số đo trong tài liệu là số đo lịch sử tại 2026-11-09.
 
 > Nguồn phân tích: `docs/po/ROLE-FEATURE-PLAN.md` (đã đối chiếu lại code + DB ngày 2026-11-09).
 > Tài liệu này là **plan thực thi**: vai trò → hạng mục → phase → task spec → self-review → gate.

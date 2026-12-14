@@ -103,7 +103,7 @@ export const TransferInstructionsCard: React.FC<TransferInstructionsCardProps> =
           </p>
           <p className="mt-1 text-xs leading-relaxed text-fg-muted">
             Đơn {order.orderNumber} đã bị hủy nên không phát sinh khoản phải trả. Nếu bạn đã
-            chuyển tiền, liên hệ VCUBE để được hỗ trợ đối soát.
+            chuyển tiền, liên hệ Laytr1x để được hỗ trợ đối soát.
           </p>
         </div>
       ) : isRefunded ? (
@@ -114,7 +114,7 @@ export const TransferInstructionsCard: React.FC<TransferInstructionsCardProps> =
           </p>
           <p className="mt-1 text-xs leading-relaxed text-fg-muted">
             Đơn {order.orderNumber} đã được hoàn tiền. Quyền tải tệp số của đơn đã bị thu hồi; nếu
-            cần hỗ trợ thêm, liên hệ VCUBE.
+            cần hỗ trợ thêm, liên hệ Laytr1x.
           </p>
           <div className="mt-2 flex flex-wrap items-baseline justify-between gap-2 text-sm">
             <span className="text-fg-muted">Số tiền hoàn</span>
@@ -145,7 +145,7 @@ export const TransferInstructionsCard: React.FC<TransferInstructionsCardProps> =
           </p>
           <p className="text-xs leading-relaxed text-fg-muted">
             Thanh toán khi nhận hàng chưa được bật. Đơn {order.orderNumber} chưa được xác nhận
-            thanh toán và chưa vào sản xuất — VCUBE sẽ liên hệ để đổi sang chuyển khoản VietQR.
+            thanh toán và chưa vào sản xuất — Laytr1x sẽ liên hệ để đổi sang chuyển khoản VietQR.
           </p>
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <span className="text-fg-muted">Số tiền đơn hàng</span>
@@ -209,7 +209,7 @@ export const TransferInstructionsCard: React.FC<TransferInstructionsCardProps> =
             </span>
           </div>
           <p className="pt-1 text-xs leading-relaxed text-fg-muted">
-            Đơn chỉ chuyển sang trạng thái ĐÃ THANH TOÁN sau khi VCUBE đối soát được khoản chuyển.
+            Đơn chỉ chuyển sang trạng thái ĐÃ THANH TOÁN sau khi Laytr1x đối soát được khoản chuyển.
           </p>
         </div>
       ) : (
@@ -219,7 +219,7 @@ export const TransferInstructionsCard: React.FC<TransferInstructionsCardProps> =
             <span>Đơn này chưa lưu thông tin nhận tiền</span>
           </p>
           <p className="mt-1 text-xs leading-relaxed text-fg-muted">
-            Liên hệ VCUBE để được hướng dẫn chuyển khoản — không tự chuyển theo thông tin khác.
+            Liên hệ Laytr1x để được hướng dẫn chuyển khoản — không tự chuyển theo thông tin khác.
           </p>
         </div>
       )}

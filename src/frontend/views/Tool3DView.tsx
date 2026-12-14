@@ -318,7 +318,7 @@ export const Tool3DView: React.FC<Tool3DViewProps> = ({
       // STL không lưu đơn vị đo trong header ⇒ hỏi khách xác nhận mm/inch trước khi báo giá.
       if (format === 'STL') setIsStlUnitModalOpen(true);
 
-      onShowToast(`Đã nạp tệp 3D & khởi tạo lưới VCUBE: ${file.name} (${formatNumber(parsed.triangleCount)} tam giác)`);
+      onShowToast(`Đã nạp tệp 3D & khởi tạo lưới Laytr1x: ${file.name} (${formatNumber(parsed.triangleCount)} tam giác)`);
     } catch (err) {
       // Q2 (MP-01): KHÔNG dựng "mô hình phôi an toàn" và KHÔNG bịa số đo cho tệp của khách.
       console.error('Không phân tích được tệp 3D (không tạo dữ liệu thay thế):', err);
@@ -670,7 +670,7 @@ export const Tool3DView: React.FC<Tool3DViewProps> = ({
           <div>
             <div className="flex items-center gap-2 mb-1.5">
               <span className="font-mono text-xs uppercase tracking-wider text-fg-muted font-semibold">
-                KIỂM TRA HÌNH HỌC & CẮT LỚP TỰ ĐỘNG // BỘ MÁY LƯỚI 3D VCUBE v2.6
+                KIỂM TRA HÌNH HỌC & CẮT LỚP TỰ ĐỘNG // BỘ MÁY LƯỚI 3D Laytr1x v2.6
               </span>
             </div>
             <h1 className="text-2xl font-bold tracking-tight text-fg">
@@ -779,7 +779,7 @@ export const Tool3DView: React.FC<Tool3DViewProps> = ({
               Báo giá tự động chỉ tính khi có dữ liệu thật —{' '}
               {isAdmin
                 ? <><strong>/admin → Cấu hình giá → Đội Máy In / Danh Mục Nhựa &amp; Resin</strong>.</>
-                : 'vui lòng liên hệ VCUBE để được báo giá thủ công.'}
+                : 'vui lòng liên hệ Laytr1x để được báo giá thủ công.'}
             </p>
           </div>
         )}
@@ -824,7 +824,7 @@ export const Tool3DView: React.FC<Tool3DViewProps> = ({
                   </span>
                   <span className="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-primary-tint text-fg-muted text-xs font-mono font-semibold border border-line">
                     <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse motion-reduce:animate-none" />
-                    <span>BỘ MÁY LƯỚI 3D VCUBE v2.6</span>
+                    <span>BỘ MÁY LƯỚI 3D Laytr1x v2.6</span>
                   </span>
                 </div>
 

@@ -20,7 +20,7 @@ export const NotFoundView: React.FC = () => {
             Không Tìm Thấy Trang Yêu Cầu
           </h1>
           <p className="text-sm text-fg-muted font-sans leading-relaxed">
-            Đường dẫn bạn vừa truy cập không tồn tại hoặc đã được chuyển sang phân hệ khác trong hệ thống VCUBE.
+            Đường dẫn bạn vừa truy cập không tồn tại hoặc đã được chuyển sang phân hệ khác trong hệ thống Laytr1x.
           </p>
         </div>
 

@@ -1,4 +1,4 @@
-<!-- doc-meta: status=active; verified=2026-11-12; owner=vcube-qa; scope=tests+docs-only; release_status=NOT_YET -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=vcube-qa -->
 # W2-QA-EVIDENCE — baseline test + ma trận âm/dương (W2-A)
 
 > Vai trò: **vcube-qa** (read-only với `src/**`, không commit/push, không ghi DB).

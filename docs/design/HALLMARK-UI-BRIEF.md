@@ -75,7 +75,7 @@
 `transition-colors duration-200`; card hover đổi shadow, không `transition-all`; `active:scale-[0.97]`;
 mọi animation có `motion-reduce:*`. Không GSAP/framer-motion (không dependency).
 
-### 1.5 Primitive (29 — `src/frontend/ui/`)
+### 1.5 Primitive (23 `.tsx` + `cn` — `src/frontend/ui/`)
 
 `AppShell` `Badge` `Button` `Card` `ConfirmDialog` `DataTable` `EmptyState` `Field` `Icon`(+`iconMap`)
 `InfoTip` `Input` `KeyValue` `Modal` `Money` `PageHeader` `PanelErrorBoundary` `ProgressBar` `Select`
@@ -114,7 +114,7 @@ tiền qua `<Money>` (nhưng xem §7 lỗi: 4 nơi không dùng).
 
 ## 3. Storefront / Buyer (14 màn)
 
-### 3.1 `/` — HomeView (1415 dòng)
+### 3.1 `/` — HomeView (1398 dòng)
 - **Bố cục:** band hero 7/5 (badge + h1 2 dòng + subheadline có gạch nhấn + 2 CTA + 3 metric card `variant="soft"` | card "Khung xem 3D" tối 300–360px + segmented Bánh răng/Drone/Vỏ hộp/Vòm + HUD + card "Dung sai cam kết") → dropzone dashed → `ServiceShowcaseSection` (4 dịch vụ + modal) → `#browse-cad-catalog` (eyebrow + h2 + 4 badge kỹ thuật + filter card search `h-11` + segmented grid/table + category chips + tag chips `#2/9 HOT` + grid 3 cột/bảng 7 cột + "Xem thêm") → "QUY TRÌNH ĐẶT HÀNG" 01–04 → panel tối "SẴN SÀNG SẢN XUẤT" + 3 guarantee + partners → hotline fixed `bottom-6 left-6`.
 - **Copy:** "TUYỂN TẬP CHẾ TÁC CHÍNH XÁC VCUBE 2026" · "CHẾ TÁC CƠ KHÍ / IN 3D CÔNG NGHIỆP CHÍNH XÁC" · "Báo giá tệp 3D tức thì" · "Khám Phá Kho Mẫu CAD" · "Kéo thả tệp CAD vào đây hoặc bấm để chọn" · "Tìm thấy N bản vẽ CAD" · "Từ Bản Vẽ Đến Chi Tiết Hoàn Thiện".
 - **States:** 6 skeleton 4:3 · error `EmptyState` "Không tải được kho bản vẽ" · empty `HomeCatalogEmpty` "Kho bản vẽ đang trống" · filter-miss "Không tìm thấy linh kiện CAD phù hợp" · stale "Không làm mới được kho — đang hiển thị dữ liệu lần trước." · admin thấy "Chưa cấu hình / Nhập ở /admin".

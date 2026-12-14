@@ -1,5 +1,7 @@
-<!-- doc-meta: status=active; verified=2026-10-23; owner=commerce-auth -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=commerce-auth -->
 # HANDOFF — FL-1: full flow đơn hàng + xác nhận thanh toán thủ công + admin order console
+
+> **Snapshot lịch sử (đợt tối ưu 2026-10, DONE 2026-10-21).** Số hiện hành (2026-12-14): 16 migration · 33 bảng · 2 view · 97 policy bảng · 14 policy storage · 32 route · 670 test. Số đo trong tài liệu giữ nguyên giá trị lịch sử.
 
 > **Work item:** `task-44` (plan v2 `docs/tasks/world-class/PLAN.md`) · **Agent:** `commerce-auth` · **Ngày:** 2026-10-23
 > **HEAD:** `14e8526` + thay đổi FL-1/FL-2a trong working tree. **Không commit/push.** **Không tạo migration/dependency.**

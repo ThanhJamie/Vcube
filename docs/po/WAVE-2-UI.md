@@ -1,5 +1,7 @@
-<!-- doc-meta: status=active; verified=2026-11-10; owner=lead -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=lead -->
 # Wave 2 — UI/UX feature wave (2026-11-10)
+
+> **Snapshot lịch sử (2026-11-10).** Số hiện hành (2026-12-14): 16 migration · 33 bảng · 2 view · 97 policy bảng · 14 policy storage · 32 route · 670 test. Số đo trong tài liệu giữ nguyên giá trị lịch sử.
 
 > Từ main local `0adcb09`. **Không dùng QA-MONEY staging làm gate.** Không push/deploy.
 > Dùng DB/service hiện tại; không migration/seed/xoá/giao dịch QA production.
@@ -88,7 +90,7 @@ Không worker nào sửa file của worker khác. Không sửa `scripts/**`, mig
 - Trước: bấm “Đặt in ngay” thì `App.handleAddToCart` mở drawer, `Tool3DView.handleDirectOrder` chỉ navigate ⇒ drawer đè checkout. Sau: `handleDirectOrder` đóng drawer trước khi navigate.
 - Trước: mobile phải cuộn hết viewer + form mới thấy giá/CTA. Sau: `QuoteMobileOrderBar` fixed bottom khi có `selectedPackage`, có safe-area + chừa làn FAB, spacer đáy `max-md:pb-28` để không che nội dung.
 - Trước: card tổng giá label dài wrap dọc. Sau: 3 nhóm giá in → VAT → tổng, badge gói riêng; logic giá/VAT giữ nguyên.
-- File: `Tool3DView.tsx`, `QuoteSummaryPanel.tsx`, `QuoteMobileOrderBar.tsx` (mới). DB: dùng `pricingService`/settings hiện có; không thêm bảng/cột.
+- File: `Tool3DView.tsx`, `QuoteSummaryPanel.tsx`, `QuoteMobileOrderBar.tsx` (mới). DB: dùng `pricingEngine` (`src/utils/pricingEngine.ts`) + settings hiện có; không thêm bảng/cột.
 
 **Flow 2 — Explore/PDP/personalize** (`wave2/discover`)
 - Trước: 404 PDP chỉ có “Quay lại Kho Bản Vẽ”; state lỗi tải kho không có lối sang quote. Sau: 2 CTA quote/kho mẫu + giữ h1 cấp trang.

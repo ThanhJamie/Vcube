@@ -13,7 +13,7 @@
 --
 -- MỤC TIÊU: chủ file tự đọc/ghi/xoá file của mình trong `cad/<uid>/...`; người khác KHÔNG.
 -- Bucket `cad-files` là PRIVATE; policy admin (`vcube_cad_files_admin_all`) và policy người
--- mua (`vcube_cad_files_order_files_read` / `vcube_cad_files_buyer_read`) KHÔNG đổi.
+-- mua (`vcube_cad_files_order_files_read`) KHÔNG đổi.
 --
 -- ⚠️ ĐÃ BỊ #16 THAY THẾ: `20261114_w21_containment.sql` drop `vcube_cad_files_cad_owner_rw` và tạo
 --    4 policy `vcube_cad_files_cad_owner_select/insert/update/delete` (UPDATE/DELETE chặn tệp đã

@@ -1,4 +1,4 @@
-<!-- doc-meta: status=active; verified=2026-10-19; owner=integrator-I2 -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=integrator-I2 -->
 # Integration I2 — Storefront / App / Header / Auth
 
 Phạm vi: 11 file được giao. Không sửa `src/index.css`, `src/frontend/ui/**`, backend/store/types/scripts.

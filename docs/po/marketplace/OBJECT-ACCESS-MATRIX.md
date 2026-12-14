@@ -1,4 +1,4 @@
-<!-- doc-meta: status=draft; verified=2026-11-12; owner=po-discovery -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=po-discovery -->
 # OBJECT-ACCESS-MATRIX — 4 vai trò × tài nguyên
 
 > Nguồn quyền hiện tại: **policy deployed đọc bằng SELECT-only** (`docs/po/SEC-DB-DEPLOYED-AUDIT-2026-11-11.md`)

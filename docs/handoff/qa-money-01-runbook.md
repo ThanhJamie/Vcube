@@ -1,5 +1,9 @@
-<!-- doc-meta: status=blocked; verified=2026-11-10; owner=lead -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=lead -->
 # QA-MONEY-01 — Staging transactional runbook
+
+> **Snapshot lịch sử (đo 2026-11-10).** Số hiện hành 2026-12-14: 16 migration · 33 bảng · 2 view ·
+> 97 policy bảng · 14 policy storage · 32 route · 670 test. Trạng thái staging vẫn **BLOCKED**;
+> kế hoạch thi công hiện hành: [W0](../superpowers/plans/2026-12-07-w0-money-stock-integrity.md).
 
 **Trạng thái: BLOCKED — chưa có staging project/credential.**
 

@@ -14,13 +14,13 @@ describe('redactAudit', () => {
     const { value, hidden } = redactAudit({
       bank_account: '0123',
       note: 'giao hàng',
-      legal: { tax_id: '0312345678', company: 'VCUBE' },
+      legal: { tax_id: '0312345678', company: 'Laytr1x' },
     });
     assert.equal(hidden, 2);
     assert.deepEqual(value, {
       bank_account: '••• đã ẩn',
       note: 'giao hàng',
-      legal: { tax_id: '••• đã ẩn', company: 'VCUBE' },
+      legal: { tax_id: '••• đã ẩn', company: 'Laytr1x' },
     });
   });
 

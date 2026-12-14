@@ -1,5 +1,7 @@
-<!-- doc-meta: status=active; verified=2026-10-21; owner=resource-auditor -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=resource-auditor -->
 # 03 — Resource & bundle audit (read-only)
+
+> **Snapshot lịch sử (đợt tối ưu 2026-10, DONE 2026-10-21).** Số hiện hành (2026-12-14): 16 migration · 33 bảng · 2 view · 97 policy bảng · 14 policy storage · 32 route · 670 test. Số đo trong tài liệu giữ nguyên giá trị lịch sử.
 
 > **Snapshot:** working tree ngày **2026-10-21** (HEAD `aaff7c4`; code baseline `4d4a5d1` + Phase 1 + Phase 5a đã landed).
 > **Read-only:** không sửa `src/**`, không commit; chỉ ghi file này.

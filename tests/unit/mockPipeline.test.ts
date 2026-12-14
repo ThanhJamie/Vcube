@@ -103,6 +103,6 @@ describe('Nav/breadcrumb/h1 một nguồn — "Cài đặt hệ thống"', () =>
   test('breadcrumb + h1 đọc từ nav entry canonical', () => {
     assert.ok(adminViewSrc.includes('findAdminNavEntry(activeSection)'));
     assert.ok(adminViewSrc.includes('<h1 className="sr-only">{currentMeta.title}</h1>'));
-    assert.ok(adminViewSrc.includes('VCUBE / {currentMeta.group}'));
+    assert.ok(adminViewSrc.includes('Laytr1x / {currentMeta.group}'));
   });
 });

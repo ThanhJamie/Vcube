@@ -100,7 +100,7 @@ const PRESET_MATERIAL_PALETTE = [
   { name: 'Trắng Sứ', hex: '#F8FAFC' },
   { name: 'Xám Cơ Khí', hex: '#64748B' },
   { name: 'Đỏ Ferrari', hex: '#EF4444' },
-  { name: 'Xanh VCUBE', hex: '#00687A' },
+  { name: 'Xanh Laytr1x', hex: '#00687A' },
   { name: 'Vàng Cam Amber', hex: '#F59E0B' },
   { name: 'Xanh Lá Olive', hex: '#10B981' },
   { name: 'Trong Suốt', hex: '#CBD5E1' }
@@ -463,7 +463,7 @@ export const WorkshopOnboardingWizard: React.FC<WorkshopOnboardingWizardProps> =
                 Đăng ký đối tác xưởng in 3D (MES)
               </h1>
               <p className="mt-0.5 text-sm text-fg-muted">
-                Khai báo cơ sở sản xuất của xưởng để VCUBE đối chiếu khi phân công đơn in
+                Khai báo cơ sở sản xuất của xưởng để Laytr1x đối chiếu khi phân công đơn in
               </p>
             </div>
           </div>
@@ -542,7 +542,7 @@ export const WorkshopOnboardingWizard: React.FC<WorkshopOnboardingWizardProps> =
               Bước 1: Khai báo thông tin cơ sở sản xuất & Khu vực địa lý
             </h2>
             <p className="mt-1 text-sm text-fg-muted">
-              Khu vực này được lưu vào hồ sơ xưởng để VCUBE đối chiếu khi phân công đơn in.
+              Khu vực này được lưu vào hồ sơ xưởng để Laytr1x đối chiếu khi phân công đơn in.
             </p>
           </div>
 
@@ -1413,7 +1413,7 @@ export const WorkshopOnboardingWizard: React.FC<WorkshopOnboardingWizardProps> =
                 }
               }}
             >
-              Về Trang Chủ VCUBE
+              Về Trang Chủ Laytr1x
             </Button>
           </div>
         </div>

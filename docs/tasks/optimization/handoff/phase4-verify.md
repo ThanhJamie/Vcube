@@ -1,5 +1,7 @@
-<!-- doc-meta: status=active; verified=2026-10-21; owner=commerce-auth -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=commerce-auth -->
 # HANDOFF — Phase 4e: independent verification (7 god-file splits)
+
+> **Snapshot lịch sử (đợt tối ưu 2026-10, DONE 2026-10-21).** Số hiện hành (2026-12-14): 16 migration · 33 bảng · 2 view · 97 policy bảng · 14 policy storage · 32 route · 670 test. Số đo trong tài liệu giữ nguyên giá trị lịch sử.
 
 > **Work item:** `task-36` (reassigned từ ui-auditor) · **Agent:** `commerce-auth` · **Ngày:** 2026-10-21
 > **Repo:** `/home/thanh/home/thanh/project/Vcube` · **HEAD:** `dd0b86b` + Phase-4 working tree **CHƯA commit**.

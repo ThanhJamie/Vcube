@@ -402,7 +402,7 @@ export const InternalCostBreakdownModal: React.FC<InternalCostBreakdownModalProp
         {/* Modal Footer */}
         <div className="p-4 sm:p-5 border-t border-line-subtle bg-surface-muted flex items-center justify-between text-xs">
           <span className="text-fg-muted">
-            Mã hiệu thuật toán: <code className="font-mono text-fg">VCUBE-PRC-V2.4</code>
+            Mã hiệu thuật toán: <code className="font-mono text-fg">LAYTR1X-PRC-V2.4</code>
           </span>
           <button
             type="button"

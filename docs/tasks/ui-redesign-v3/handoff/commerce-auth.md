@@ -1,4 +1,4 @@
-<!-- doc-meta: status=active; verified=2026-10-20; owner=commerce-auth -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=commerce-auth -->
 # HANDOFF — W2 Transaction + Auth (commerce-auth) · v3 "Soft Studio"
 
 > **Lịch sử:** AuthModal đã bị xoá ở wave1/auth; các dòng nhắc `AuthModal` dưới đây là bối cảnh

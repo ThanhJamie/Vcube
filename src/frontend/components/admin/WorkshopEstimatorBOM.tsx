@@ -249,7 +249,7 @@ export const WorkshopEstimatorBOM: React.FC<WorkshopEstimatorBOMProps> = ({
     const hotline = appSettings?.hotline?.trim() || null;
     const contactEmail = appSettings?.contactEmail?.trim() || null;
     const warrantyTerms = appSettings?.warrantyTerms?.trim() || null;
-    const companyName = appSettings?.legalName?.trim() || 'VCUBE';
+    const companyName = appSettings?.legalName?.trim() || 'Laytr1x';
 
     const materialName = selectedMaterial?.name?.trim() || null;
     const materialBrand = selectedMaterial?.brand?.trim() || null;
@@ -293,7 +293,7 @@ ${customDiscountPercent > 0 ? `• Chiết khấu ưu đãi: -${customDiscountPe
 
 ${warrantyTerms ? 'TIẾN ĐỘ & BẢO HÀNH:' : 'TIẾN ĐỘ:'}
 ${scheduleLines}
-${contactLine ? `\nLiên hệ VCUBE: ${contactLine}` : ''}
+${contactLine ? `\nLiên hệ Laytr1x: ${contactLine}` : ''}
 ================================================`;
 
     navigator.clipboard.writeText(text);

@@ -71,7 +71,7 @@ export const LoginView: React.FC = () => {
             <Icon name="view_in_ar" size={20} />
           </div>
           <div className="mb-1 text-xs font-semibold uppercase tracking-wider text-fg-muted">
-            Trung tâm VCUBE
+            Trung tâm Laytr1x
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-fg">
             Đăng Nhập
@@ -154,7 +154,7 @@ export const LoginView: React.FC = () => {
                   type="button"
                   onClick={() =>
                     setNotice(
-                      'Tính năng đặt lại mật khẩu qua email chưa được bật. Vui lòng liên hệ bộ phận hỗ trợ VCUBE để được cấp lại quyền truy cập.'
+                      'Tính năng đặt lại mật khẩu qua email chưa được bật. Vui lòng liên hệ bộ phận hỗ trợ Laytr1x để được cấp lại quyền truy cập.'
                     )
                   }
                   className="inline-flex min-h-11 items-center rounded-sm text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -244,7 +244,7 @@ export const LoginView: React.FC = () => {
           {/* Switch to Register */}
           <div className="mt-6 border-t border-line-subtle pt-6 text-center">
             <p className="text-sm text-fg-muted">
-              Chưa có tài khoản VCUBE?{' '}
+              Chưa có tài khoản Laytr1x?{' '}
               <Link
                 to={buildAuthSwitchHref('/auth/register', searchParams.get('redirectTo'))}
                 className="ml-1 -my-3 inline-flex min-h-11 items-center gap-0.5 font-semibold text-primary underline-offset-4 hover:underline"

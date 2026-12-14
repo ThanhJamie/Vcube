@@ -461,7 +461,7 @@ export const PricingConfigPanel: React.FC<PricingConfigPanelProps> = ({
 
   /**
    * Đợt U — nút "Điền lại gợi ý Inkiri": CHỈ điền vào FORM, KHÔNG ghi DB.
-   * Admin vẫn phải bấm LƯU thì cấu hình mới thành của VCUBE.
+   * Admin vẫn phải bấm LƯU thì cấu hình mới thành của Laytr1x.
    */
   const refillFromInkiriReference = () => {
     setFormulaForm(referenceFormulaForm());

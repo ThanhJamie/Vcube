@@ -1,4 +1,4 @@
-<!-- doc-meta: status=active; verified=2026-11-09; owner=lead -->
+<!-- doc-meta: status=active; verified=2026-12-14; owner=lead -->
 # Dashboard tabs — hạ tầng tab dùng chung (admin / designer / lab)
 
 Mục tiêu: thêm tab mới = thêm 1 entry vào registry, không sửa chuỗi `activeTab === …`; đổi tab
@@ -44,6 +44,11 @@ type DashboardTab = {
   để nhiều instance/keep-alive không đụng topic đã `subscribe()`.
 
 ## Kiểm chứng (2026-11-09)
+
+> **Snapshot lịch sử (đo 2026-11-09).** Số hiện hành: 16 migration · 33 bảng · 2 view · 97 policy bảng · 14 policy storage · 32 route · 670 test. Nguồn: AGENTS.md §"Số liệu DB thực tế" + docs/pages/_routes.generated.md.
+> Số admin hiện hành: **23 section URL hợp lệ** (gồm alias như `queue→orders`, `customers→users`,
+> `pricing-*→pricing`) nhưng chỉ **16 mục nav canonical** (`AdminSidebar.tsx`); mỗi section mở một
+> tab trong `DashboardPanelHost` (`AdminDashboardView.tsx`), không phải 23 màn độc lập.
 
 - Admin 22 section, designer 5 tab, lab 6 tab: 0 `pageerror`, 0 console error, 0 tràn ngang.
 - Filter `products` giữ nguyên khi sang `orders` rồi quay lại; revisit ~218ms (không refetch).

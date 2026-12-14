@@ -1,10 +1,12 @@
-<!-- doc-meta: status=draft; verified=2026-11-12; owner=security -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=security -->
 # RESTORE WHITE DB — VCUBE (draft runbook)
 
 > **Đã chạy thành công 12/11 trên Supabase local disposable** (Docker, không production) với chuỗi **14 file** đến #14.
 > **2026-11-13:** chuỗi **16 file** (đến #16) apply lại sạch trên DB trắng — `docs/security/applied/2026-11-13-migration-chain.md`.
 > Repo baseline đã được sửa 3 lỗi thứ tự DDL để apply sạch DB trắng (xem §0).
 > Không chứa secret; dùng project ref riêng.
+
+> **Số hiện hành (2026-12-14):** 16 migration · 33 bảng · 2 view · 97 policy bảng · 14 policy storage · 32 function thường trực · 14 định nghĩa trigger / 34 instance. Các mốc "12/11 — 14 file đến #14" và "2026-11-13 — 16 file" dưới đây là **số đo lịch sử**, giữ nguyên làm bằng chứng; không sửa.
 
 ## 0. Sửa thứ tự DDL trong baseline (đã áp vào repo)
 

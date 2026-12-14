@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  VCUBE chưa cấu hình domain production (SEO-01).
+  Laytr1x chưa cấu hình domain production (SEO-01).
   Sinh sitemap thật bằng: node scripts/gen-seo-files.mjs (tham số site https://domain)
   Generator không ghi localhost hay DEMO; thiếu domain thì không ghi file.
 -->

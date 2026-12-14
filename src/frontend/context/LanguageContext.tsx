@@ -152,7 +152,7 @@ export const DICTIONARY = {
     vi: 'Trụ Sở & Xưởng Chế Tác',
   },
   footerRights: {
-    vi: '© 2026 VCUBE Việt Nam. Bảo lưu mọi quyền.',
+    vi: '© 2026 Laytr1x Việt Nam. Bảo lưu mọi quyền.',
   },
   footerCadSecurity: {
     vi: 'Bảo mật dữ liệu CAD/STL',

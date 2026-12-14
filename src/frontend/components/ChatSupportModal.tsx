@@ -29,7 +29,7 @@ export const ChatSupportModal: React.FC<ChatSupportModalProps> = ({ isOpen, onCl
   const [messages, setMessages] = useState<Array<{ sender: 'agent' | 'user'; text: string; time: string }>>([
     {
       sender: 'agent',
-      text: `Chào bạn! Đây là trợ lý tự động của VCUBE — trợ lý không tạo ticket và không gửi yêu cầu thay bạn. ${contactHint}`,
+      text: `Chào bạn! Đây là trợ lý tự động của Laytr1x — trợ lý không tạo ticket và không gửi yêu cầu thay bạn. ${contactHint}`,
       time: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
     }
   ]);

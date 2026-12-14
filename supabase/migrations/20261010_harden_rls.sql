@@ -936,6 +936,9 @@ $do$;
 --     `current_workshop_partner_id()`) ⇒ CHỈ được đổi 4 cột:
 --         status, status_stage_index, layer_progress, updated_at
 --     đổi bất kỳ cột nào khác ⇒ `raise exception` 42501 nêu rõ tên cột bị chặn.
+--   * với xưởng được giao, từ 2026-12-14 còn: được ghi thêm `carrier`; đơn phải đã thanh
+--     toán và chưa kết thúc; nấc chỉ giữ nguyên hoặc +1; `status` khớp nấc
+--     (MY_ORDER_STATUS_BY_STAGE), `completed` chỉ từ nấc 7; vào nấc 7 phải có mã vận đơn.
 --   * MỌI trường hợp khác (khách, xưởng khác, service_role, SQL tay không có auth.uid())
 --     ⇒ `return new`, để RLS quyết định — trigger KHÔNG tự chặn ai ở đây.
 --
@@ -948,7 +951,10 @@ security definer
 set search_path = public
 as $fn$
 declare
-  v_allowed text[] := array['status','status_stage_index','layer_progress','updated_at'];
+  v_allowed text[] := array['status','status_stage_index','layer_progress','carrier','updated_at'];
+  v_by_stage text[] := array['pending_payment','processing','processing','processing','printing','post_processing','packaging','shipping'];
+  v_from    int := coalesce(old.status_stage_index, 0);
+  v_to      int := coalesce(new.status_stage_index, 0);
   v_partner text;
   v_new     jsonb;
   v_old     jsonb;
@@ -976,9 +982,29 @@ begin
       from jsonb_object_keys(v_new) k
      where v_new -> k is distinct from v_old -> k;
 
-    raise exception 'VCUBE: xưởng in chỉ được đổi status/status_stage_index/layer_progress/updated_at của đơn được giao (bị chặn: %)',
+    raise exception 'VCUBE: xưởng in chỉ được đổi status/status_stage_index/layer_progress/carrier/updated_at của đơn được giao (bị chặn: %)',
       coalesce(v_changed, '?')
       using errcode = 'insufficient_privilege';
+  end if;
+
+  if old.status in ('completed','cancelled') then
+    raise exception 'Đơn đã kết thúc — xưởng không sửa được nữa.' using errcode = '42501';
+  end if;
+  if coalesce(old.payment_status, '') <> 'paid' then
+    raise exception 'Chưa xác nhận thanh toán — xưởng chưa cập nhật được đơn.' using errcode = '42501';
+  end if;
+  if v_to not in (v_from, v_from + 1) or v_to > 7 then
+    raise exception 'Xưởng chỉ được tiến từng nấc, không lùi (% → %).', v_from, v_to using errcode = '42501';
+  end if;
+  if (new.status is distinct from old.status or v_to <> v_from)
+     and new.status is distinct from v_by_stage[v_to + 1]
+     and not (new.status = 'completed' and v_from = 7) then
+    raise exception 'Trạng thái "%" không khớp nấc %.', new.status, v_to using errcode = '42501';
+  end if;
+  if v_to = 7 and v_from = 6
+     and (nullif(btrim(new.carrier ->> 'name'), '') is null
+          or nullif(btrim(new.carrier ->> 'trackingCode'), '') is null) then
+    raise exception 'Nhập đơn vị vận chuyển và mã vận đơn trước khi giao hàng.' using errcode = '22023';
   end if;
 
   return new;
@@ -1122,8 +1148,8 @@ declare
     'vcube_product_images_admin_write',
     'vcube_product_images_designer_rw',           -- #14 (20261112_runtime_reconciliation.sql)
     'vcube_cad_files_admin_all',
-    'vcube_cad_files_buyer_read',
     'vcube_cad_files_order_files_read',
+    'vcube_cad_files_workshop_print_read',         -- #16: xưởng được giao tải tệp in
     -- #16 (20261114_w21_containment.sql) tách `digital_owner_rw`/`cad_owner_rw` (ALL) thành 4 policy
     -- mỗi scheme để UPDATE/DELETE mang guard "tệp đã bán" (`fn_asset_sold`). Tên cũ giữ lại cho
     -- DB chưa chạy #16 ⇒ bước 8.2 không dọn nhầm.
@@ -1205,25 +1231,10 @@ begin
     raise warning 'cad-files: chua co public.order_files — chi con policy heuristic orders.items';
   end if;
 
-  -- cad-files (2/2): đường LUI cho đơn đã mua trước khi bảng order_files tồn tại.
-  -- LƯU Ý: đây là heuristic dựa trên orders.items (JSONB, chứa đường dẫn/tên file).
-  if to_regclass('public.orders') is not null
-     and public._vcube_has_columns('orders', array['user_id','items']) then
-    execute 'drop policy if exists vcube_cad_files_buyer_read on storage.objects';
-    execute $pol$create policy vcube_cad_files_buyer_read on storage.objects
-               for select to authenticated
-               using (
-                 bucket_id = 'cad-files'
-                 and exists (
-                   select 1 from public.orders o
-                    where o.user_id::text = (select auth.uid())::text
-                      and o.items::text like '%' || storage.objects.name || '%'
-                 )
-               )$pol$;
-    raise notice 'OK    cad-files: policy đọc cho người mua (heuristic orders.items)';
-  else
-    raise warning 'cad-files: chưa tạo được policy người mua (thiếu orders.user_id/items). Dùng signed URL.';
-  end if;
+  -- cad-files (2/2): KHÔNG tạo lại policy đọc theo `orders.items`. `items` do client gửi nên ai biết
+  -- đường dẫn đều tự cấp quyền được (không cần trả tiền, không xét thu hồi). Người mua chỉ đọc qua
+  -- `vcube_cad_files_order_files_read`.
+  execute 'drop policy if exists vcube_cad_files_buyer_read on storage.objects';
   -- cad-files (3/4): LEGACY — designer tự quản tệp số CŨ trong digital/<auth.uid()>/...
   -- (scheme upload hiện tại là cad/<uid>/<uuid>/<file> — xem #16). Bucket cad-files là PRIVATE nên
   -- nếu thiếu policy này, chủ tệp cũ không đọc/ghi được tệp của chính mình.

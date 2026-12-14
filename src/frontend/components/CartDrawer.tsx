@@ -186,7 +186,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                 size="sm"
                 icon={<Icon name="remove_shopping_cart" size={20} />}
                 title="Giỏ hàng đang trống"
-                description="Chọn mẫu 3D từ sàn VCUBE hoặc tải tệp CAD lên để báo giá ngay."
+                description="Chọn mẫu 3D từ sàn Laytr1x hoặc tải tệp CAD lên để báo giá ngay."
                 action={
                   <Button
                     variant="primary"

@@ -1,5 +1,7 @@
-<!-- doc-meta: status=active; verified=2026-10-21; owner=ops-consoles -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=ops-consoles -->
 # HANDOFF — Phase 2a: codemod xoá nhánh `isVi` chết (32 file)
+
+> **Snapshot lịch sử (đợt tối ưu 2026-10, DONE 2026-10-21).** Số hiện hành (2026-12-14): 16 migration · 33 bảng · 2 view · 97 policy bảng · 14 policy storage · 32 route · 670 test. Số đo trong tài liệu giữ nguyên giá trị lịch sử.
 
 > **Work item:** `task-24` · **Agent:** `ops-consoles` · **Ngày:** 2026-10-21
 > **Repo:** `/home/thanh/home/thanh/project/Vcube` · **HEAD:** `1daf364` (Phase 1 + Phase 5 đã push)

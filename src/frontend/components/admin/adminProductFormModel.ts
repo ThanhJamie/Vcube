@@ -51,7 +51,7 @@ export const EMPTY_PRODUCT_SPECS: Product['specs'] = {
  *
  * VÌ SAO (data-honesty §3): bản cũ seed sẵn giá 180.000/45.000, thông số 80 x 80 x 45 mm,
  * khối lượng 65g, danh sách vật liệu, hai màu, ba thẻ, thời gian in '2h 15m', tác giả
- * 'VCUBE Engineering Team' và một ảnh Unsplash — tất cả bị ghi thẳng vào bảng `products`
+ * 'Laytr1x Engineering Team' và một ảnh Unsplash — tất cả bị ghi thẳng vào bảng `products`
  * như thể admin đã khai. Không còn giá trị nào được đoán hộ: ô bắt buộc mà bỏ trống thì
  * CHẶN lưu, các trường form không thu thập thì để RỖNG (đúng như `rowToProduct` đọc từ DB).
  */
@@ -133,7 +133,7 @@ export function buildNewProduct(
     sku: form.sku?.trim() || '',
     name: form.name?.trim() || '',
     category: form.category || 'mechanical',
-    // Form không thu thập tác giả ⇒ để trống, KHÔNG quy kết 'VCUBE Engineering'.
+    // Form không thu thập tác giả ⇒ để trống, KHÔNG quy kết 'Laytr1x Engineering'.
     designer: '',
     designerId: form.designerId?.trim() || undefined,
     pricePhysical: form.pricePhysical,

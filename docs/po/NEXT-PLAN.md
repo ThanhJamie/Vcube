@@ -1,5 +1,7 @@
-<!-- doc-meta: status=proposal; verified=2026-11-09; owner=po -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=po -->
 # Phân tích phương án phát triển tiếp theo (sau vòng Code Machine #1)
+
+> **SUPERSEDED (2026-12-14) bởi** [W0 plan](../superpowers/plans/2026-12-07-w0-money-stock-integrity.md) + [QC report](../review/2026-12-07-qc-qa/00-QC-REPORT.md). Kế hoạch dưới đây là snapshot 2026-11-09, không dùng để triển khai.
 
 ## 0. Snapshot đo được (2026-11-09)
 

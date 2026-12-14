@@ -1,5 +1,7 @@
-<!-- doc-meta: status=active; verified=2026-11-10; owner=lead -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=lead -->
 # Group 1 — Đơn Hàng (guest sau checkout + danh sách đơn)
+
+> **Snapshot lịch sử (2026-11-10/11).** Số hiện hành (2026-12-14): 16 migration · 33 bảng · 2 view · 97 policy bảng · 14 policy storage · 32 route · 670 test. Số đo trong tài liệu giữ nguyên giá trị lịch sử.
 
 > Base: `main` @ `91a59c6`. **Không push/deploy.** Không migration/DB, không submit đơn.
 > Mục tiêu: khách rời checkout vẫn tìm lại đúng đơn/việc cần làm; `/orders` phân biệt lỗi tải với rỗng.

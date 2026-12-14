@@ -1,4 +1,4 @@
-<!-- doc-meta: status=active; verified=2026-11-11; owner=lead -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=lead -->
 # SEC-DB — audit policy/grants/functions ĐANG CHẠY (2026-11-11)
 
 > **Tầng bằng chứng: DEPLOYED-POLICY-READ.** Đọc `pg_policies`, `information_schema.role_table_grants`,

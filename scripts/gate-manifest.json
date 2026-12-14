@@ -12,6 +12,7 @@
     { "id": "check-fabricated", "cmd": "node scripts/check-fabricated.mjs --json" },
     { "id": "check-icon-names", "cmd": "node scripts/check-icon-names.mjs" },
     { "id": "check-icon-library", "cmd": "node scripts/check-icon-library.mjs --json" },
+    { "id": "check-mock-boundary", "cmd": "node scripts/check-mock-boundary.mjs --json", "offline": true },
     { "id": "check-ui-rules", "cmd": "node scripts/check-ui-rules.mjs --json" },
     { "id": "check-unitprice-multiplier", "cmd": "node scripts/check-unitprice-multiplier.mjs" },
     { "id": "guard-max-lines", "cmd": "node scripts/check-max-lines.mjs --json", "offline": true },

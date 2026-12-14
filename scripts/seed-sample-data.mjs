@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * VCUBE — DỮ LIỆU MẪU ĐỂ KIỂM THỬ GIAO DIỆN  ·  scripts/seed-sample-data.mjs
+ * Laytr1x — DỮ LIỆU MẪU ĐỂ KIỂM THỬ GIAO DIỆN  ·  scripts/seed-sample-data.mjs
  * =============================================================================
  * MỤC ĐÍCH: DB production đang 0 hàng ⇒ mọi trang chỉ hiện trạng thái rỗng, không
  * đánh giá được UI. Script này tạo một bộ hàng MẪU phủ các nhánh giao diện — kể cả
@@ -191,7 +191,7 @@ if (!url || !secret) {
 const MODE = REMOVE ? 'REMOVE' : APPLY ? 'APPLY' : 'DRY-RUN';
 const sb = createClient(url, secret, { auth: { persistSession: false, autoRefreshToken: false } });
 
-console.log('VCUBE — seed dữ liệu mẫu để test UI');
+console.log('Laytr1x — seed dữ liệu mẫu để test UI');
 console.log(`  project : ${url}`);
 console.log('  khoá    : ĐÃ CÓ (secret key — không in ra log)');
 console.log(`  chế độ  : ${MODE}${MODE === 'DRY-RUN' ? '  (chưa ghi gì — thêm --apply để ghi thật)' : ''}`);
@@ -326,7 +326,7 @@ const PRODUCTS = [
   },
   {
     id: 'DEMO-P05', name: `${MARK}Bộ bàn phím cơ mini`, category: 'Mô hình',
-    designer: `${MARK}VCUBE (nền tảng)`, price_physical: 1250000, price_digital: 0,
+    designer: `${MARK}Laytr1x (nền tảng)`, price_physical: 1250000, price_digital: 0,
     rating: 4.9, reviews_count: 12, prints_count: 130, seller_type: 'platform',
     license_type: 'Commercial', print_time: '18h', cad_format: null,
     production_readiness: 'ready_to_print', badge: 'BÁN CHẠY', is_customizable: true,
@@ -399,7 +399,7 @@ const PRODUCTS = [
   },
   {
     id: 'DEMO-P11', name: `${MARK}Chậu cây in 3D`, category: 'Vỏ hộp',
-    designer: `${MARK}VCUBE (nền tảng)`, price_physical: 350000, price_digital: 0,
+    designer: `${MARK}Laytr1x (nền tảng)`, price_physical: 350000, price_digital: 0,
     rating: 4.7, reviews_count: 9, prints_count: 74, seller_type: 'platform',
     license_type: 'Commercial', print_time: '7h', cad_format: null,
     production_readiness: 'ready_to_print', badge: '', is_customizable: false,

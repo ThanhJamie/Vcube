@@ -17,13 +17,13 @@ interface StorefrontPreviewProps {
 }
 
 const LEGACY_SITE_COPY: Record<string, string> = {
-  'VCUBE PRECISION ANTHOLOGY // 2026': 'TUYỂN TẬP CHẾ TÁC CHÍNH XÁC VCUBE 2026',
+  'Laytr1x PRECISION ANTHOLOGY // 2026': 'TUYỂN TẬP CHẾ TÁC CHÍNH XÁC Laytr1x 2026',
   'Báo Giá File 3D Tức Thì': 'Báo giá tệp 3D tức thì',
 };
 
 /** Nội dung HomeView rơi về khi ô tương ứng để trống (giữ NGUYÊN VĂN để preview khớp web). */
 const HOME_DEFAULTS = {
-  heroBadge: 'TUYỂN TẬP CHẾ TÁC CHÍNH XÁC VCUBE 2026',
+  heroBadge: 'TUYỂN TẬP CHẾ TÁC CHÍNH XÁC Laytr1x 2026',
   heroHeadlineLine1: 'CHẾ TÁC CƠ KHÍ',
   heroHeadlineHighlight: 'IN 3D CÔNG NGHIỆP CHÍNH XÁC',
   heroSubheadline:

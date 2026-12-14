@@ -1,4 +1,4 @@
-<!-- doc-meta: status=draft; verified=2026-11-12; owner=vcube-security; wave=W1 -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=vcube-security -->
 # W1-SECURITY-REVIEW — gói migration draft P0-1 / P0-2 / P0-3 / P0-6
 
 > **Trạng thái 12/11: ĐÃ ÁP MỘT PHẦN (owner duyệt).**

@@ -55,9 +55,9 @@ export const PRINTER_PROFILES: PrinterProfile[] = [];
  * Nguồn: công cụ tính giá in 3D công khai của Inkiri — https://inkiri.vn/3d-calc-cost/
  * Ngày ghi lại: 2026-09-13 (theo yêu cầu chủ dự án: "default giống như bên inkiri").
  *
- * ⚠️ ĐÂY KHÔNG PHẢI CẤU HÌNH CỦA VCUBE. Đây là số của MỘT bên khác, chỉ dùng để ĐIỀN SẴN
+ * ⚠️ ĐÂY KHÔNG PHẢI CẤU HÌNH CỦA Laytr1x. Đây là số của MỘT bên khác, chỉ dùng để ĐIỀN SẴN
  * form trong /admin → Cấu hình giá cho admin XEM LẠI. KHÔNG có lệnh ghi DB nào chạy vì hằng
- * số này: admin phải bấm Lưu thì cấu hình mới thành của VCUBE (băng-rôn trong UI nói rõ).
+ * số này: admin phải bấm Lưu thì cấu hình mới thành của Laytr1x (băng-rôn trong UI nói rõ).
  *
  * Ô mà Inkiri KHÔNG thể biết (mô hình 3 bên: nền tảng · xưởng · nhà thiết kế) thì KHÔNG có
  * mặt trong `formula` — UI để TRỐNG và gắn nhãn "cần anh quyết định" (xem `needsOwnerDecision`).
@@ -98,7 +98,7 @@ export const INKIRI_REFERENCE_VALUES: {
     vatPercent: 8,
     electricityRateVnd: 2850,
     laborHourlyRateVnd: 65000,
-    // Phí nền tảng là QUYẾT ĐỊNH KINH DOANH; mô hình VCUBE có 3 bên nên đây chỉ là điểm khởi đầu.
+    // Phí nền tảng là QUYẾT ĐỊNH KINH DOANH; mô hình Laytr1x có 3 bên nên đây chỉ là điểm khởi đầu.
     marketplaceFeePercent: 8,
   },
   formula: {
@@ -197,7 +197,7 @@ export const DEFAULT_SITE_CONTENT: import('../types').SiteContentConfig = {
   announcementActionTag: '',
 
   // Hero Section
-  heroBadge: 'VCUBE PRECISION ANTHOLOGY // 2026',
+  heroBadge: 'Laytr1x PRECISION ANTHOLOGY // 2026',
   heroHeadline: 'CHẾ TÁC CƠ KHÍ IN 3D CHÍNH XÁC',
   heroHeadlineLine1: 'CHẾ TÁC CƠ KHÍ',
   heroHeadlineHighlight: 'IN 3D CÔNG NGHIỆP CHÍNH XÁC',
@@ -222,9 +222,9 @@ export const DEFAULT_SITE_CONTENT: import('../types').SiteContentConfig = {
   workflowStep3Desc: 'Đo kiểm theo quy trình và mục tiêu dung sai đã thoả thuận với khách hàng, đóng gói chống sốc và giao hàng toàn quốc.',
 
   // Live Fast Estimator
-  estimatorBadge: 'VCUBE FAST ESTIMATOR // LIVE QUOTE',
+  estimatorBadge: 'Laytr1x FAST ESTIMATOR // LIVE QUOTE',
   estimatorTitle: 'Mô Phỏng & Ước Tính Chi Phí In 3D Trực Tiếp',
-  estimatorSubtitle: 'Chọn vật liệu kỹ thuật, độ đặc infill và kích cỡ mẫu để mô phỏng tức thì chi phí gia công theo bảng giá xưởng VCUBE.',
+  estimatorSubtitle: 'Chọn vật liệu kỹ thuật, độ đặc infill và kích cỡ mẫu để mô phỏng tức thì chi phí gia công theo bảng giá xưởng Laytr1x.',
   estimatorBenefit1: '',
   estimatorBenefit2: '',
   estimatorCtaText: 'Tải File STL Lên Để Báo Giá Chi Tiết →',
@@ -236,7 +236,7 @@ export const DEFAULT_SITE_CONTENT: import('../types').SiteContentConfig = {
   // Facilities, Specifications & Shipping
   toleranceSpec: '',
   // ⚠️ KHÔNG có `standardShippingFee` / `freeShippingThreshold` ở đây — CÓ CHỦ Ý
-  // (data-honesty AT-06). VCUBE chưa từng công bố phí ship / ngưỡng freeship nào: hai số
+  // (data-honesty AT-06). Laytr1x chưa từng công bố phí ship / ngưỡng freeship nào: hai số
   // 25.000 và 300.000 từng nằm ở đây là số BỊA. `getSiteContent()` dùng hằng này làm giá
   // trị dự phòng nên /admin → "Nội dung site" hiện chúng NHƯ THỂ admin đã cấu hình, rồi
   // lần Lưu kế tiếp ghi chúng vào `site_content.settings` thật.
@@ -253,7 +253,7 @@ export const DEFAULT_SITE_CONTENT: import('../types').SiteContentConfig = {
   // email THẬT do admin nhập ở /admin → Trang chủ & quảng cáo → ô "Email Tiếp Nhận Hồ Sơ CAD"
   // (cột `site_content.email`).
   contactEmail: '',
-  hanoiWorkshopAddress: 'Xưởng In 3D VCUBE: Khu Công Nghệ Cao Hòa Lạc, Hà Nội',
+  hanoiWorkshopAddress: 'Xưởng In 3D Laytr1x: Khu Công Nghệ Cao Hòa Lạc, Hà Nội',
   hcmWorkshopAddress: 'Chi Nhánh Nam: Khu Công Nghệ Cao TP. Thủ Đức, TP. Hồ Chí Minh',
 
   // SEO & Metadata — ⚠️ KHÔNG có giá trị mặc định nào ở đây (W3-A, data-honesty AT-06).

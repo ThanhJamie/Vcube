@@ -60,7 +60,7 @@ export const Tool3DEmptyState: React.FC<Tool3DEmptyStateProps> = ({
           <div className="pb-6 border-b border-line">
             <div className="flex items-center gap-2 mb-1.5">
               <span className="font-mono text-xs uppercase tracking-wider text-fg-muted font-semibold">
-                KIỂM TRA HÌNH HỌC & CẮT LỚP TỰ ĐỘNG // BỘ MÁY LƯỚI 3D VCUBE v2.6
+                KIỂM TRA HÌNH HỌC & CẮT LỚP TỰ ĐỘNG // BỘ MÁY LƯỚI 3D Laytr1x v2.6
               </span>
             </div>
             <h1 className="text-2xl font-bold tracking-tight text-fg">
@@ -202,7 +202,7 @@ export const Tool3DEmptyState: React.FC<Tool3DEmptyStateProps> = ({
                 Báo giá tự động chỉ tính khi có dữ liệu thật —{' '}
                 {isAdmin
                   ? <><strong>/admin → Cấu hình giá → Đội Máy In / Danh Mục Nhựa &amp; Resin</strong>.</>
-                  : 'vui lòng liên hệ VCUBE để được báo giá thủ công.'}
+                  : 'vui lòng liên hệ Laytr1x để được báo giá thủ công.'}
               </p>
             </div>
           )}

@@ -259,7 +259,7 @@ export const Group0OverviewPanel: React.FC<Group0OverviewPanelProps> = ({
             </span>
             <h2 className="text-lg font-bold tracking-tight text-fg mt-2 flex items-center gap-2.5">
               <Icon name="dashboard" size={24} className="text-primary" />
-              Tổng Quan Điều Hành Hệ Sinh Thái VCUBE
+              Tổng Quan Điều Hành Hệ Sinh Thái Laytr1x
             </h2>
             <div className="mt-1">
               <InfoTip label="Các chỉ số này được tính thế nào?">

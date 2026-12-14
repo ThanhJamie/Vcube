@@ -1,5 +1,7 @@
-<!-- doc-meta: status=active; verified=2026-11-11; owner=lead -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=lead -->
 # Group 3 — Tệp in & điều kiện bắt đầu sản xuất (mock/source)
+
+> **Snapshot lịch sử (2026-11-10/11).** Số hiện hành (2026-12-14): 16 migration · 33 bảng · 2 view · 97 policy bảng · 14 policy storage · 32 route · 670 test. Số đo trong tài liệu giữ nguyên giá trị lịch sử.
 
 > Base: `main` @ `43f8a91`. **Không push/deploy, không migration/DB, không submit.**
 > Mục tiêu: xưởng nhận việc để kiểm tra hồ sơ, nhưng **không bắt đầu in** nếu thiếu tệp.

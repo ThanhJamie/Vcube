@@ -703,7 +703,7 @@ export const MyOrdersView: React.FC<MyOrdersViewProps> = ({
                       rows={3}
                       value={warrantyModal.notes}
                       onChange={(e) => setWarrantyModal(prev => ({ ...prev, notes: e.target.value }))}
-                      placeholder="Mô tả cụ thể vị trí sai lệch và đề xuất (In lại ngay / Hoàn tín dụng vào ví VCUBE)..."
+                      placeholder="Mô tả cụ thể vị trí sai lệch và đề xuất (In lại ngay / Hoàn tín dụng vào ví Laytr1x)..."
                       className="w-full p-3 bg-surface border border-line-control rounded-md text-sm text-fg placeholder:text-fg-subtle focus:outline-none focus:border-primary focus:ring-2 focus:ring-ring"
                     />
                   )}
@@ -712,7 +712,7 @@ export const MyOrdersView: React.FC<MyOrdersViewProps> = ({
                 <div className="bg-warning-tint p-3 rounded-lg border border-warning/20 text-warning text-xs flex items-start gap-2">
                   <Icon name="info" size={18} className="shrink-0 mt-0.5" />
                   <span>
-                    Chính sách VCUBE: khi chi tiết không khớp lắp ghép, kỹ sư sẽ kiểm tra nguyên nhân, hiệu chuẩn lại máy in và in lại.
+                    Chính sách Laytr1x: khi chi tiết không khớp lắp ghép, kỹ sư sẽ kiểm tra nguyên nhân, hiệu chuẩn lại máy in và in lại.
                     Mọi kết luận dựa trên số đo thực tế của cả hai bên; tiêu chí nghiệm thu được thoả thuận trước khi sản xuất.
                   </span>
                 </div>

@@ -1,4 +1,4 @@
-<!-- doc-meta: status=active; verified=2026-10-20; owner=review-a11y -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=review-a11y -->
 # REVIEW R2 — Accessibility & Responsive (W2+W3 integrated tree)
 
 > **Snapshot:** working tree 2026-10-20 **14:2x** (`HEAD 97cc256` + W1–W5 uncommitted).

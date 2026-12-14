@@ -124,7 +124,7 @@ describe('MyOrders — digital, bảo hành, tracking, hoá đơn', () => {
 
   test('hoá đơn mở từ đơn đã có trong danh sách (nguồn commit), không dựng mã giả', () => {
     assert.ok(myOrdersSrc.includes('onOpenInvoice(ord)'));
-    assert.ok(!myOrdersSrc.includes('HD-VCUBE-'));
+    assert.ok(!myOrdersSrc.includes('HD-LAYTR1X-'));
   });
 });
 

@@ -28,7 +28,7 @@ import { ok, fail, type WriteResult } from '../lib/result';
 // UI-01: cổng chặn publish chưa đủ điều kiện (transition-aware) + status chuẩn hoá dùng chung.
 import { publishGuardFailure, publishGuardForSave } from '../lib/publishGuard';
 import { resolveStoredProductStatus } from '../../lib/productPublish';
-import { updateOrderStatus as updateOrderStatusRecord } from './orderStatus';
+import { updateOrderStatus as updateOrderStatusRecord, attachPrintVerification } from './orderStatus';
 import { collectDesignerRoyaltyRates } from '../services/designerRoyalty';
 
 /**
@@ -439,7 +439,7 @@ export const dbService = {
     }
     // Bảng rỗng ⇒ []. KHÔNG rơi về fixture MOCK_ORDERS, KHÔNG đọc localStorage
     // (OT-02/OT-03: đơn của người khác tuyệt đối không được hiển thị).
-    return (data ?? []).map(mapOrderRow);
+    return attachPrintVerification((data ?? []).map(mapOrderRow));
   },
 
   /**

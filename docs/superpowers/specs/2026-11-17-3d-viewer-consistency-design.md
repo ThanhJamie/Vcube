@@ -1,3 +1,5 @@
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=thanh -->
+
 # Thiết kế — Đồng bộ UI/UX & tính năng các bề mặt 3D review
 
 - **Ngày:** 2026-11-17

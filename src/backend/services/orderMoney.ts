@@ -276,8 +276,9 @@ export function computeOrderMoney(input: ComputeOrderMoneyInput): ComputedOrderM
 
 /**
  * Idempotency THUẦN: đơn đã được xác nhận thanh toán chưa?
- * Coi là "đã xác nhận" khi DB đã ghi BẤT KỲ dấu vết nào của bước confirm:
- * `payment_status='paid'`, có payment transaction status paid, hoặc đã có order_items.
+ * Chỉ dấu vết THANH TOÁN mới tính: `payment_status='paid'` hoặc có transaction `paid`.
+ * `order_items` là dấu vết TRUNG GIAN — chỉ có `order_items` nghĩa là đơn đang dở,
+ * phải cho confirm lại.
  */
 export function isOrderAlreadyConfirmed(signals: {
   paymentStatus?: string | null;
@@ -287,7 +288,6 @@ export function isOrderAlreadyConfirmed(signals: {
 }): boolean {
   if (signals.isPaid === true || signals.paymentStatus === 'paid') return true;
   if ((signals.paymentTransactions ?? []).some((tx) => (tx.status ?? '').toLowerCase() === 'paid')) return true;
-  if ((signals.orderItems ?? []).length > 0) return true;
   return false;
 }
 

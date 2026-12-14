@@ -1,5 +1,5 @@
 /**
- * VCUBE — MỘT nơi duy nhất map row Supabase (snake_case) → domain type của UI
+ * Laytr1x — MỘT nơi duy nhất map row Supabase (snake_case) → domain type của UI
  * (`docs/plans/06-supabase-vercel.md` §2.4 bước 3 và §2.5; `R3` ở §1.3).
  *
  * Trước đây cùng một phép map tồn tại 3 bản với default KHÁC NHAU:
@@ -17,7 +17,7 @@
  *   - KYC: thiếu dữ liệu ⇒ `unverified`, KHÔNG BAO GIỜ `verified` (AT-05, Critical/High).
  *   - `specs` / `colors` / `supportedMaterials`: KHÔNG sinh giá trị mẫu; trường thiếu ⇒
  *     rỗng và UI render `—` (CI-02: không được trưng "80x80x40mm" cho hàng chưa đo).
- *   - Không sinh SKU ngẫu nhiên, không quy kết tác giả ('VCUBE Engineering'), không mặc
+ *   - Không sinh SKU ngẫu nhiên, không quy kết tác giả ('Laytr1x Engineering'), không mặc
  *     định thời gian in ('2h'), không mặc định 5.0 sao (CI-03), không bịa tồn kho hay
  *     năng lực xưởng (CI-05/CI-07).
  *   - Số ĐO/THÔNG SỐ VẬN HÀNH: chỉ dùng giá trị của cột. Khi cột vắng, giá trị dự phòng
@@ -157,7 +157,7 @@ export function rowToProduct(d: SupabaseRow): Product {
     sku: optStr(d.sku),
     name: d.name,
     category: d.category,
-    // KHÔNG quy kết tác giả 'VCUBE Engineering' cho hàng không rõ nguồn.
+    // KHÔNG quy kết tác giả 'Laytr1x Engineering' cho hàng không rõ nguồn.
     designer: d.designer || '',
     // FL-2a-fix: cột `products.designer_id` (migration APPLY-TODAY). Cột vắng ⇒ undefined
     // (dữ liệu cũ hoặc DB chưa migrate) — KHÔNG tự gán chủ sở hữu.
@@ -207,9 +207,9 @@ export function rowToProduct(d: SupabaseRow): Product {
     // một khẳng định bịa. Cột `is_customizable boolean not null default false` nên `false`
     // THẬT vẫn đi qua nguyên vẹn.
     isCustomizable: d.is_customizable ?? d.isCustomizable ?? undefined,
-    // Cột `status` là NOT NULL default 'published' trong schema ⇒ giá trị này là của DB,
-    // không phải số A10 chọn.
-    status: (d.status ? String(d.status).toLowerCase() : 'published') as Product['status'],
+    // Cột `status` là NOT NULL nên hàng đọc từ DB luôn có giá trị; thiếu (select khuyết cột)
+    // thì coi là `draft` để KHÔNG lộ ra storefront.
+    status: (d.status ? String(d.status).toLowerCase() : 'draft') as Product['status'],
     // Chưa ghi nhận độ sẵn sàng sản xuất ⇒ để trống (UI render `—`).
     productionReadiness: d.production_readiness || d.productionReadiness || undefined,
     // R4: cot `license_type` truoc day KHONG duoc map ⇒ moi san pham doc tu DB co

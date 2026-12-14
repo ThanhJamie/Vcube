@@ -4,6 +4,11 @@
 Bộ máy thi hành plan `docs/superpowers/plans/2026-11-16-mock-first-marketplace.md`.
 Mục tiêu: demo 4 actor bằng mock data, **không DB/migration/Storage**, DB/data thật ở phase D riêng.
 
+> **Trạng thái 2026-12-14:** plan mock-first 2026-11-16 đã hoàn tất (14 module / 5.193 dòng; còn
+> 31 deep-import/17 file là nợ seam). Kế hoạch thi công hiện hành là **W0 2026-12-07**
+> (`docs/superpowers/plans/2026-12-07-w0-money-stock-integrity.md`); Task Machine vẫn dùng được
+> cho các task mock-first khác nhưng không thay thế W0.
+
 ## Thành phần
 
 | Thành phần | File | Vai trò |

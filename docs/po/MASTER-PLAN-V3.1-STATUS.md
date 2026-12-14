@@ -1,5 +1,7 @@
-<!-- doc-meta: status=active; verified=2026-11-11; owner=lead -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=lead -->
 # Master Plan v3.1 — trạng thái reconcile tại `bce9154` + patch chưa commit
+
+> **Snapshot lịch sử (2026-11-11).** Trạng thái hiện hành: xem [W0 plan](../superpowers/plans/2026-12-07-w0-money-stock-integrity.md) + [QC 2026-12-07](../review/2026-12-07-qc-qa/00-QC-REPORT.md).
 
 > Không phải bằng chứng runtime. Trạng thái lấy từ source/commit và báo cáo agent; chưa kiểm DB/Storage thật.
 

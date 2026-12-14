@@ -43,7 +43,7 @@ export const PageSkeleton: React.FC<PageSkeletonProps> = ({
             <div className="flex items-center gap-2 px-3 py-1.5 bg-surface rounded-full border border-line">
               <span className="size-1.5 rounded-full bg-primary animate-ping motion-reduce:animate-none" />
               <span className="text-xs font-mono text-fg-muted font-semibold tracking-wider uppercase">
-                HỆ THỐNG VCUBE ĐANG KHỞI TẠO
+                HỆ THỐNG Laytr1x ĐANG KHỞI TẠO
               </span>
             </div>
           </div>

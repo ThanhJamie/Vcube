@@ -28,7 +28,7 @@ export interface PaymentInstructions {
   method: string;
   /** Số tiền phải chuyển — đọc từ đơn đã lưu, KHÔNG tính lại. */
   amount: number | null;
-  /** Nội dung chuyển khoản = mã đơn (để VCUBE đối soát). */
+  /** Nội dung chuyển khoản = mã đơn (để Laytr1x đối soát). */
   transferContent: string;
   bankName: string | null;
   bankAccount: string | null;
@@ -102,7 +102,7 @@ export class ManualPaymentProvider implements PaymentProvider {
     if (!configured) {
       lines.push(
         'Chưa cấu hình thông tin nhận tiền (ngân hàng/số tài khoản) trong hệ thống. ' +
-          'Vui lòng liên hệ VCUBE để nhận thông tin chuyển khoản chính xác — không tự chuyển theo số khác.'
+          'Vui lòng liên hệ Laytr1x để nhận thông tin chuyển khoản chính xác — không tự chuyển theo số khác.'
       );
     } else {
       lines.push(`Ngân hàng: ${bankName}`);
@@ -114,7 +114,7 @@ export class ManualPaymentProvider implements PaymentProvider {
       lines.push(`Số tiền: ${amount === null ? '—' : vnd.format(amount)}`);
       lines.push(`Nội dung chuyển khoản: ${transferContent}`);
       lines.push(
-        'Đơn sẽ ở trạng thái CHỜ THANH TOÁN cho tới khi VCUBE đối soát được khoản chuyển; xưởng chỉ bắt đầu sau khi xác nhận.'
+        'Đơn sẽ ở trạng thái CHỜ THANH TOÁN cho tới khi Laytr1x đối soát được khoản chuyển; xưởng chỉ bắt đầu sau khi xác nhận.'
       );
     }
 

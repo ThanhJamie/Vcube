@@ -173,7 +173,7 @@ const materialColumns = useMemo<DataTableColumn<MyMaterial>[]>(
 
             {materialCatalog.length > 0 ? (
               <Card padding="md">
-                <p className="text-xs font-semibold text-fg">Danh mục vật liệu tham chiếu của VCUBE</p>
+                <p className="text-xs font-semibold text-fg">Danh mục vật liệu tham chiếu của Laytr1x</p>
                 <p className="mt-1 text-xs text-fg-subtle">
                   Đây là danh mục dùng chung của nền tảng, <strong>không phải</strong> tồn kho của xưởng bạn.
                   Dùng để đối chiếu tên/loại khi khai báo.

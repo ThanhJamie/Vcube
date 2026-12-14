@@ -1,4 +1,4 @@
-<!-- doc-meta: status=draft; verified=2026-11-11; owner=agent-arch-order -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=agent-arch-order -->
 # V1 — ORDER-01: Cưỡng chế trạng thái đơn ở tầng DB (draft)
 
 > **Phạm vi:** CHỈ đọc source + viết tài liệu + draft SQL. **Không** sửa source app,

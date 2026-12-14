@@ -1,5 +1,7 @@
-<!-- doc-meta: status=active; verified=2026-11-12; owner=lead; supersedes=W2 wave order -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=lead -->
 # W3 — FEATURE-FIRST: mọi tính năng chạy trước, hallmark sau
+
+> **Snapshot lịch sử (2026-11-12).** Kế hoạch thi công hiện hành (2026-12-07): [W0 plan](../../superpowers/plans/2026-12-07-w0-money-stock-integrity.md) + [QC report](../../review/2026-12-07-qc-qa/00-QC-REPORT.md). Nội dung dưới đây giữ nguyên trạng thái lúc lập plan.
 
 > **Quyết định owner (2026-11-12):** ưu tiên **làm tính năng chạy thật**; **hallmark là phase sau**,
 > chỉ làm UI tốt hơn sau khi luồng đã chạy. UI đẹp không được coi là "xong".

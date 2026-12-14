@@ -668,7 +668,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
             onSelect={(id) => handleSelectSection(id as AdminNavSection)}
             footer={
               <span className="block truncate px-1 text-center text-xs text-fg-muted">
-                Bảng quản trị VCUBE
+                Bảng quản trị Laytr1x
               </span>
             }
             groups={sideNavGroups}
@@ -698,7 +698,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                 <Icon name="deployed_code" size={16} />
               </span>
               <span className="hidden min-w-0 flex-col leading-tight sm:flex">
-                <span className="truncate text-sm font-semibold tracking-tight text-fg">VCUBE</span>
+                <span className="truncate text-sm font-semibold tracking-tight text-fg">Laytr1x</span>
                 <span className="truncate text-xs text-fg-subtle">
                   Hệ điều hành xưởng in
                 </span>
@@ -706,11 +706,11 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
             </span>
           }
           breadcrumb={
-            /* Mobile: chỉ tên mục hiện tại (tránh "VCUBE / Tổng …" bị cắt).
+            /* Mobile: chỉ tên mục hiện tại (tránh "Laytr1x / Tổng …" bị cắt).
                Từ sm: breadcrumb đầy đủ nhóm + mục. */
             <span className="min-w-0 truncate text-xs text-fg-subtle">
               <span className="hidden lg:inline">
-                VCUBE / {currentMeta.group} /{' '}
+                Laytr1x / {currentMeta.group} /{' '}
               </span>
               <span className="font-medium text-fg">{currentMeta.title}</span>
             </span>

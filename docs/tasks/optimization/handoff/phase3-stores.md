@@ -1,5 +1,7 @@
-<!-- doc-meta: status=active; verified=2026-10-21; owner=admin -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=admin -->
 # HANDOFF — Phase 3b: gom `stores` cũ → `src/frontend/stores` (import alias)
+
+> **Snapshot lịch sử (đợt tối ưu 2026-10, DONE 2026-10-21).** Số hiện hành (2026-12-14): 16 migration · 33 bảng · 2 view · 97 policy bảng · 14 policy storage · 32 route · 670 test. Số đo trong tài liệu giữ nguyên giá trị lịch sử.
 
 > **Work item:** `task-29` · **Agent:** `admin` · **Ngày:** 2026-10-21
 > **Repo:** `/home/thanh/home/thanh/project/Vcube` · **HEAD:** `387e86c` (Phase 1/5/2 đã push)

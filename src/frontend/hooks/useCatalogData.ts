@@ -16,7 +16,7 @@
  * - CRUD sản phẩm: optimistic update + rollback + toast khi DB lỗi (giữ nguyên flow).
  */
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, useMemo } from 'react';
 import type { AccessoryItem, MaterialProfile, PrinterProfile, Product } from '@/types';
 import { getMarketplace } from '@backend/marketplace';
 import { isMockMarketplace } from '@backend/marketplace/mode';
@@ -32,9 +32,12 @@ import type { WriteResult } from '@backend/lib/result';
 import { fail, ok } from '@backend/lib/result';
 import { normalizeProductStatus } from '@frontend/lib/productStatus';
 import { useAuth } from '@frontend/context/AuthContext';
+import { selectVisibleProducts } from '@frontend/lib/storefrontVisibility';
 
 export interface CatalogData {
   products: Product[];
+  /** `products` theo luật hiển thị storefront — dùng cho trang công khai. */
+  visibleProducts: Product[];
   productsLoading: boolean;
   productsError: boolean;
   loadProducts: () => Promise<void>;
@@ -507,8 +510,14 @@ export function useCatalogData({ showToast }: { showToast: (msg: string) => void
     }
   }, []);
 
+  const visibleProducts = useMemo(
+    () => selectVisibleProducts(products, { isAdmin: role === 'admin' }),
+    [products, role],
+  );
+
   return {
     products,
+    visibleProducts,
     productsLoading,
     productsError,
     loadProducts,

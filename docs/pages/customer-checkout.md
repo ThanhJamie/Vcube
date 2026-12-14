@@ -1,8 +1,10 @@
+<!-- doc-meta: status=active; verified=2026-12-14; owner=thanh -->
+
 # VCUBE Specification: Customer Checkout, Fulfillment & Asset Management
 
 ## 1. Scope & Architecture Overview
 
-This specification details the post-discovery transaction lifecycle of VCUBE: shopping cart state synchronization, multi-step customer checkout, corporate VAT invoice requisition, multi-channel payment flows (VietQR, VNPAY, COD), real-time 8-step MES production tracking, internal invoice generation, tolerance warranty claim intake, and the customer's personal digital CAD asset vault.
+This specification details the post-discovery transaction lifecycle of VCUBE: shopping cart state synchronization, multi-step customer checkout, corporate VAT invoice requisition, the selectable VietQR transfer flow (VNPAY/COD are rendered but disabled), real-time 8-step MES production tracking, internal invoice generation, tolerance warranty claim intake, and the customer's personal digital CAD asset vault.
 
 ### Route & Component Inventory
 
@@ -13,8 +15,9 @@ This specification details the post-discovery transaction lifecycle of VCUBE: sh
 | `/checkout` | `CheckoutView.tsx` | Public / Guest / Auth | Multi-step checkout, PII privacy protection, VietQR / VNPAY / COD payment flows, corporate VAT invoice form, terms acknowledgment |
 | `/order-success/:orderId` | `OrderSuccessView.tsx` | Public (resolved from in-memory order list) | Order confirmation, guest tracking token display, invoice modal trigger, production dispatch alert |
 | `/tracking` / `/tracking/:orderId`| `OrderTrackingView.tsx` | Public (RPC Token) | Real-time 8-stage MES pipeline (`OrderProgress.tsx`), layer print telemetry, carrier tracking integration |
-| `/orders` (alias `/my-orders`) | `MyOrdersView.tsx` | Protected (any authenticated user) | Filterable order history, reorder pipeline, dimensional warranty claim modal (not persisted) |
-| `/assets` (alias `/library`) | `AssetLibraryView.tsx` | Protected (any authenticated user) | Personal CAD vault, illustrative 3D block preview, signed download links when `storagePath` exists (`cad-files` private bucket, 60s TTL) |
+| `/orders` (alias `/my-orders`) | `MyOrdersView.tsx` | Protected (any authenticated user) | Filterable order history, reorder pipeline, dimensional warranty claim modal (writes `warranty_claims`) |
+| `/assets` (alias `/library`) | `AssetLibraryView.tsx` | Protected (any authenticated user) | Personal CAD vault, illustrative 3D block preview, signed download links when `order_files.storage_path` exists (`cad-files` private bucket, 60s TTL) |
+| `/account` (alias `/profile`) | `AccountView.tsx` | Protected (any authenticated user) | Profile/password, billing & VAT info (`customer_profiles`), saved quotes, claim guest order |
 | `Modal` | `InvoiceModal.tsx` | Opened from any view for the current order | Printable internal GTGT invoice, legal seller metadata from `app_settings`, no tax-authority signature |
 
 ---
@@ -64,7 +67,7 @@ The cart strictly segregates items based on their operational fulfillment type:
 2. **Digital CAD Licenses (`type: 'digital'`)**:
    - Represents non-physical digital assets with a declared `fileFormat` and `licenseType`.
    - Incurs zero shipping cost ($0\text{ VND}$).
-   - Grants access to download secure signed files in the Asset Library once a storage path exists (currently not yet wired).
+   - Grants access to download signed files in the Asset Library once an `order_files` row with a real `storage_path` exists (issued by RPC `finalize_digital_delivery` after payment; read through `get_my_order_files`).
 
 ### 2.3 Dynamic Shipping & Free Shipping Threshold
 - **Configuration Source**: Managed via `siteContent.freeShippingThreshold` and `siteContent.standardShippingFee` (falling back to `DEFAULT_SALES_RULES`).
@@ -81,10 +84,11 @@ In accordance with `docs/design/data-honesty.md`:
 - Any legacy unverified discounts remaining in `localStorage` are automatically purged upon opening the cart.
 
 ### 2.5 VAT Calculation
-- VAT rate is dynamically resolved from `pricing_global_settings.vat_percent` (via `usePricingGlobalSettings()`).
-- Prices are quoted net of VAT; VAT is computed as a transparent line item:
-  $$\text{VAT Amount} = \text{round}\left(\text{Net Total} \times \frac{\text{vatPercent}}{100}\right)$$
+- VAT rate is dynamically resolved from `pricing_global_settings.vat_percent` (via `usePricingGlobalSettings()`); there is no hardcoded 8% in the checkout code.
+- Prices are quoted net of VAT; the checkout computes VAT as a transparent line item:
+  $$\text{VAT Amount} = \text{round}\left((\text{Subtotal} + \text{ShippingFee} - \text{Discount}) \times \frac{\text{vatPercent}}{100}\right)$$
   If `vatPercent` is not configured in the system, the VAT line is omitted with an informative indicator.
+- **Hai công thức đang tồn tại (QC C-04, chưa chốt):** checkout tính trên `subtotal + ship − discount`, còn snapshot tiền phía DB (`orderMoney.ts`) khi thiếu `payment.tax` tính `vatPercent × subtotal` (seed/DB dùng 8%, không tính ship). Đây là khác biệt đã đo, **không phải** một công thức duy nhất đã chốt; quyết định Q4 nằm ở [00-ESCALATION.md §6 Q4](../review/2026-12-07-qc-qa/00-ESCALATION.md).
 
 ---
 
@@ -102,26 +106,28 @@ In accordance with `docs/design/data-honesty.md`:
                           +---------------+---------------+
                                           |
                +--------------------------+--------------------------+
-               |                          |                          |
-               v                          v                          v
-      +------------------+       +------------------+       +------------------+
-       |  METHOD 1: VietQR|       |  METHOD 2: VNPAY |       |  METHOD 3: COD   |
-       +--------+---------+       +--------+---------+       +--------+---------+
-                |                          |                          |
-        Dynamic Bank Info          Method recorded only       Physical parts only
-        from app_settings          (no gateway redirect)      payment status 'cod'
-        (Bank, Acc, Legal)         status awaiting_payment    upon creation
-               |                          |                          |
+               |                                                     |
+               v                                                     v
+      +------------------+                            +------------------------------+
+      | VietQR (chọn được)|                           | VNPAY / COD (render, disabled)|
+      +--------+---------+                            | - VNPAY: chưa nối cổng        |
+               |                                      | - COD: tắt trong MVP          |
+     Dynamic Bank Info                                +--------------+---------------+
+     from app_settings                                               |
+     (Bank, Acc, Legal)                                              |
+               |                                                     |
                +--------------------------+--------------------------+
                                           |
                                           v
                          +---------------------------------+
-                         |   OrderService.createOrder()    |
-                         |   - Upserts one 'orders' row    |
-                         |   - Items stored in orders.items|
-                         |     (jsonb, no order_items)     |
-                         |   - Guest token minted at       |
-                         |     CheckoutView (not in RPC)   |
+                         | getOrderGateway().createOrder() |
+                         | - INSERT một dòng 'orders'      |
+                         | - Snapshot items: orders.items  |
+                         |   (jsonb); order_items ghi khi  |
+                         |   admin xác nhận tiền           |
+                         | - payment_status awaiting_payment|
+                         | - Guest token mint tại          |
+                         |   CheckoutView (không phải RPC) |
                          +----------------+----------------+
                                           |
                                           v
@@ -131,15 +137,15 @@ In accordance with `docs/design/data-honesty.md`:
 ```
 
 #### A. VietQR Dynamic Bank Transfer
-- **Configuration-Driven**: Bank name, account number, and legal entity name are loaded dynamically from `app_settings` via `settingsService`. Hardcoded bank details are eliminated.
+- **Only selectable method** (`resolveSelectablePaymentMethod`); bank name, account number, and legal entity name are loaded dynamically from `app_settings` via `settingsService`. Hardcoded bank details are eliminated.
 - **Transfer Syntax**: Prompts the user with a standardized reference format: `VCUBE [PHONE]` (order number is not embedded). Transfer details are hidden and an explicit "not configured — contact VCUBE" notice is shown when `app_settings` has no bank data.
+- The order is created with `payment_status = 'awaiting_payment'`; only an operator reconciliation moves it to `paid`.
 
 #### B. VNPAY Online Gateway
-- Records `payment.method = 'VNPAY QR'` only. There is no payment-gateway payload or redirect integration; the order is created with payment status `'awaiting_payment'` until an operator reconciles it.
+- Rendered but **disabled** (`VNPAY_NOT_CONNECTED_REASON`): no gateway payload/redirect exists, so the current UI cannot select it or create an order with `payment.method = 'VNPAY QR'`.
 
 #### C. COD (Cash on Delivery)
-- Permitted strictly for orders containing physical manufactured parts.
-- Sets initial order payment status to `'cod'`.
+- Rendered but **disabled** in the MVP (`COD chưa bật — chuyển khoản VietQR`). A legacy `cod` state resolves to `vietqr`, so the order is still created as `awaiting_payment`; the DB stage gate also blocks COD at stage ≥3.
 
 ### 3.3 Corporate GTGT Electronic Invoice Requisition
 When the customer checks *"Yêu cầu xuất hóa đơn điện tử ... cho Doanh nghiệp / Dự án"*, three fields are collected and appended to the order note:
@@ -153,10 +159,17 @@ The invoice email is the order's delivery email field ("Email nhận file CAD & 
 Checkout displays an acknowledgment line stating that confirming the order accepts VCUBE's fabrication and commercial-copyright terms; all uploaded 3D CAD files and proprietary specifications are covered by those terms. There is no separate NDA checkbox or mutual-NDA signature step in the checkout form.
 
 ### 3.5 Database Transaction Execution
-Order persistence is handled exclusively through `OrderService.createOrder()` (`src/backend/services/orderService.ts`), which delegates to `dbService.saveOrder()`:
-- Upserts a single row in `public.orders` with customer ID, shipping address, contact info, total amounts, VAT breakdown, payment metadata, and `orders.items` (the full line-item array as `jsonb`). There is **no `order_items` table** — line items live inside the order row.
+Order persistence runs through `getOrderGateway().createOrder()` (`src/backend/services/orderGateway.ts`). Default (`VITE_ATOMIC_ORDER` unset) is `LegacyOrderGateway` → `OrderService.createOrder()` (`src/backend/services/orderService.ts`) → `dbService.saveOrder()`:
+- **INSERT** (not upsert) a single row in `public.orders` with customer ID, shipping address, contact info, total amounts, VAT breakdown, payment metadata, and `orders.items` (the full line-item array as a `jsonb` **snapshot**). Using INSERT keeps guest checkout inside the `vcube_orders_guest_insert` policy.
+- `public.order_items` exists (baseline migration `20260901_baseline_schema.sql`); `createOrder` does **not** write it. The normalized money rows are inserted later by `OrderService.confirmManualPayment` when an admin confirms payment (`order_items` → `payment_transactions` → `order_files` → `orders`), using the `orderMoney` snapshot. Reads prefer `order_items`; a guest using the access token cannot read `order_items` under RLS, so `OrderService.getOrderDetail` falls back to the `orders.items` snapshot and records the source/warning instead of pretending the rows are missing.
+- Digital delivery is best-effort right after insert: `CheckoutView` calls `finalizeOrderDelivery` → RPC `finalize_digital_delivery`; it returns 0 rows until the order is `paid` (or server/mixed pricing), and creates `order_files` when eligible.
 - The guest `secure_access_token` is minted in `CheckoutView` (`sec_<timestamp>_<random>`) and written to `orders.secure_access_token`; `dbService.saveOrder` only falls back to generating one if the field is missing. It is not a cryptographically strong token.
 - `OrderService.createOrder` itself only generates the final order id (`VCB-...`) and throws if the DB write fails.
+- With `VITE_ATOMIC_ORDER=true`, the gateway calls RPC `create_order_atomic` (idempotent server-side); this flag is **not** enabled by default.
+
+### 3.6 Mock-first checkout (`VITE_MOCK_MARKETPLACE=true`)
+
+Default off; when on, checkout runs a **digital-only demo** for exactly one digital line and no physical items. It calls `getMarketplace().orders.createDigital(...)` then `confirmPayment(...)` on the `MarketplacePort` adapter (state in tab `sessionStorage`) — no `OrderService`/`orderGateway`/`dbService`/Supabase/Storage call. Demo orders have `tax: 0`, `shippingFee: 0`, `discount: 0`, are labelled `DEMO`, and are confirmed once; a cart outside this scope is refused before any order is created. Live mode is unchanged.
 
 ---
 
@@ -209,7 +222,7 @@ Accessible to any authenticated user (wrapped in `<ProtectedRoute>`, which only 
 - **Theo dõi hành trình / Xem tiến độ**: Routes to `/tracking` with the order.
 - **In lại đơn này (`handleReorder`)**: Loads items into `/quote` (dispatched as screen `tool_3d` with `reorderItems`).
 - **Hóa đơn VAT**: Opens `InvoiceModal` with recorded tax and payment details.
-- **Kiểm tra / Bảo hành (`handleOpenWarranty`)**: Launches the dimensional warranty claim modal.
+- **Kiểm tra / Bảo hành (`handleOpenWarranty`)**: Launches the dimensional warranty claim modal; submitting calls `warrantyService.createWarrantyClaim` (see §5.4).
 
 There is no direct CAD-file download action in this view (downloads live in `/assets`).
 
@@ -222,7 +235,7 @@ A `<Modal>` (native `<dialog>`) lets clients record a structured dispute:
   * `strength`: "Độ cứng cơ tính không đạt thông số Datasheet".
 - **Measured Deviation Input**: Required free-text caliper measurement (no fixed ±0.10 mm threshold is claimed).
 - **Detailed Notes**: Description of the failure and requested remedy.
-- **Not persisted**: There is no `warranty_claims` table; submitting shows "Chưa gửi được yêu cầu" and asks the customer to contact the workshop directly. No claim id is fabricated.
+- **Persisted**: submitting calls `warrantyService.createWarrantyClaim` (`src/backend/services/warrantyService.ts`), which verifies `orders.user_id = auth.uid()` and inserts into `public.warranty_claims` with `status='submitted'`. The claim id shown in the success state is the real DB id. This modal does not upload photos (`photo_paths` stays empty); no claim id is fabricated when the write fails.
 
 ---
 
@@ -239,9 +252,11 @@ A `<Modal>` (native `<dialog>`) lets clients record a structured dispute:
 Clicking "Xem 3D" opens a `Modal` rendering `ThreeModelViewer.tsx`. The viewer shows an **illustrative primitive block** (`modelType`/gear), explicitly labelled "Xem trước dạng khối minh hoạ — không phải hình học thật của file" — it does not load or measure the real mesh.
 
 ### 6.4 Secure Signed URL Downloads
-- Files are intended to live in Supabase Storage under the private bucket `cad-files`; direct public URLs are blocked by storage RLS policies.
+- Live mode: `AssetLibraryView` loads the signed-in user's orders (`dbService.getOrders()`), then calls RPC `get_my_order_files(order.id)` (#14) for each order. Each `order_files` row maps to a `DigitalAsset` carrying `storagePath`, format, license, size, download limit and purchase date; rows without a real `storage_path` remain non-downloadable.
+- Files live in Supabase Storage under the private bucket `cad-files`; direct public URLs are blocked by storage RLS policies.
 - The UI never calls `supabase.storage` directly: `AssetService.createSignedUrl(asset.storagePath)` (`src/backend/services/assetService.ts`) wraps `createSignedUrl` with a strict 60-second TTL (`SIGNED_URL_TTL_SECONDS = 60`).
-- **Current limitation**: `DigitalAsset` carries no `storagePath` and there is no `order_files` table, so no purchased asset currently satisfies the `canDownload` guard. Cards show "Chưa hỗ trợ tải trực tiếp" and the view displays an honest notice instead of generating broken or fabricated links. Once a storage path exists, the same button calls `AssetService.createSignedUrl` and downloads the file.
+- `canDownload` is true only when `storagePath` is a non-empty string. When no delivered file has a path, cards show "Chưa hỗ trợ tải trực tiếp" and the view displays an honest notice instead of generating broken or fabricated links.
+- Mock mode (`VITE_MOCK_MARKETPLACE=true`): entitlements come from `MarketplacePort` (`listEntitlements`/`signDownload`) and demo downloads use `DEMO_LICENSE_FILE_NAME`; no Storage/RPC call.
 
 ---
 

@@ -12,7 +12,7 @@ export const LabDashboardShell: React.FC<{ children: React.ReactNode }> = ({ chi
       basePath="/lab"
       activeId={known ? String(tab) : 'queue'}
       groups={LAB_NAV}
-      brandTitle="Xưởng in VCUBE"
+      brandTitle="Xưởng in Laytr1x"
       brandHint="Xưởng in (MES)"
       navLabel="Điều hướng xưởng in"
     >

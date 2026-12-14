@@ -517,7 +517,7 @@ export const ThreeModelViewer: React.FC<ThreeModelViewerProps> = ({
     const dataUrl = renderer.domElement.toDataURL('image/png');
     const name = (displayName ?? '').trim().replace(/[^\p{L}\p{N}._-]+/gu, '_') || 'mo-hinh-3d';
     const link = document.createElement('a');
-    link.download = `VCUBE_3D_${name}.png`;
+    link.download = `Laytr1x_3D_${name}.png`;
     link.href = dataUrl;
     link.click();
   }, [displayName]);

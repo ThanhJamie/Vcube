@@ -1,5 +1,7 @@
-<!-- doc-meta: status=active; verified=2026-11-11; owner=agent-archfile -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=agent-archfile -->
 # V1 — Ma trận quyền truy cập tệp (order_files · cad-files · print-files)
+
+> **Snapshot lịch sử (2026-11-11, base `bce9154`).** Số hiện hành (2026-12-14): 16 migration · 33 bảng · 2 view · 97 policy bảng · 14 policy storage. Cột “Hiện tại” trong ma trận giữ nguyên trạng thái lúc V1.
 
 > **Phạm vi:** chỉ đọc source + viết tài liệu/sửa draft SQL. **KHÔNG** sửa code app, **KHÔNG**
 > áp DB/Storage, **KHÔNG** thêm file vào `supabase/migrations/`, **KHÔNG** gọi API/DB.

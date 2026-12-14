@@ -33,7 +33,8 @@ describe('mappers — sản phẩm', () => {
     assert.equal(product.designer, '');
     assert.equal(product.rating, 0);
     assert.deepEqual(product.images, []);
-    assert.equal(product.status, 'published');
+    // W0 Task 6: thiếu status ⇒ ẩn khỏi storefront, không tự coi là đã đăng.
+    assert.equal(product.status, 'draft');
     assert.equal(product.licenseType, null);
   });
 

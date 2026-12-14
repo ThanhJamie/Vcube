@@ -33,6 +33,7 @@ import {
 import {
   blocksEnteringPrinting,
   evaluatePrintFileGate,
+  type PrintFileVerification,
   formatPrintFileGateReason,
   type PrintFileGate,
   type PrintFileItemLike,
@@ -77,11 +78,13 @@ export interface QueueOrderLike {
   customerAddress: string | null;
   customerNote: string | null;
   items: QueueOrderItem[];
+  printVerification?: PrintFileVerification;
+  printFiles?: { productId: string; path: string }[];
 }
 
 /** Cổng tệp in của cả đơn — nguyên bản `evaluatePrintFileGate` (fail-closed khi chưa xác minh). */
 export function queueFileGate(row: QueueOrderLike): PrintFileGate {
-  return evaluatePrintFileGate(row.items);
+  return evaluatePrintFileGate(row.items, row.printVerification);
 }
 
 /**

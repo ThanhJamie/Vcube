@@ -1,4 +1,4 @@
-<!-- doc-meta: status=active; verified=2026-10-20; owner=admin -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=admin -->
 # HANDOFF — W3 Admin console v3 "Soft Studio" (`admin` · task-6)
 
 > **Trạng thái: DONE (surface-only).** Gate offline xanh; chưa chụp browser (Supabase paused —

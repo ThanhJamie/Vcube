@@ -1,4 +1,4 @@
-<!-- doc-meta: status=active; verified=2026-10-23; owner=admin -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=admin -->
 # CODE-ARCHITECTURE — Kế hoạch clean-code & cấu trúc để **mở rộng tính năng** bền vững
 
 > **Work item:** `task-48` · **Agent:** `admin` · **Ngày:** 2026-10-23
@@ -121,7 +121,7 @@ src/
 │  └─ account/                   # login/register/auth modal, profile, asset library
 │
 ├─ shared/                       # KHÔNG import features/backend-services; không business
-│  ├─ ui/                        # 29 primitive (từ frontend/ui) + barrel bắt buộc
+│  ├─ ui/                        # 23 primitive (từ frontend/ui) + barrel bắt buộc
 │  ├─ lib/                       # format, money, vat, validation, result, dates
 │  ├─ types/                     # primitives & enum dùng chung (≤300 dòng, ≤20 export)
 │  ├─ config/                    # env.ts (MỘT nơi đọc VITE_*), feature flags, defaults

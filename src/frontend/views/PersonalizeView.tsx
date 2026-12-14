@@ -341,7 +341,7 @@ const PersonalizeConfigurator: React.FC<PersonalizeViewProps & { product: Produc
                 onClick={() => onNavigate('home')}
                 className="cursor-pointer whitespace-nowrap rounded-sm px-1 font-bold text-fg transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                VCUBE
+                Laytr1x
               </button>
               <span aria-hidden="true" className="text-fg-subtle">/</span>
               <button
@@ -404,7 +404,7 @@ const PersonalizeConfigurator: React.FC<PersonalizeViewProps & { product: Produc
           <header className="space-y-2">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
               <span className="rounded-full border border-primary/20 bg-primary-tint px-2.5 py-1 font-mono text-xs font-bold text-primary">
-                Xưởng thiết kế VCUBE
+                Xưởng thiết kế Laytr1x
               </span>
               <span className="flex items-center gap-1 font-mono text-xs text-fg-muted">
                 {rating ? (
@@ -726,7 +726,7 @@ const PersonalizeConfigurator: React.FC<PersonalizeViewProps & { product: Produc
                     maxLength={24}
                     value={engravingText}
                     onChange={(e) => setEngravingText(e.target.value)}
-                    placeholder="VD: VCUBE-LAB-01 hoặc tên dự án…"
+                    placeholder="VD: LAYTR1X-LAB-01 hoặc tên dự án…"
                     aria-label="Nội dung khắc trên mặt vỏ"
                     className="h-10 w-full rounded-md border border-line-control bg-surface px-3 font-mono text-sm text-fg placeholder:text-fg-subtle focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring"
                   />

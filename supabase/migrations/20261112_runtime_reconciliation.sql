@@ -146,10 +146,13 @@ begin
     v_payment_status := 'awaiting_payment';
   end if;
 
-  -- Chỉ admin mới được gán xưởng ngay khi tạo đơn; khách không tự định tuyến.
-  v_assigned := null;
-  if public.is_admin() then
-    v_assigned := nullif(btrim(coalesce(p_order ->> 'assigned_workshop_id', '')), '');
+  -- Khách được CHỌN xưởng, nhưng chỉ trong các xưởng đã duyệt; admin gán tuỳ ý.
+  v_assigned := nullif(btrim(coalesce(p_order ->> 'assigned_workshop_id', '')), '');
+  if v_assigned is not null and not public.is_admin() and not exists (
+    select 1 from public.workshop_profiles wp
+     where wp.partner_id = v_assigned and wp.verified_status = 'Verified'
+  ) then
+    raise exception 'Xưởng đã chọn hiện không nhận đơn. Vui lòng chọn xưởng khác.' using errcode = '22023';
   end if;
 
   v_id := nullif(btrim(coalesce(p_order ->> 'id', '')), '');
@@ -292,6 +295,27 @@ revoke all on function public.create_order_atomic(jsonb, jsonb, text) from publi
 -- Guest checkout là luồng có thật ⇒ cho anon gọi; mọi điều kiện an toàn đã được
 -- kiểm tra lại BÊN TRONG hàm (xem khối chú thích đầu file).
 grant execute on function public.create_order_atomic(jsonb, jsonb, text) to anon, authenticated;
+
+-- Duyệt xưởng ⇒ cấp mã đối tác. `orders.assigned_workshop_id` và RLS của xưởng đều dựa trên
+-- `partner_id`; thiếu nó thì xưởng đã duyệt vẫn không nhận được đơn nào.
+create or replace function public.fn_workshop_assign_partner_id()
+returns trigger
+language plpgsql
+set search_path = public
+as $fn$
+begin
+  if new.verified_status = 'Verified' and nullif(btrim(coalesce(new.partner_id, '')), '') is null then
+    new.partner_id := 'ws-' || replace(new.id::text, '-', '');
+  end if;
+  return new;
+end
+$fn$;
+
+-- Tên bắt đầu bằng `trg_w...` để chạy SAU trigger chống chủ xưởng tự đổi cột đặc quyền.
+drop trigger if exists trg_workshop_assign_partner_id on public.workshop_profiles;
+create trigger trg_workshop_assign_partner_id
+  before insert or update on public.workshop_profiles
+  for each row execute function public.fn_workshop_assign_partner_id();
 
 comment on function public.create_order_atomic(jsonb, jsonb, text) is
   'Tạo orders + order_items trong 1 transaction; idempotent theo orders.idempotency_key. Guest (anon) được gọi nhưng user_id/token/status/payment_status do server quyết định.';

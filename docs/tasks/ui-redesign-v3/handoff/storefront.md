@@ -1,4 +1,4 @@
-<!-- doc-meta: status=active; verified=2026-10-20; owner=storefront -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=storefront -->
 # HANDOFF — W2 Storefront (storefront) · v3 "Soft Studio"
 
 > **Trạng thái: DONE — task-3 hoàn tất.** `npm run lint` + `npm run build` PASS; 4 gate

@@ -1,3 +1,5 @@
+<!-- doc-meta: status=active; verified=2026-12-14; owner=thanh -->
+
 # VCUBE Multi-Dimensional Pricing Engine & B.O.M Cost Model
 
 > **Target Version**: VCUBE Platform Release 3.0  
@@ -385,6 +387,11 @@ In accordance with Vietnamese commercial regulations and VCUBE Data Honesty prin
   $$\text{TaxableAmount} = \max\left(0, \text{Subtotal} + \text{ShippingFee} - \text{AppliedDiscount}\right)$$
   $$\text{VatAmount} = \text{round}\left(\text{TaxableAmount} \times \frac{\text{VatPercent}}{100}\right)$$
   $$\text{TotalOrderAmount} = \text{TaxableAmount} + \text{VatAmount}$$
+- **Hai công thức đang tồn tại (QC C-04, chưa chốt):** checkout tính `vatPercent × (subtotal + ship − discount)`;
+  khi thiếu `payment.tax`, snapshot tiền phía DB (`src/backend/services/orderMoney.ts`) fallback
+  `vatPercent × subtotal` (seed/DB dùng 8%, không tính ship). Tài liệu này **không** tuyên bố một công
+  thức duy nhất đã chốt; quyết định Q4 còn mở trong
+  [00-ESCALATION.md §6 Q4](../review/2026-12-07-qc-qa/00-ESCALATION.md).
 - **Unconfigured State Handling**: If `vat_percent` is `null` in `pricing_global_settings`, the application **hides the VAT line entirely** and renders an informative message (*"VAT chưa được cấu hình — đơn chưa được cộng thuế"*). Under no circumstances does the system fabricate a $0\%$ or $8\%$ tax line when unconfigured.
 
 ---

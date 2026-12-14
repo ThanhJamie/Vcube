@@ -82,7 +82,7 @@ export const StlVs3mfComparisonModal: React.FC<StlVs3mfComparisonModalProps> = (
           <p className="text-xs text-fg-muted leading-relaxed">
             <strong className="text-fg">3MF (định dạng sản xuất 3D)</strong> là định dạng chuẩn mở được phát triển bởi 
             <em className="text-primary font-semibold"> 3MF Consortium</em> (gồm Microsoft, Autodesk, HP, Prusa, Bambu Lab). 
-            VCUBE khuyến nghị sử dụng 3MF để đảm bảo độ chính xác kích thước và giữ nguyên cấu hình đa màu sắc.
+            Laytr1x khuyến nghị sử dụng 3MF để đảm bảo độ chính xác kích thước và giữ nguyên cấu hình đa màu sắc.
           </p>
 
           {/* 390: bảng 600px trong modal bị cắt — dưới md render danh sách card cùng dữ liệu. */}
@@ -137,10 +137,10 @@ export const StlVs3mfComparisonModal: React.FC<StlVs3mfComparisonModalProps> = (
           <div className="bg-info-tint border border-info/20 p-4 rounded-lg text-xs space-y-1.5">
             <div className="font-bold text-info flex items-center gap-1.5">
               <Icon name="info" size={18} />
-              Quy trình chuẩn hoá tại xưởng VCUBE:
+              Quy trình chuẩn hoá tại xưởng Laytr1x:
             </div>
             <p className="text-fg-muted leading-relaxed">
-              VCUBE <strong>không</strong> chạy PrusaSlicer trên máy chủ và không tự đổi tệp của bạn sang
+              Laytr1x <strong>không</strong> chạy PrusaSlicer trên máy chủ và không tự đổi tệp của bạn sang
               <strong> normalized.3mf</strong>. Tệp STL / 3MF / OBJ / STEP được đọc và đo trực tiếp ngay
               trên trình duyệt (Web Worker + nhân CAD WebAssembly): thể tích, diện tích bề mặt, số tam
               giác và kiểm tra lưới. Các chỉ số thành mỏng/góc nhô chỉ hiện khi đo được từ chính tệp bạn

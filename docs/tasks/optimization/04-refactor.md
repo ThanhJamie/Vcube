@@ -1,5 +1,7 @@
-<!-- doc-meta: status=active; verified=2026-10-21; owner=thanh -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=thanh -->
 # 04 — Refactor & Clean-code Audit (read-only)
+
+> **Snapshot lịch sử (đợt tối ưu 2026-10, DONE 2026-10-21).** Số hiện hành (2026-12-14): 16 migration · 33 bảng · 2 view · 97 policy bảng · 14 policy storage · 32 route · 670 test. Số đo trong tài liệu giữ nguyên giá trị lịch sử.
 
 > **Phạm vi:** audit **cấu trúc code** + cơ hội clean-code. **Không sửa `src/`, không commit, không chạy build.**
 > File duy nhất được ghi: `docs/tasks/optimization/04-refactor.md`.

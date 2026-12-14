@@ -688,7 +688,7 @@ export const PersonalizeModelViewer3D: React.FC<PersonalizeModelViewer3DProps> =
     const dataUrl = renderer.domElement.toDataURL('image/png');
     const name = hudName.replace(/[^\p{L}\p{N}._-]+/gu, '_') || 'mo-hinh-3d';
     const link = document.createElement('a');
-    link.download = `VCUBE_3D_${name}.png`;
+    link.download = `Laytr1x_3D_${name}.png`;
     link.href = dataUrl;
     link.click();
   }, [cameraMode, hudName]);

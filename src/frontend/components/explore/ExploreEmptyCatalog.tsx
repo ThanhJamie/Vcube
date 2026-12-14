@@ -48,7 +48,7 @@ export const ExploreEmptyCatalog: React.FC<ExploreEmptyCatalogProps> = ({ onNavi
       title={'Kho bản vẽ đang cập nhật'}
       description={
         <>
-          {'Hiện chưa có bản vẽ CAD nào được đăng trên VCUBE. Trong lúc chờ, bạn vẫn có thể gửi tệp 3D để nhận báo giá in.'}
+          {'Hiện chưa có bản vẽ CAD nào được đăng trên Laytr1x. Trong lúc chờ, bạn vẫn có thể gửi tệp 3D để nhận báo giá in.'}
           <span className="mt-4 flex w-full flex-col gap-2 text-left">
             <span className="text-xs font-semibold text-fg-subtle">{'3 việc có thể làm ngay'}</span>
             <span className="flex flex-col gap-2">

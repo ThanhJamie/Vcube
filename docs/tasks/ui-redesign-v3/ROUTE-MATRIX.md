@@ -1,5 +1,7 @@
-<!-- doc-meta: status=active; verified=2026-10-20; owner=ui-auditor -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=ui-auditor -->
 # ROUTE-MATRIX — 30 route hiệu lực · màn hình · state · ưu tiên chụp (W0)
+
+> **Snapshot lịch sử (2026-10-20).** Số hiện hành (2026-12-14): **32 route = 24 màn + 8 redirect**; 23 UI primitive; 33 bảng · 2 view · 97 policy bảng · 14 policy storage · 670 test. Con số 30 route trong tài liệu là số đo lúc audit — giữ nguyên để làm bằng chứng.
 
 > **Snapshot audit:** `HEAD 97cc256` + working tree lúc **2026-10-20 11:2x**.
 > ⚠️ Trong lúc W0 chạy, `design-foundation` (W1) đang sửa `src/App.tsx`,

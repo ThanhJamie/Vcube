@@ -102,7 +102,7 @@ export const UserAvatarMenu: React.FC<UserAvatarMenuProps> = ({
   };
 
   const theme = getRoleTheme(role);
-  const displayName = profile?.displayName || user?.email?.split('@')[0] || ('Thành viên VCUBE');
+  const displayName = profile?.displayName || user?.email?.split('@')[0] || ('Thành viên Laytr1x');
   const initialLetter = displayName.charAt(0).toUpperCase();
 
   return (

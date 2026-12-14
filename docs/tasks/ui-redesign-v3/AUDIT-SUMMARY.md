@@ -1,5 +1,7 @@
-<!-- doc-meta: status=active; verified=2026-10-20; owner=ui-auditor -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=ui-auditor -->
 # AUDIT-SUMMARY — W0 UI audit (Soft Studio v3)
+
+> **Snapshot lịch sử (2026-10-20).** Số hiện hành (2026-12-14): **32 route = 24 màn + 8 redirect**; 23 UI primitive; 670 test. Con số "30 route = 23 màn + 7 redirect" trong tài liệu giữ nguyên giá trị lịch sử.
 
 > **Snapshot:** `HEAD 97cc256` + working tree **2026-10-20 11:2x**.
 > **Phạm vi:** read-only (`docs/tasks/ui-redesign-v3/**` only) — **0 file `src/**` bị sửa**.

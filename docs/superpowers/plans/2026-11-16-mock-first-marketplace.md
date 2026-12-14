@@ -1,8 +1,11 @@
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=lead -->
 # VCUBE Mock-First Marketplace Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use `executing-plans` or `subagent-driven-development` to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 >
-> **Trạng thái:** kế hoạch chia task, **chưa implement**. Không sửa DB/migration/Storage trong plan này.
+> **Trạng thái (2026-11-16):** kế hoạch chia task. Không sửa DB/migration/Storage trong plan này.
+>
+> **Cập nhật 2026-12-14:** mock layer **đã implement**: 14 module `src/backend/marketplace/mock/*` / **5.193 dòng**, 38/38 port method, 0 stub. Live adapter vẫn chưa có (`getMarketplace()` ném lỗi khi tắt mock). **31 deep-import `marketplace/mock/*` ở 17 file** vẫn đi vòng port — ratchet chặn là **W0 Task 1** (`docs/superpowers/plans/2026-12-07-w0-money-stock-integrity.md`). Nội dung task bên dưới giữ nguyên làm lịch sử.
 
 **Goal:** Demo được các luồng còn thiếu của marketplace (digital, print RFQ, workshop/QC, admin/finance) bằng mock data có kiểm soát, không phụ thuộc DB hiện tại; DB/data thật chuyển sang phase D riêng.
 

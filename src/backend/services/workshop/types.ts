@@ -1,5 +1,5 @@
 import type { WriteResult } from '../../lib/result';
-import type { PrintFileRef } from '../../../lib/printFileReadiness';
+import type { PrintFileVerification, PrintFileRef } from '../../../lib/printFileReadiness';
 
 
 
@@ -236,6 +236,9 @@ export interface MyQueueOrder {
   customerAddress: string | null;
   customerNote: string | null;
   items: MyQueueItem[];
+  /** Sản phẩm đã được máy chủ xác minh có tệp in, và đường dẫn tệp để tải. */
+  printVerification?: PrintFileVerification;
+  printFiles?: { productId: string; path: string }[];
 }
 
 export interface MyQueueResult {

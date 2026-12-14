@@ -1,5 +1,7 @@
-<!-- doc-meta: status=active; verified=2026-10-19; owner=thanh -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=thanh -->
 # VCUBE — AS-IS Inventory (baseline hiện trạng)
+
+> **Snapshot lịch sử (2026-10-19).** Số hiện hành: 16 migration · 33 bảng · 2 view · 97 policy bảng · 14 policy storage · 32 route · 670 test. Không sửa số đo lịch sử trong file này để giữ bằng chứng.
 
 > **Mục đích**: chốt lại **toàn bộ item + workflow đang có trong code** tại một thời điểm, làm
 > **baseline so sánh** trước khi nhận bộ UI/UX mới và các change sắp tới. Khi có thay đổi, sửa
@@ -48,7 +50,7 @@
   `20261013110000_storage_scheme`.
 - Tooling/docs sinh tự động: `scripts/gen-routes-doc.mjs`, `scripts/check-doc-freshness.mjs`,
   `docs/pages/_routes.generated.md`, `docs/database/schema-notes.md`.
-- [supabase/scripts/apply_all_manual.sql](supabase/scripts/apply_all_manual.sql) (+361 dòng), `src/backend/supabase/database.ts`,
+- [supabase/scripts/apply_all_manual.sql](../../../supabase/scripts/apply_all_manual.sql) (+361 dòng), `src/backend/supabase/database.ts`,
   `src/frontend/stores/useDesignerAdminStore.ts`, `supabase/migrations/20261010_harden_rls.sql`.
 
 ---

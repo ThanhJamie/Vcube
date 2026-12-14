@@ -180,13 +180,14 @@ describe('orderMoney — idempotency & payload builders', () => {
     assert.equal(isOrderAlreadyConfirmed({ isPaid: true }), true);
     assert.equal(isOrderAlreadyConfirmed({ paymentTransactions: [{ status: 'paid' }] }), true);
     assert.equal(isOrderAlreadyConfirmed({ paymentTransactions: [{ status: 'pending' }] }), false);
-    assert.equal(isOrderAlreadyConfirmed({ orderItems: [{ id: 'x' }] }), true);
+    // W0 Task 3: order_items là dấu vết trung gian, không chứng minh đã thu tiền.
+    assert.equal(isOrderAlreadyConfirmed({ orderItems: [{ id: 'x' }] }), false);
   });
 
   test('transaction id theo đơn là XÁC ĐỊNH (UNIQUE ⇒ chống ghi trùng)', () => {
-    assert.equal(manualPaymentTransactionId('VCB-1'), 'manual_VCB-1');
-    assert.equal(manualPaymentRowId('VCB-1'), 'pay_VCB-1');
-    assert.equal(manualPaymentTransactionId('VCB-1'), manualPaymentTransactionId('VCB-1'));
+    assert.equal(manualPaymentTransactionId('LTX-1'), 'manual_LTX-1');
+    assert.equal(manualPaymentRowId('LTX-1'), 'pay_LTX-1');
+    assert.equal(manualPaymentTransactionId('LTX-1'), manualPaymentTransactionId('LTX-1'));
   });
 
   test('buildOrderItemRows map đúng cột DB từ snapshot đã tính', () => {
@@ -203,9 +204,9 @@ describe('orderMoney — idempotency & payload builders', () => {
         designerRoyaltyByName: { A: 12 },
       }),
     });
-    const rows = buildOrderItemRows('VCB-1', money, () => 'row-id');
+    const rows = buildOrderItemRows('LTX-1', money, () => 'row-id');
     assert.equal(rows.length, 2);
-    assert.equal(rows[0].order_id, 'VCB-1');
+    assert.equal(rows[0].order_id, 'LTX-1');
     assert.equal(rows[0].seller_type, 'platform');
     assert.equal(rows[0].fulfillment, 'print');
     assert.equal(rows[0].platform_fee_amount, 50000);
@@ -217,10 +218,10 @@ describe('orderMoney — idempotency & payload builders', () => {
   });
 
   test('buildManualPaymentRow: status paid + transaction_id duy nhất theo đơn', () => {
-    const row = buildManualPaymentRow({ orderId: 'VCB-9', amount: 123000, note: 'đã nhận', actorId: 'admin-1' });
-    assert.equal(row.id, 'pay_VCB-9');
-    assert.equal(row.order_id, 'VCB-9');
-    assert.equal(row.transaction_id, 'manual_VCB-9');
+    const row = buildManualPaymentRow({ orderId: 'LTX-9', amount: 123000, note: 'đã nhận', actorId: 'admin-1' });
+    assert.equal(row.id, 'pay_LTX-9');
+    assert.equal(row.order_id, 'LTX-9');
+    assert.equal(row.transaction_id, 'manual_LTX-9');
     assert.equal(row.amount, 123000);
     assert.equal(row.status, 'paid');
     assert.equal((row.payload as Record<string, unknown>).actor_id, 'admin-1');
@@ -252,7 +253,7 @@ describe('orderMoney — P0-9 designer attribution', () => {
     });
     assert.equal(money.items[0].designerId, 'user-a');
 
-    const rows = buildOrderItemRows('VCB-9', money, () => 'row-id');
+    const rows = buildOrderItemRows('LTX-9', money, () => 'row-id');
     assert.equal(rows[0].designer_id, 'user-a');
   });
 
@@ -264,7 +265,7 @@ describe('orderMoney — P0-9 designer attribution', () => {
     });
     assert.equal(money.items[0].designerId, null, 'tên trùng khớp royalty KHÔNG được dùng làm id');
 
-    const rows = buildOrderItemRows('VCB-9', money, () => 'row-id');
+    const rows = buildOrderItemRows('LTX-9', money, () => 'row-id');
     assert.equal(rows[0].designer_id, null);
   });
 
@@ -286,7 +287,7 @@ describe('orderMoney — P0-9 designer attribution', () => {
       metaByProductId: { 'file-1': { sellerType: 'platform', designerId: null } },
     });
     assert.equal(money.items[0].designerId, null);
-    assert.equal(buildOrderItemRows('VCB-9', money, () => 'row-id')[0].designer_id, null);
+    assert.equal(buildOrderItemRows('LTX-9', money, () => 'row-id')[0].designer_id, null);
   });
 
   test('dòng IN giữ designer_id = NULL theo công thức §3b (không đổi royalty)', () => {
@@ -388,8 +389,8 @@ describe('orderMoney — A-7 royalty tra theo designer_id', () => {
 /** Đơn tối thiểu để test `buildInstructions` (không đụng DB). */
 const orderFixture = (over: Partial<Order['payment']> = {}): Order =>
   ({
-    id: 'VCB-1',
-    orderNumber: '#VCUBE-1234',
+    id: 'LTX-1',
+    orderNumber: '#LAYTR1X-1234',
     date: '2026-10-23T00:00:00.000Z',
     estimatedDelivery: '',
     status: 'pending_payment',
@@ -419,13 +420,13 @@ describe('ManualPaymentProvider — hướng dẫn thanh toán', () => {
     const info = provider.buildInstructions(orderFixture(), {
       bankName: 'Vietcombank',
       bankAccount: '0123456789',
-      accountHolder: 'CONG TY VCUBE',
+      accountHolder: 'CONG TY Laytr1x',
     });
     assert.equal(info.configured, true);
     assert.equal(info.amount, 250000);
-    assert.equal(info.transferContent, '#VCUBE-1234');
+    assert.equal(info.transferContent, '#LAYTR1X-1234');
     assert.ok(info.lines.some((l) => l.includes('Vietcombank')));
-    assert.ok(info.lines.some((l) => l.includes('#VCUBE-1234')));
+    assert.ok(info.lines.some((l) => l.includes('#LAYTR1X-1234')));
   });
 
   test('thiếu cấu hình ⇒ configured=false, KHÔNG bịa số tài khoản', () => {

@@ -1,12 +1,17 @@
+<!-- doc-meta: status=active; verified=2026-12-14; owner=thanh -->
+
 # VCUBE 3.0 System Architecture & Platform Overview
 
-> **Sơ đồ kiến trúc hiện tại (13/11/2026):** `docs/architecture/current-architecture.md` — 7 sơ đồ Mermaid đã render kiểm.
-> Tài liệu dưới đây là bản mô tả lịch sử; số liệu có thể lệch (bảng/migration/policy).
+> **Số liệu đo 2026-12-14 (HEAD `4d86a17`):** 16 migration · 33 bảng · 2 view · 97 policy bảng ·
+> 14 policy storage · 32 route (24 màn + 8 redirect) · 690 test / 57 file · 23 UI primitive · 6 store.
+> Nguồn: AGENTS.md §"Số liệu DB thực tế" + `docs/pages/_routes.generated.md`.
+> Sơ đồ kiến trúc hiện hành: `docs/architecture/current-architecture.md`.
 
 > **Target Version**: VCUBE Platform Release 3.0  
 > **Classification**: Production Core Architecture Specification  
 > **Author**: Worker M1 — Architecture & CAD Engine Specialist  
 > **Date**: September 2026  
+> **Verified**: 2026-12-14 (HEAD `4d86a17`)  
 > **Status**: APPROVED / ACTIVE
 
 ---
@@ -44,8 +49,8 @@
 |                                                                                       |
 |   +--------------------------+  +--------------------------+  +-------------------+   |
 |   |     POSTGRESQL 15 DB     |  |      SUPABASE AUTH       |  | STORAGE BUCKETS   |   |
-|   |  - 32 Tables + 2 Views   |  |  - JWT & Session Engine  |  |  - product-images |   |
-|   |  - 90 Hardened RLS Rules |  |  - Role Resolution via   |  |  - cad-files      |   |
+|   |  - 33 Tables + 2 Views   |  |  - JWT & Session Engine  |  |  - product-images |   |
+|   |  - 97 Table + 14 Storage |  |  - Role Resolution via   |  |  - cad-files      |   |
 |   |  - Realtime CDC PubSub   |  |    `public.user_profiles`|  |    (Authenticated)|   |
 |   +--------------------------+  +--------------------------+  +-------------------+   |
 +---------------------------------------------------------------------------------------+
@@ -76,7 +81,7 @@ The project follows a modular directory layout segregating frontend UI, backend 
 ├── tsconfig.json                        # Strict TypeScript 5.8 settings
 ├── src/
 │   ├── main.tsx                         # Bootstrap entry point, error guards, settings warmup
-│   ├── App.tsx                          # Provider stack + shell chrome (343 dòng; Phase 4). Route table KHÔNG còn ở đây
+│   ├── App.tsx                          # Provider stack + shell chrome (354 dòng, đo 2026-12-14). Route table KHÔNG còn ở đây
 │   ├── index.css                        # Tailwind CSS 4 theme variables and design tokens
 │   │
 │   ├── frontend/                        # Presentation & User Experience Layer
@@ -119,21 +124,27 @@ The project follows a modular directory layout segregating frontend UI, backend 
 │   │   │   ├── database.ts              # Database abstraction service (dbService)
 │   │   │   ├── mappers.ts               # Row-to-Entity transformation mappers
 │   │   │   └── seedService.ts           # Supabase health check & read-only table sync (no fixture seeding)
-│   │   └── services/                    # catalogService/pricingService đã xoá (Phase 1 dead code)
-│   │       ├── assetService.ts          # Signed URLs for the private `cad-files` storage bucket
-│   │       ├── customDesignService.ts   # Custom CAD requests & quotes operations
-│   │       ├── designerService.ts       # Designer profile/publication operations
+│   │   ├── marketplace/                 # MarketplacePort + mock adapter (`VITE_MOCK_MARKETPLACE=true`, sessionStorage)
+│   │   └── services/                    # 17 module (KHÔNG còn pricingService/catalogService — Phase 1 dead code)
 │   │       ├── orderService.ts          # Order creation, status updates, tracking
-│   │       ├── settingsService.ts       # Global settings cache, audit log + `vcube:settings` realtime
-│   │       ├── workshopService.ts       # Façade 128 dòng (Phase 4) trên 14 module `workshop/*`
+│   │       ├── orderGateway.ts           # Legacy vs RPC atomic (`VITE_ATOMIC_ORDER`), ranh giới ghi đơn
+│   │       ├── orderMoney.ts             # Snapshot tiền/royalty thuần (testable)
+│   │       ├── orderDetailError.ts       # Lỗi đọc chi tiết đơn (một nguồn)
+│   │       ├── orderRefundResult.ts      # Kết quả RPC refund
+│   │       ├── deliveryService.ts        # `finalize_digital_delivery` + `get_my_order_files` (RPC #14)
+│   │       ├── assetService.ts           # Signed URLs for the private `cad-files` storage bucket
+│   │       ├── customDesignService.ts    # Custom CAD requests & quotes operations
+│   │       ├── designerService.ts        # Designer profile/publication operations
+│   │       ├── designerRoyalty.ts        # Royalty split helpers
+│   │       ├── productImageService.ts    # Product image upload/URL helpers
+│   │       ├── reviewService.ts          # Product reviews
+│   │       ├── customerProfileService.ts # Customer profile (B2B/VAT) read-write
+│   │       ├── warrantyService.ts        # Warranty claim intake
+│   │       ├── auditLogService.ts        # `setting_audit` read/write
+│   │       ├── settingsService.ts        # Global settings cache, audit log + `vcube:settings` realtime
+│   │       ├── workshopService.ts        # Façade 128 dòng (Phase 4) trên 14 module `workshop/*`
 │   │       └── workshop/                # profiles, machines, materials, accessories, inventory, queue,
 │   │                                    # customers, designers, catalogs, seed, shared, storage, constants, types
-│   │
-│   ├── stores/                          # Backend & Operations Zustand stores
-│   │   ├── useProductionStore.ts        # Workshop manufacturing queue state
-│   │   ├── useWorkshopAdminStore.ts     # Workshop admin and KYC profile state
-│   │   ├── useDesignerAdminStore.ts     # Designer publishing and payout state
-│   │   └── useCustomerAdminStore.ts     # Customer profile and NDA state
 │   │
 │   ├── utils/                           # Computational & Mathematical Utilities
 │   │   ├── meshParser.ts                # Multi-format 3D geometry reader & defect checker
@@ -147,13 +158,13 @@ The project follows a modular directory layout segregating frontend UI, backend 
 │       └── index.ts                     # Core domain contracts (Product, Order, Profile, etc.)
 │
 ├── supabase/
-│   ├── migrations/                      # 12 migration chạy theo thứ tự tên file (20260900…20261013)
+│   ├── migrations/                      # 16 migration chạy theo thứ tự tên file (20260900…20261114)
 │   │   ├── 20260900_rls_helpers.sql     # Helper `current_app_role`, `is_admin`
 │   │   ├── 20260901_baseline_schema.sql # 31 bảng + 1 view (pricing_config), enums, 49 index, 5 định nghĩa trigger, 2 bucket
-│   │   ├── 20261010_harden_rls.sql      # 88 policy bảng hiệu lực (allowlist 90; 2 policy view bị skip) + 7 storage
-│   │   └── 20261011*–20261013*.sql      # 9 file W2: SEC-01 payout hotfix/table, signup designer, column guard,
-│   │                                    # SEC-02 open-requests view/RPC, CHECK constraints, orders broadcast,
-│   │                                    # drop bank columns (H-gated), storage scheme cad/<uid>/…
+│   │   ├── 20261010_harden_rls.sql      # 88 policy hiệu lực ở file này (toàn chuỗi 97) + 7 storage (toàn chuỗi 14)
+│   │   └── 20261011*–20261114*.sql      # 13 file còn lại (#4–#16): SEC-01/02, CHECK constraints, orders broadcast,
+│   │                                    # designer publish, runtime reconciliation, admin + W21 containment
+│   │                                    # (bao gồm storage scheme cad/<uid>/… và tách policy digital/cad)
 │   └── scripts/                         # Database admin bootstrap scripts
 │
 ├── scripts/                             # Quality Gate & Static Analysis Scripts
@@ -176,6 +187,11 @@ The project follows a modular directory layout segregating frontend UI, backend 
     ├── archive/                         # Historical-documentation index
     └── security/                        # RLS runbook and operational security guidelines
 ```
+
+> **Không còn `pricingService`/`catalogService`** (Phase 1 dead code): giá tính ở
+> `src/utils/pricingEngine.ts`; catalog đọc qua `useCatalogData` + `src/backend/supabase/database.ts`.
+> **Mock-first:** khi `VITE_MOCK_MARKETPLACE=true` (mặc định tắt), catalog/đơn/settings đọc qua
+> `getMarketplace()` (`MarketplacePort`, state sessionStorage); live mode giữ nguyên Supabase/RPC.
 
 ---
 
@@ -241,6 +257,8 @@ VCUBE 3.0 uses `react-router-dom` v7 for client-side navigation. Routes are cate
 
 ### Route Inventory & Access Matrix
 
+Tổng: **32 route = 24 màn + 8 redirect** (`src/frontend/routes/AppRoutes.tsx`; đo 2026-12-14, xem `docs/pages/_routes.generated.md`).
+
 | Route Path | View / Component | Access Level | Theme | Role Constraints |
 |---|---|---|---|---|
 | `/` | `HomeView` | Public | Light | None |
@@ -257,6 +275,7 @@ VCUBE 3.0 uses `react-router-dom` v7 for client-side navigation. Routes are cate
 | `/tracking/:orderId` | `OrderTrackingRoute` -> `OrderTrackingView` | Public | Light | None |
 | `/orders` | `MyOrdersView` | Protected | Light | Authenticated (any role) |
 | `/assets` | `AssetLibraryView` | Protected | Light | Authenticated (any role) |
+| `/account` | `AccountView` | Protected | Light | Authenticated (any role) |
 | `/designer` | `DesignerDashboardShell` -> `DesignerDashboardView` (Code-split) | Role-Guarded | Light | `designer`, `admin` |
 | `/designer/:tab` | `DesignerDashboardShell` -> `DesignerDashboardView` (Code-split) | Role-Guarded | Light | `designer`, `admin` |
 | `/admin` | `AdminDashboardView` (Code-split) | Role-Guarded | Light | `admin` |
@@ -272,6 +291,7 @@ For backwards compatibility with external links and prior releases, the router t
 - `/tool-3d` $\rightarrow$ `/quote`
 - `/my-orders` $\rightarrow$ `/orders`
 - `/library` $\rightarrow$ `/assets`
+- `/profile` $\rightarrow$ `/account`
 - `/creator`, `/creator/*` $\rightarrow$ `/designer`
 - `/login` $\rightarrow$ `/auth/login`
 - `/register` $\rightarrow$ `/auth/register`
@@ -279,7 +299,7 @@ For backwards compatibility with external links and prior releases, the router t
 ### Route Protection Mechanics
 
 #### 1. `<ProtectedRoute>`
-Guards authenticated-only accounts (`/orders`, `/assets`). It checks `isLoggedIn` only — there is **no** role restriction, so any signed-in user (customer, designer, lab, admin) may open them.
+Guards authenticated-only accounts (`/orders`, `/assets`, `/account`). It checks `isLoggedIn` only — there is **no** role restriction, so any signed-in user (customer, designer, lab, admin) may open them.
 ```tsx
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { isLoggedIn, loading } = useAuth();
@@ -350,7 +370,7 @@ State in VCUBE 3.0 is partitioned into three distinct tiers: Global Client Store
 +---------------------------------------------------------------------------------+
 |  REACT CONTEXTS (Core Session & Localization)                                   |
 |  - AuthContext       : Supabase Auth session, resolveDbRole (fail-closed)       |
-|  - LanguageContext   : Bilingual dictionary, dynamic admin claims resolution    |
+|  - LanguageContext   : VI-only `{ t }`, dynamic admin claims resolution          |
 +---------------------------------------------------------------------------------+
 ```
 
@@ -388,7 +408,7 @@ async function resolveDbRole(userId: string): Promise<UserRole | null> {
 ```
 
 ### 4. `LanguageContext` (`src/frontend/context/LanguageContext.tsx`)
-- The app is **Vietnamese-only** (A7): `setLanguage()` and `toggleLanguage()` force the locale to `'vi'`, so no code path can switch the UI to English. The bilingual `DICTIONARY` (vi/en) and the `t(key, fallbackVi, fallbackEn)` signature are retained for future use.
+- The app is **Vietnamese-only** (D0/Phase 2): there is no language state, no `setLanguage()`/`toggleLanguage()`, and no English branch. `t(key, fallbackVi?)` reads the static `DICTIONARY` whose entries only carry `{ vi: string }`.
 - **Hybrid Data Honesty Implementation**:
   - **Group A (Factual Claims)**: Manufacturing tolerance, lead times, standard certifications, support hotline. These are never hardcoded; `configuredClaims()` reads them dynamically from `site_content` and `app_settings`. If unconfigured, they return empty strings (`''`) prompting components to hide the field cleanly.
   - **Group B (Marketing Text)**: Neutral, truthful descriptions without fabricated metrics.
@@ -410,10 +430,12 @@ Communication between the frontend SPA and the Supabase backend is handled throu
 |       v                                                                         |
 |   Service Layer                                                                 |
 |   ├── dbService           -> Product catalog, site content, orders, reviews     |
-|   ├── catalogService      -> Synchronous catalog facade (empty until DB is read)|
+|   ├── useCatalogData      -> Catalog reads/writes (products/materials/printers) |
 |   ├── orderService        -> Order placement, checkout, tracking updates        |
+|   ├── orderGateway        -> Legacy vs RPC atomic (`VITE_ATOMIC_ORDER`)          |
+|   ├── deliveryService     -> finalize/get_my_order_files RPC (#14)              |
+|   ├── pricingEngine       -> Deterministic B.O.M pricing (`src/utils/`)         |
 |   ├── assetService        -> Signed URLs for the private `cad-files` bucket     |
-|   ├── pricingService      -> Sync compatibility wrapper around pricingEngine    |
 |   ├── settingsService     -> In-memory cached settings & admin audit logs       |
 |   ├── workshopService     -> Workshop fleet, machine allocations, KYC verification|
 |   └── customDesignService -> Custom CAD RFQ submissions, quotes, chat           |
@@ -433,6 +455,11 @@ Communication between the frontend SPA and the Supabase backend is handled throu
 |                                                                                 |
 +---------------------------------------------------------------------------------+
 ```
+
+> **Không có `catalogService`/`pricingService`:** catalog đọc/ghi qua `useCatalogData` +
+> `src/backend/supabase/database.ts`; giá tính ở `src/utils/pricingEngine.ts`.
+> **Mock-first:** `VITE_MOCK_MARKETPLACE=true` (mặc định tắt) chuyển catalog/đơn/settings sang
+> `getMarketplace()` (`MarketplacePort`); live mode giữ nguyên luồng dưới đây.
 
 ### Realtime Multi-User Subscriptions (`src/frontend/hooks/useCatalogData.ts` + `settingsService`)
 

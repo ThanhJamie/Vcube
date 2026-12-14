@@ -1,4 +1,4 @@
-<!-- doc-meta: status=active; verified=2026-11-09; owner=lead -->
+<!-- doc-meta: status=active; verified=2026-12-14; owner=lead -->
 # Chạy SQL tự động lên Supabase
 
 Mục tiêu: agent/CI chạy được SQL đã được duyệt mà không cần dán tay vào SQL Editor.
@@ -60,14 +60,18 @@ SQL đã chuẩn bị:
 | File | Việc | Trạng thái |
 |---|---|---|
 | `scripts/sql/2026-11-09-demo-data-cleanup.sql` | Ẩn `[MẪU]`, set ảnh bịa `NULL`, tắt banner demo, xoá fixture review | chờ token |
-| `scripts/sql/2026-11-09-digital-delivery.sql` | Migration #14: RPC `finalize_digital_delivery`, `get_my_order_files`, `claim_guest_order` + policy storage | chờ token + duyệt |
+| `scripts/sql/2026-11-09-digital-delivery.sql` | **Lịch sử** — nội dung RPC `finalize_digital_delivery`, `get_my_order_files`, `claim_guest_order` đã được gộp vào **#14 `supabase/migrations/20261112_runtime_reconciliation.sql`** (không còn là migration `20261025090000`; file đó chưa từng được tạo). Không chạy script này riêng. | superseded |
 
-## 5. Sau khi áp migration #14
+## 5. Digital delivery — đã gộp vào migration #14 (không còn script riêng)
 
-Chuyển nội dung `scripts/sql/2026-11-09-digital-delivery.sql` thành
-`supabase/migrations/20261025090000_digital_delivery.sql` (đúng chuỗi migration), chạy lại
-`npm run check` (gate `lint-rls-migration` sẽ yêu cầu cập nhật allowlist policy), rồi mới nối client
-checkout → `order_files` + `/assets` signed URL.
+**Trạng thái hiện hành (2026-12-14):** các RPC `finalize_digital_delivery`, `get_my_order_files`,
+`claim_guest_order` nằm trong **#14 `supabase/migrations/20261112_runtime_reconciliation.sql`**;
+`finalize_digital_delivery` được siết tiếp ở #16 (chỉ cấp file khi `pricing_source in ('server','mixed')`).
+File đề xuất `20261025090000_digital_delivery.sql` **chưa từng được tạo**; `scripts/sql/2026-11-09-digital-delivery.sql`
+chỉ còn là bản nháp lịch sử, **không** áp riêng.
+
+Nếu sửa chuỗi migration: chạy lại `npm run check` (gate `lint-rls-migration` kiểm allowlist policy)
+trước khi nối client checkout → `order_files` + `/assets` signed URL.
 
 ## 6. Supabase MCP (đường chạy SQL thứ hai, dùng tool của agent)
 

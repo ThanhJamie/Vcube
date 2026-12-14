@@ -1,3 +1,5 @@
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=thanh -->
+
 # Apply checklist — 2 policy DB cần áp để mở khoá FL-2a (designer đăng bán)
 
 > **Trạng thái: CHỜ CHỦ DỰ ÁN ÁP** trên Supabase SQL Editor (DB production).

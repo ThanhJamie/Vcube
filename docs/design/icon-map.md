@@ -1,7 +1,7 @@
-<!-- doc-meta: status=active; verified=2026-09-24; owner=thanh -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=thanh -->
 # VCUBE icon migration map (Material Symbols -> lucide-react)
 
-> **STATUS: COMPLETED / HISTORICAL (2026-09).** Migration đã xong trong commit
+> **STATUS: COMPLETED / SNAPSHOT (2026-09; re-verified 2026-12-14).** Migration đã xong trong commit
 > `4a7eea5`. `src/frontend/ui/iconMap.ts` là **nguồn sự thật runtime** (hiện **205 glyph** sau
 > prune Phase 1 + Phase 6 — 2026-10-21; `scripts/check-icon-names.mjs` kiểm tự động). Không còn
 > `material-symbols-outlined`

@@ -1,5 +1,7 @@
-<!-- doc-meta: status=active; verified=2026-11-12; owner=lead -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=lead -->
 # W0 — Baseline & Evidence Map (VCUBE 4-actor)
+
+> **Snapshot lịch sử (2026-11-12, đợt W0 baseline 4-actor).** Đây **không phải** W0 plan 2026-12-07. Kế hoạch hiện hành: [W0 plan](../../superpowers/plans/2026-12-07-w0-money-stock-integrity.md) + [QC report](../../review/2026-12-07-qc-qa/00-QC-REPORT.md). Số hiện hành (2026-12-14): 16 migration · 33 bảng · 2 view · 97 policy bảng · 14 policy storage.
 
 > Trạng thái: **W0 hoàn tất (docs)**. Không sửa application code/DB/migration; không commit/push.
 > Mọi kết luận runtime dưới đây là **NOT RUN** trừ khi ghi rõ.

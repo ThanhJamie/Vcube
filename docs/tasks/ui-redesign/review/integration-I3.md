@@ -1,4 +1,4 @@
-<!-- doc-meta: status=active; verified=2026-10-19; owner=integrator-I3 -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=integrator-I3 -->
 # Integration I3 — Admin consistency & Quote/Designer
 
 Phạm vi: 8 file được giao. UI-only; không sửa `src/frontend/ui/**`, backend, store, CSS, script.

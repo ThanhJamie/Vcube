@@ -1,5 +1,7 @@
-<!-- doc-meta: status=proposal; verified=2026-11-09; owner=po -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=po -->
 # Plan phát triển theo vai trò — VCUBE (2026-11-09)
+
+> **Snapshot lịch sử (2026-11-09).** Kế hoạch thi công hiện hành: [W0 plan](../superpowers/plans/2026-12-07-w0-money-stock-integrity.md) + [QC report](../review/2026-12-07-qc-qa/00-QC-REPORT.md). Số đo trong tài liệu giữ nguyên giá trị lịch sử.
 
 > **Plan thực thi:** [`docs/po/IMPLEMENTATION-PLAN-2026-11.md`](./IMPLEMENTATION-PLAN-2026-11.md) —
 > task spec, phase, gate và self-review. Tài liệu dưới đây giữ vai trò **phân tích hiện trạng**.

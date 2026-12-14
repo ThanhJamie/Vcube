@@ -1,4 +1,7 @@
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=lead -->
 # Remaining Issues Cleanup Implementation Plan
+
+> **Snapshot 2026-12-14:** plan lịch sử (2026-11-13), giữ nguyên nội dung. Số hiện hành: **16 migration · 33 bảng · 2 view · 97 policy bảng · 14 policy storage · 32 route · 670 test**. Riêng câu "8 policy storage trước #16; #16 tách `digital_owner_rw` … ⇒ **11**" ở Review Focus #2 là số đo cũ: migration #16 tách **cả** `digital_owner_rw` **và** `cad_owner_rw`, nên hiện hành là **14**. Nguồn: AGENTS.md §"Số liệu DB thực tế".
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -93,6 +96,7 @@ Các thay đổi bắt buộc:
 - [ ] **Step 3: Sửa `AGENTS.md:110`**
 
 Ghi đúng: 8 policy storage trước #16; #16 tách `digital_owner_rw` thành 4 policy và thay 1 policy cũ ⇒ **11**. Không giữ “⇒ 7+1”.
+*(Correction 2026-12-14: số hiện hành là **14** — #16 tách cả `digital_owner_rw` và `cad_owner_rw`; dòng này giữ làm lịch sử, không dùng để viết docs mới.)*
 
 - [ ] **Step 4: Sửa `docs/README.md:83`**
 

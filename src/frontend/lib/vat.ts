@@ -2,7 +2,7 @@
  * Một câu chuyện VAT duy nhất cho toàn funnel: /quote → /cart → /checkout → /orders → hoá đơn.
  *
  * Chốt (theo `docs/plans/03-pages-transaction.md` §3.2 #3 và §1.4 #30):
- *  - Giá niêm yết của VCUBE là giá CHƯA gồm VAT.
+ *  - Giá niêm yết của Laytr1x là giá CHƯA gồm VAT.
  *  - VAT là MỘT DÒNG RIÊNG, không được gộp vào giá đơn vị.
  *  - Cùng một tỉ lệ, cùng một cách làm tròn ở mọi màn hình.
  *

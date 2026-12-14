@@ -1,5 +1,7 @@
-<!-- doc-meta: status=active; verified=2026-11-10; owner=lead -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=lead -->
 # VCUBE — Implementation Plan v2 (2026-11-10)
+
+> **SUPERSEDED (2026-12-14) bởi** [W0 plan](../superpowers/plans/2026-12-07-w0-money-stock-integrity.md) + [QC report](../review/2026-12-07-qc-qa/00-QC-REPORT.md). Kế hoạch dưới đây là snapshot 2026-11-10, không dùng để triển khai. Mọi số đo trong tài liệu là số đo lịch sử tại 2026-11-10.
 
 > **Vai trò:** Technical Lead + Product Engineer.
 > **Phạm vi:** review hiện trạng + thiết kế phương án + backlog đủ nhỏ để coding sau khi duyệt.
@@ -27,7 +29,7 @@ VCUBE hiện có **lớp trình diễn và công cụ rất tốt**, nhưng **l�
   `payment_transactions` = 0, `order_files` = 0, `reviews` = 0, `warranty_claims` = 0.
 - **Kỹ thuật:** `tsc` PASS, 23/23 gate, 140 unit test, 11 test file; 1 E2E script
   (`scripts/e2e/guest-order-flow.ts`) **chưa nằm trong CI**; RLS 96 policy; 33 bảng public
-  (32 theo migration + 1 bảng backup PII ngoài migration).
+  (32 theo migration + 1 bảng backup PII ngoài migration) — **số đo lịch sử tại 2026-11-10**.
 
 ### 0.2 Nút thắt thực sự
 
@@ -64,7 +66,7 @@ VCUBE hiện có **lớp trình diễn và công cụ rất tốt**, nhưng **l�
 
 Nguồn: `src/frontend/routes/AppRoutes.tsx` + `docs/pages/_routes.generated.md`.
 
-**32 route entry = 23 màn thật + 8 redirect + 1 fallback 404.**
+**32 route entry = 23 màn thật + 8 redirect + 1 fallback 404** *(số đo lịch sử 2026-11-10; hiện hành 2026-12-14: 32 route = 24 màn + 8 redirect)*.
 
 | Nhóm | Route | Guard | Trạng thái |
 |---|---|---|---|
@@ -184,7 +186,7 @@ Nguồn: `src/frontend/routes/AppRoutes.tsx` + `docs/pages/_routes.generated.md`
 | Hạng mục | Hiện trạng |
 |---|---|
 | Service | 27 file backend: order, settings, workshop façade + 14 module, review, delivery, asset, customDesign, designer… |
-| DB live | **33 bảng public** (32 chuỗi migration + `_bak_designer_profiles_20260924`), **2 view**, **96 policy**, **7 storage policy**, **24 function** |
+| DB live | **số đo lịch sử tại 2026-11-10:** **33 bảng public** (32 chuỗi migration + `_bak_designer_profiles_20260924`), **2 view**, **96 policy**, **7 storage policy**, **24 function** |
 | RPC tiền/đơn | `create_order_atomic`, `confirm_payment_atomic`, `get_order_by_guest_token`, `claim_guest_order`, `finalize_digital_delivery`, `get_my_order_files` **đã có** |
 | Integrations | `ManualPaymentProvider`, `ManualPayoutProvider`, `InAppNotificationProvider`, `SupabaseFileStorage`; TODO(FL-7) cho gateway/email/payout |
 | Feature flags | chỉ `VITE_ATOMIC_ORDER` (env, mặc định off); **không có bảng flags** |
@@ -192,7 +194,7 @@ Nguồn: `src/frontend/routes/AppRoutes.tsx` + `docs/pages/_routes.generated.md`
 | CI | offline gates + optional live Supabase gates; **không có E2E tiền** |
 | Build | index 202 KB gzip + three 133 KB + supabase 58 KB + react 18 KB; Three hiệu dụng tải ngay trên Home |
 | SEO | `robots.txt`/`sitemap.xml` đang `http://localhost:3000`; sitemap chứa demo product URLs 404 |
-| Security | RLS phủ 96 policy; **bảng backup PII ngoài migration** (xem 3.3). Đã test: anon/authenticated 0 hàng, service_role đọc được; không phải active leak qua PostgREST. |
+| Security | **số đo lịch sử tại 2026-11-10:** RLS phủ 96 policy; **bảng backup PII ngoài migration** (xem 3.3). Đã test: anon/authenticated 0 hàng, service_role đọc được; không phải active leak qua PostgREST. |
 
 ### 1.5 Luồng xuyên suốt — trạng thái thực
 

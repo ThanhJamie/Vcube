@@ -24,6 +24,8 @@ function orderDateText(value: string | null | undefined): string {
   return formatted === EMPTY_VALUE ? raw : formatted;
 }
 
+import { PrintFileNotice } from '../components/checkout/PrintFileNotice';
+
 interface OrderSuccessViewProps {
   order: Order;
   onNavigate: (screen: string, payload?: any) => void;
@@ -68,6 +70,8 @@ export const OrderSuccessView: React.FC<OrderSuccessViewProps> = ({
               Mã đơn: <strong className="text-fg text-sm tabular-nums">{order.orderNumber}</strong> • Ngày tạo: {orderDateText(order.date)}
             </p>
           </div>
+
+          <PrintFileNotice items={order.items} />
 
           {/* Guest Checkout Access Token Badge */}
           {order.secureAccessToken && (

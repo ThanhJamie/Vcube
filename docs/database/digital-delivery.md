@@ -1,8 +1,11 @@
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=thanh -->
+
 # Giao file số sau khi mua (digital delivery)
 
 <!-- doc-meta: status=snapshot; verified=2026-11-13; owner=lead -->
 
 > Trạng thái: **SNAPSHOT — lịch sử thiết kế (2026-11-09)**. Các function digital-delivery đã được gộp vào **#14 `20261112_runtime_reconciliation.sql`** (2026-11-12); file `20261025090000_digital_delivery.sql` đề xuất dưới đây **chưa bao giờ được tạo** và đã bị #14 thay thế. Source đã dùng tính năng (`deliveryService`, checkout, asset library). Trạng thái hiện tại xem #14 + source; production **NOT RUN**.
+> **Số hiện hành (2026-12-14):** 16 migration · 33 bảng · 2 view · 97 policy bảng · 14 policy storage · 32 function thường trực · 14 định nghĩa trigger (34 instance). #16 (`20261114_w21_containment.sql`) tách **cả** `digital_owner_rw` **và** `cad_owner_rw` thành 4 policy mỗi loại và thêm guard `fn_asset_sold` (tệp đã bán là bất biến); phần SQL đề xuất dưới đây giữ nguyên làm bằng chứng thiết kế, **không** phải trạng thái hiện tại.
 > Phạm vi: làm cho luồng “mua file CAD → tải được” chạy đúng, an toàn, không bịa dữ liệu.
 
 ---
@@ -457,4 +460,4 @@ Bổ sung khi có môi trường sống: chạy `node scripts/verify-rls.mjs` v�
 3. `src/frontend/hooks/useOrdersData.ts`: nguồn `assets` chuyển sang `get_my_order_files`.
 4. `src/frontend/views/CheckoutView.tsx`: gọi finalize best-effort (chỉ user đã đăng nhập).
 5. `src/frontend/views/AssetLibraryView.tsx`: bỏ banner “chưa hỗ trợ” khi có `storagePath`; thêm luồng claim cho đơn khách.
-6. Không đổi policy storage; không cấp quyền ghi `order_files` cho buyer/anon.
+6. Không đổi policy storage; không cấp quyền ghi `order_files` cho buyer/anon. *(Lịch sử: #16 sau đó có tách policy owner thành 4+4 `select/insert/update/delete` + guard `fn_asset_sold`; vẫn không cấp quyền ghi `order_files` cho buyer/anon.)*

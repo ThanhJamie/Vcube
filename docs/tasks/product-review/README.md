@@ -1,4 +1,4 @@
-<!-- doc-meta: status=active; verified=2026-10-23; owner=design-foundation -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=design-foundation -->
 # VCUBE — Product review từ góc nhìn người dùng (2026-10-23)
 
 > **Câu hỏi của founder:** sản phẩm này dùng cho ai, mỗi người cần gì, hiện có gì / thiếu gì,
@@ -89,7 +89,7 @@ vận hành được.*
 
 | Loại bằng chứng | Cách lấy | Dùng cho |
 |---|---|---|
-| Code truth | `src/frontend/routes/AppRoutes.tsx` (30 route), 16 view, `src/frontend/hooks/*`, `src/backend/services/*`, `supabase/migrations/*.sql` (32 bảng/2 view) | mọi kết luận "có/không", gap dữ liệu |
+| Code truth | `src/frontend/routes/AppRoutes.tsx` (32 route = 24 màn + 8 redirect), 16 view, `src/frontend/hooks/*`, `src/backend/services/*`, `supabase/migrations/*.sql` (33 bảng/2 view) | mọi kết luận "có/không", gap dữ liệu |
 | DB thật | Supabase REST bằng anon key trong `.env` (không in khoá): **10 sản phẩm demo**, 8 vật liệu, 7 máy in, 5 phụ kiện, 1 site_content, 1 review, 2 workshop profile; `orders` = 0 | xác nhận dữ liệu demo, trạng thái catalog |
 | Browser thật | Chromium headless (Playwright cache + `~/.local/share/opencode-pwlibs`), CDP: 14 route × 390/1440 + upload STL thật + add-to-cart | "First 5 minutes", lỗi/overflow thực tế, ảnh chụp |
 | Audit cũ | `docs/tasks/optimization/01-pages-features.md`, `AUDIT.md`, `ui-redesign-v3/QA-REPORT.md`, `docs/design/data-honesty.md` | đối chiếu, **không copy số**; điểm nào lệch code đã tự kiểm lại |

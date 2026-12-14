@@ -25,9 +25,9 @@ export const RegisterView: React.FC = () => {
   const [showPassword, setShowPassword] = useState(false);
   // Đồng ý điều khoản là hành vi CHỦ ĐỘNG: mặc định chưa tick (QA register §Terms).
   const [termsAgreed, setTermsAgreed] = useState(false);
-  // T58 — tự chọn loại tài khoản khi đăng ký. Chỉ 'customer' | 'designer'; quyền
+  // T58 — tự chọn loại tài khoản khi đăng ký ('lab' = xưởng in); quyền
   // thật vẫn do trigger SQL trong public.user_profiles.role quyết định.
-  const [signupRole, setSignupRole] = useState<'customer' | 'designer'>('customer');
+  const [signupRole, setSignupRole] = useState<'customer' | 'designer' | 'lab'>('customer');
 
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -119,7 +119,7 @@ export const RegisterView: React.FC = () => {
     setIsLoading(true);
     try {
       // T58: vai trò do người dùng chọn là GỢI Ý; trigger fn_create_profile_for_new_user()
-      // chỉ ánh xạ đúng 'designer' → 'designer' (mọi giá trị khác, kể cả 'admin', → 'customer').
+      // chỉ nhận 'designer' và 'lab' (mọi giá trị khác, kể cả 'admin', → 'customer').
       // Quyền thật nằm ở public.user_profiles.role (SQL). Đăng ký xong chưa chắc đã có phiên.
       const result = await signUpWithEmail(
         email.trim(),
@@ -172,7 +172,7 @@ export const RegisterView: React.FC = () => {
             <Icon name="person_add" size={20} />
           </div>
           <div className="mb-1 text-xs font-semibold uppercase tracking-wider text-fg-muted">
-            Trung tâm VCUBE
+            Trung tâm Laytr1x
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-fg">
             Đăng Ký Tài Khoản
@@ -203,14 +203,14 @@ export const RegisterView: React.FC = () => {
                 Chọn loại tài khoản phù hợp.
               </p>
               <p>
-                Khách hàng dùng để mua và đặt in. Tác giả 3D có thêm hồ sơ tác giả ở trạng thái chờ VCUBE duyệt để đăng bán mẫu 3D. Quyền cuối cùng được đọc từ hồ sơ trên máy chủ.
+                Khách hàng dùng để mua và đặt in. Tác giả 3D đăng bán mẫu 3D. Xưởng in nhận đơn gia công. Hồ sơ tác giả và hồ sơ xưởng cần được Laytr1x duyệt. Quyền cuối cùng được đọc từ hồ sơ trên máy chủ.
               </p>
             </div>
           </div>
 
           {/* `noValidate`: tắt tooltip tiếng Anh của trình duyệt, để `handleRegister` hiện lỗi VI inline. */}
           <form onSubmit={handleRegister} noValidate className="space-y-5">
-            {/* T58 — lựa chọn loại tài khoản (chỉ Khách hàng / Nhà thiết kế) */}
+            {/* T58 — lựa chọn loại tài khoản (Khách hàng / Tác giả 3D / Xưởng in) */}
             <div>
               <span id="signup-role-label" className="mb-2 block text-sm font-medium text-fg">
                 Loại tài khoản *
@@ -245,6 +245,19 @@ export const RegisterView: React.FC = () => {
                 >
                   <Icon name="design_services" size={16} />
                   <span>Tác giả 3D</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSignupRole('lab')}
+                  aria-pressed={signupRole === 'lab'}
+                  className={`flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition-colors duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
+                    signupRole === 'lab'
+                      ? 'bg-surface font-semibold text-fg shadow-soft'
+                      : 'text-fg-muted hover:text-fg'
+                  }`}
+                >
+                  <Icon name="factory" size={16} />
+                  <span>Xưởng in</span>
                 </button>
               </div>
             </div>
@@ -390,7 +403,7 @@ export const RegisterView: React.FC = () => {
                     <>
                       Tôi đồng ý với{' '}
                       <strong className="font-semibold text-fg">Điều khoản dịch vụ</strong> và{' '}
-                      <strong className="font-semibold text-fg">Chính sách bảo mật</strong> của VCUBE.
+                      <strong className="font-semibold text-fg">Chính sách bảo mật</strong> của Laytr1x.
                     </>
                   )}
                 </span>
@@ -473,7 +486,7 @@ export const RegisterView: React.FC = () => {
           {/* Switch to Login */}
           <div className="mt-6 border-t border-line-subtle pt-6 text-center">
             <p className="text-sm text-fg-muted">
-              Đã có tài khoản VCUBE?{' '}
+              Đã có tài khoản Laytr1x?{' '}
               <Link
                 to={loginHref}
                 className="ml-1 -my-3 inline-flex min-h-11 items-center gap-0.5 font-semibold text-primary underline-offset-4 hover:underline"

@@ -1,5 +1,9 @@
-<!-- doc-meta: status=active; verified=2026-11-10; owner=lead -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=lead -->
 # QA-API-01 — Evidence: API/DB harness (dry-run + staging)
+
+> **Snapshot lịch sử (đo 2026-11-10).** Số hiện hành 2026-12-14: 16 migration · 33 bảng · 2 view ·
+> 97 policy bảng · 14 policy storage · 32 route · 670 test. Nguồn: `AGENTS.md` §"Số liệu DB thực tế"
+> + `docs/pages/_routes.generated.md`. Không sửa số đo lịch sử trong tài liệu này để giữ bằng chứng.
 
 > **Trạng thái 2026-11-10:** `dry-run PASS` · `staging: NOT RUN` · **KHÔNG** đạt QA-MONEY-01.
 > Lý do staging: worktree không có credential staging (xem §5).

@@ -1,4 +1,4 @@
-<!-- doc-meta: status=draft; verified=2026-11-12; owner=po-discovery -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=po-discovery -->
 # UX-FINDINGS — Admin & cross-actor UI (source + mock)
 
 > Mức bằng chứng: **FACT** = source/route/component; **MOCK** = browser mock đã chạy (390/768/1440);

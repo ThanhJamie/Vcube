@@ -1500,6 +1500,7 @@ begin
     update public.workshop_materials
        set current_stock_grams = greatest(0, coalesce(current_stock_grams, 0) - new.grams),
            stock_status = case
+             when greatest(0, coalesce(current_stock_grams, 0) - new.grams) <= 0 then 'OutOfStock'
              when greatest(0, coalesce(current_stock_grams, 0) - new.grams) <= low_stock_threshold_grams then 'LowStock'
              else 'Tracking' end,
            updated_at = now()

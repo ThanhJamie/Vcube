@@ -1,4 +1,4 @@
-<!-- doc-meta: status=active; verified=2026-11-12; owner=vcube-po; wave=W2-A; release_status=NOT_YET -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=vcube-po -->
 # W2 — Decision register C-1…C-11
 
 > **Nguồn:** `W2-TASK-BOARD.md` §1.3/§5 · `PO-ACCEPTANCE-W1-R2.md` §4(c) (70/100 `NOT_YET`) ·

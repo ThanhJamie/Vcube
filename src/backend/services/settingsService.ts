@@ -1,5 +1,5 @@
 /**
- * VCUBE — `settingsService`: tầng dữ liệu cho 4 KHO CẤU HÌNH
+ * Laytr1x — `settingsService`: tầng dữ liệu cho 4 KHO CẤU HÌNH
  * (`docs/plans/09-admin-settings.md` §3.1) + audit log + validate + cache + realtime.
  *
  *   | kho                       | nội dung                                                  | ai ghi |

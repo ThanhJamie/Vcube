@@ -1,4 +1,4 @@
-<!-- doc-meta: status=active; verified=2026-10-20; owner=ui-auditor -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=ui-auditor -->
 # UI-DEFECTS — Sổ lỗi UI W0 (P0–P3) · snapshot 2026-10-20
 
 > **Snapshot:** `HEAD 97cc256` + working tree lúc **2026-10-20 11:2x** (`design-foundation` W1 đang sửa

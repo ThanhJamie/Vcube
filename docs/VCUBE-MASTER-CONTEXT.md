@@ -1,11 +1,11 @@
-<!-- doc-meta: status=active; verified_scope=source+local-db; release_status=NOT_YET; verified=2026-11-12; owner=lead -->
+<!-- doc-meta: status=active; verified_scope=source+local-db; release_status=NOT_YET; verified=2026-12-14; owner=lead -->
 # VCUBE — MASTER CONTEXT (một file để plan change)
 
 > **Mục đích:** một bản đồ duy nhất về sản phẩm, **toàn bộ UI/route và flow đang có**, dữ liệu/quyền,
 > trạng thái triển khai, blocker và kế hoạch. Dùng file này để lập change plan; các tài liệu chi tiết
 > vẫn nằm trong `docs/po/marketplace/` và `docs/security/`.
 >
-> **Mốc:** đo 2026-11-12 tại HEAD `bce9154` (tree dirty lúc đo); số hiện tại ở §0.1/§3.1 (2026-11-13).
+> **Mốc:** đo 2026-12-14 tại HEAD `4d86a17` (snapshot mock marketplace + admin UX); số DB canonical: 16 migration · 33 bảng · 2 view · 97 policy bảng · 14 policy storage · 32 function · 14 trigger. QC gần nhất: 2026-12-07 (5 P0).
 > **Mức bằng chứng:** `FACT` = source/DDL/policy deployed · `LOCAL-RUNTIME` = chạy trên Supabase local
 > disposable · `MOCK` = browser mock · `NOT RUN` = chưa chạy production/staging.
 
@@ -15,18 +15,20 @@
 
 | Chủ đề | File |
 |---|---|
-| Blueprint 4 vai trò (hợp nhất 7 doc) | `docs/po/marketplace/VCUBE-MARKETPLACE-BLUEPRINT.md` |
-| PO acceptance / scorecard | `docs/po/marketplace/PO-ACCEPTANCE-W1-R2.md` |
-| Bằng chứng áp DB + probe | `docs/po/marketplace/W1-EXECUTION-REPORT-20261112.md` |
-| Kế hoạch W0/W1 + task cards | `docs/po/marketplace/W0-EVIDENCE-MAP.md`, `W1-TASK-CARDS.md` |
-| QA matrix / evidence | `docs/po/V1-QA-MATRIX.md`, `docs/po/marketplace/W1-QA-EVIDENCE.md` |
-| Policy deployed | `docs/po/SEC-DB-DEPLOYED-AUDIT-2026-11-11.md` |
-| Route tự sinh | `docs/pages/_routes.generated.md` |
-| Admin portal chi tiết | `docs/pages/admin-portal.md` |
-| **W2 — việc chưa làm + chia task agent** | `docs/po/marketplace/W2-TASK-BOARD.md` |
-| **W3 — feature-first (chạy trước, hallmark sau)** | `docs/po/marketplace/W3-FEATURE-FIRST-PLAN.md` |
-| **UI brief cho hallmark (toàn bộ UI hiện có)** | `docs/design/HALLMARK-UI-BRIEF.md` |
-| **UI audit Playwright 390/768/1440** | `docs/design/UI-AUDIT-2026-11-12.md` |
+| Blueprint 4 vai trò (snapshot 2026-11-12) | `docs/po/marketplace/VCUBE-MARKETPLACE-BLUEPRINT.md` |
+| PO acceptance / scorecard (snapshot) | `docs/po/marketplace/PO-ACCEPTANCE-W1-R2.md` |
+| Bằng chứng áp DB + probe (snapshot 2026-11-12) | `docs/po/marketplace/W1-EXECUTION-REPORT-20261112.md` |
+| Kế hoạch W0/W1 + task cards (snapshot; W0 2026-12-07 là hiện hành) | `docs/po/marketplace/W0-EVIDENCE-MAP.md`, `W1-TASK-CARDS.md` |
+| QA matrix / evidence (snapshot) | `docs/po/V1-QA-MATRIX.md`, `docs/po/marketplace/W1-QA-EVIDENCE.md` |
+| Policy deployed (snapshot 2026-11-11) | `docs/po/SEC-DB-DEPLOYED-AUDIT-2026-11-11.md` |
+| Route tự sinh (hiện hành) | `docs/pages/_routes.generated.md` |
+| Admin portal chi tiết (hiện hành) | `docs/pages/admin-portal.md` |
+| **W2 — việc chưa làm + chia task agent (snapshot; thay bởi W0 plan)** | `docs/po/marketplace/W2-TASK-BOARD.md` |
+| **W3 — feature-first (snapshot)** | `docs/po/marketplace/W3-FEATURE-FIRST-PLAN.md` |
+| **UI brief cho hallmark (hiện hành)** | `docs/design/HALLMARK-UI-BRIEF.md` |
+| **UI audit Playwright 390/768/1440 (snapshot 2026-11-12)** | `docs/design/UI-AUDIT-2026-11-12.md` |
+| **QC/QA 2026-12-07 (72 defect, 5 P0)** | `docs/review/2026-12-07-qc-qa/00-QC-REPORT.md` + `00-ESCALATION.md` |
+| **Kế hoạch thi công hiện hành (W0)** | `docs/superpowers/plans/2026-12-07-w0-money-stock-integrity.md` |
 | **Kiến trúc hiện tại (7 sơ đồ Mermaid)** | `docs/architecture/current-architecture.md` |
 
 ## 0.1 TL;DR
@@ -36,11 +38,16 @@
 - **32 route** (gồm redirect), **3 console** (`/admin`, `/designer`, `/lab`) + storefront buyer.
 - Admin đã chuyển từ 17 mục/7 nhóm → **16 route + 1 mục “sắp có” / 6 nhóm**; dashboard **4 hàng đợi**.
 - DB hiện: **33 bảng, 2 view, 32 function, 2 bucket** (`cad-files` private, `product-images` public);
-  **`print-files` chưa tồn tại**.
+  **`print-files` chưa tồn tại**; **14 policy storage** sau #16.
 - Đã áp containment P0-6/P0-2/P0-1/P0-3 + warranty + B-5 policy + B-6 refund trên project hiện tại.
 - `VERIFIED_RUNTIME`: **local disposable** cho containment/refund; **production vẫn NOT RUN**.
+- **QC/QA 2026-12-07:** 72 defect — **5 P0** (C-01 giá in/total_amount client khai, C-02 retry tạo đơn 2,
+  C-03 confirm 2 pha không atomic, W-01 tồn kho trừ 2 lần, S-01 storefront live rỗng), 20 P1.
+  Lint/build PASS; **670 test**; live DB 0 `payment_transactions`/0 `order_refunds`/0 `order_files`.
+- **Kế hoạch hiện hành:** W0 (`docs/superpowers/plans/2026-12-07-w0-money-stock-integrity.md`),
+  roadmap W0→W1→W2→W3→D; chưa nối DB thật.
 - PO acceptance: **70/100, `NOT_YET`**; nhóm (a) agent đã trống; còn (b) DB/migration/staging và
-  (c) quyết định nghiệp vụ.
+  (c) quyết định nghiệp vụ (Q2 dữ liệu storefront, Q4 công thức VAT).
 - **verified_scope = source + local disposable DB** (containment/refund); **release_status = NOT_YET**;
   project đang dùng chưa chạy end-to-end/signed URL/upload object.
 
@@ -69,11 +76,11 @@
 | Hạng mục | Giá trị đo |
 |---|---|
 | HEAD / dirty | `bce9154` / ~87 entry (15+ modified, còn lại untracked) — số động |
-| Migration | **15**; #14 gộp drift + containment + B-5/B-6, #15 admin containment |
-| DB project | 33 bảng canonical (+1 bảng backup tay), 2 view, **32 function**, 2 bucket (`cad-files` private, `product-images` public); **không có `print-files`** |
+| Migration | **16**; #14 gộp drift + containment + B-5/B-6, #15 admin containment, #16 W21 containment |
+| DB project | 33 bảng canonical (+1 bảng backup tay), 2 view, **32 function**, 2 bucket (`cad-files` private, `product-images` public); **không có `print-files`**; **14 policy storage** |
 | DB trắng local | `supabase db reset` 14/14 PASS; probe containment/refund PASS |
-| Checkout hiện tại | `VITE_ATOMIC_ORDER` chưa set ⇒ legacy `saveOrder`; shape `pending_payment/stage 0/awaiting|cod` khớp policy guest-insert mới (probe guest ALLOW, paid DENY) |
-| Unit / check | 306 / 24 gate |
+| Checkout hiện tại | mặc định RPC `create_order_atomic` từ W0 Task 2 (`VITE_ATOMIC_ORDER=false` ⇒ legacy `saveOrder`); shape `pending_payment/stage 0/awaiting|cod` khớp policy guest-insert mới (probe guest ALLOW, paid DENY) |
+| Unit / check | **690 test** / 25 gate (đo 2026-12-14) |
 | Production | **NOT RUN** (JWT 4 vai trò, object Storage, signed URL, E2E) |
 
 ## 1. Mô hình sản phẩm & quy tắc giao dịch
@@ -172,7 +179,7 @@ Home/Explore → PDP → (Personalize | Quote upload) → Cart → Checkout
 - **Personalize**: vật liệu/màu/kích thước/số lượng/infill/layer; giá theo cấu hình.
 - **Quote (`/quote`)**: upload STL/STEP/3MF/OBJ/zip, viewer, breakdown giá; lưu quote chỉ INSERT (không có màn đọc/RFQ).
 - **Cart**: physical/digital tách dòng; ship chỉ phần in; promo code hiện chỉ thông báo chưa có backend.
-- **Checkout**: form địa chỉ (hiện bắt buộc cả đơn digital), payment VietQR/COD, snapshot tiền; legacy `saveOrder` (chưa dùng `create_order_atomic` vì `VITE_ATOMIC_ORDER` chưa bật).
+- **Checkout**: form địa chỉ (hiện bắt buộc cả đơn digital), payment VietQR/COD, snapshot tiền; ghi đơn qua RPC `create_order_atomic` (W0 Task 2, 2026-12-14).
 - **OrderSuccess**: tổng tiền, nội dung CK snapshot, token; guest copy đã sửa sang “Liên kết đơn khách + mã đơn/mã truy cập”.
 - **Tracking**: bắt buộc mã đơn + token; không realtime guest.
 - **Orders**: tab trạng thái, search; lỗi khác rỗng.

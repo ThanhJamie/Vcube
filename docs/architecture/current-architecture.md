@@ -1,12 +1,14 @@
-<!-- doc-meta: status=active; verified=2026-11-13; owner=lead; kind=architecture -->
+<!-- doc-meta: status=active; verified=2026-12-14; owner=lead; kind=architecture -->
 # VCUBE — kiến trúc hiện tại (sơ đồ)
 
-> **Đo tại HEAD `bce9154` + working tree 13/11/2026.** Số liệu DB đọc trực tiếp (SELECT-only):
+> **Đo tại HEAD `4d86a17` + working tree 14/12/2026.** Số liệu DB đếm từ migration/source (2026-12-14);
+> live DB chưa query lại trong đợt này — nhãn `FACT` là source, runtime vẫn `NOT RUN`.
 > **33 bảng** (+1 bảng backup tay `_bak_designer_profiles_20260924`), **2 view**,
-> **32 function**, **16 migration**, **97 policy bảng**, **11 policy storage**, **2 bucket**.
-> UI: **32 route**, 6 Zustand store, 29 primitive. Không có Next.js runtime — Vite SPA tĩnh.
+> **32 function**, **16 migration**, **97 policy bảng**, **14 policy storage**, **2 bucket**.
+> UI: **32 route (24 màn + 8 redirect)**, `App.tsx` **354 dòng**, 6 Zustand store, 23 primitive.
+> Test: **690 test / 57 file**. Không có Next.js runtime — Vite SPA tĩnh.
 >
-> Nhãn: `FACT` = đọc source/DB hôm nay · `NOT RUN` = chưa có bằng chứng runtime (JWT/Storage/thanh toán thật).
+> Nhãn: `FACT` = đọc source/migration hôm nay (không query live DB trong đợt này) · `NOT RUN` = chưa có bằng chứng runtime (JWT/Storage/thanh toán thật).
 
 ---
 
@@ -58,23 +60,23 @@ flowchart LR
   subgraph Routes["Routes — AppRoutes.tsx"]
     R1["Storefront<br/>/, /explore, /products/:id, /personalize, /quote"]
     R2["Transaction<br/>/cart, /checkout, /order-success, /tracking, /orders, /assets"]
-    R3["Consoles<br/>/designer, /lab, /admin (16 route)"]
+    R3["Consoles<br/>/designer, /lab, /admin (6 route)"]
     R4["Auth + 404 + alias redirect"]
   end
 
   subgraph State["State"]
     Z["6 Zustand store<br/>cart · ui · customer-admin<br/>designer-admin · production · workshop-admin"]
     AUTH["AuthContext<br/>role từ user_profiles"]
-    HOOKS["Hooks<br/>useCatalogData · useSiteSettings<br/>useOrdersData · useAppNavigation"]
+    HOOKS["6 hooks<br/>useCatalogData · useSiteSettings · useOrdersData<br/>useAppNavigation · useSettings · useInViewport"]
   end
 
   subgraph UI["UI layer"]
-    P["29 primitive<br/>Button/Card/Field/DataTable/Modal..."]
+    P["23 primitive<br/>Button/Card/Field/DataTable/Modal..."]
     V["Views + components"]
   end
 
   subgraph Data["Data access"]
-    SVC["16 service<br/>orderService · orderGateway · orderMoney<br/>catalog · asset · workshop façade(14 module)"]
+    SVC["17 service<br/>orderService · orderGateway · orderMoney<br/>delivery · asset · workshop façade (14 module)"]
     CL["supabase/client.ts<br/>sb_publishable_…"]
   end
 
@@ -96,6 +98,10 @@ flowchart LR
 ```
 
 **Quy tắc đang áp:** component không gọi Supabase trực tiếp; mọi truy cập DB qua `src/backend/services/*` hoặc `src/backend/supabase/*`.
+
+**Không có `catalogService`/`pricingService`:** catalog qua `useCatalogData` + `database.ts`; giá ở `src/utils/pricingEngine.ts`.
+
+**Mock-first (`VITE_MOCK_MARKETPLACE=true`, mặc định tắt):** catalog/đơn/settings đọc qua `getMarketplace()` — `MarketplacePort` ở `src/backend/marketplace/ports.ts`, adapter state trong sessionStorage. Live mode giữ nguyên `dbService`/RPC. 31 deep-import `marketplace/mock/*` ở 17 file là nợ seam W0.
 
 ---
 
@@ -261,9 +267,9 @@ flowchart TD
   JWT["JWT / anon key"] --> POST["PostgREST"]
   POST --> RLS["RLS policy (97)<br/>row-scope theo auth.uid / role / assigned_workshop"]
   RLS --> GRANT["Table & column grants<br/>anon: chỉ INSERT orders"]
-  GRANT --> TRG["Trigger (10 định nghĩa)<br/>stage gate · price · insert guard · privileged columns"]
+  GRANT --> TRG["Trigger (14 định nghĩa)<br/>stage gate · price · insert guard · privileged columns"]
   TRG --> RPC["RPC security definer (32 function)<br/>create/confirm/refund/finalize/transitions"]
-  RPC --> STO["Storage policy (11)<br/>cad-files private · product-images public"]
+  RPC --> STO["Storage policy (14)<br/>cad-files private · product-images public"]
   STO --> BUCKET[("2 bucket<br/>không có print-files")]
 ```
 
@@ -293,7 +299,7 @@ flowchart LR
 
 - **Không SSR/không API route**: SPA tĩnh + Supabase.
 - **Secret** `SUPABASE_SECRET_KEY` chỉ dùng script server-side (seed/verify); không nằm trong bundle.
-- Gate: `npm run lint` · `build` · `test:unit` (310) · `check` (24 gate) · browser 390/768/1440.
+- Gate: `npm run lint` · `build` · `test:unit` (690 test / 57 file) · `check` (25 gate) · browser 390/768/1440.
 
 ---
 

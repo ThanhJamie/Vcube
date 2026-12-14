@@ -338,3 +338,55 @@ grant execute on function public.refund_order(text,numeric,text) to service_role
 --   5) comment on column public.orders.pricing_source is
 --        'server = mọi dòng là tệp số và giá khớp products.price_digital; legacy = kênh in/thiếu dữ liệu (chưa ép giá).';
 -- =============================================================================
+
+-- =============================================================================
+-- 2026-12-14: xác minh tệp in phía máy chủ + cho xưởng ĐƯỢC GIAO tải đúng tệp của đơn đang làm.
+-- Chỉ đơn đã trả tiền, chưa kết thúc. Tệp phải thuộc đúng chủ sản phẩm: policy digital_assets
+-- cho designer tự gắn tệp vào bất kỳ product_id nào nên KHÔNG tin riêng product_id.
+create or replace function public.fn_order_print_files(p_order_ids text[])
+returns table (order_id text, product_id text, storage_path text)
+language sql stable security definer set search_path = public as $fn$
+  select distinct o.id, da.product_id, da.storage_path
+    from public.orders o
+   cross join lateral jsonb_array_elements(coalesce(o.items, '[]'::jsonb)) it
+    join public.products p on p.id = it ->> 'productId'
+    join public.digital_assets da on da.product_id = p.id
+    join storage.objects so on so.bucket_id = 'cad-files' and so.name = da.storage_path
+   where o.id = any (p_order_ids)
+     and coalesce(it ->> 'type', '') <> 'digital'
+     and o.payment_status = 'paid'
+     and o.status not in ('completed', 'cancelled')
+     and (public.is_admin() or exists (
+           select 1 from public.workshop_profiles wp
+            where wp.user_id::text = (select auth.uid())::text
+              and wp.partner_id = o.assigned_workshop_id
+              and wp.verified_status = 'Verified'))
+     and case
+           when p.designer_id is not null then
+             da.designer_id = p.designer_id
+             and (da.storage_path like 'cad/' || p.designer_id || '/%'
+                  or da.storage_path like 'digital/' || p.designer_id || '/%')
+           else exists (select 1 from public.user_profiles up
+                         where up.id = da.designer_id and up.role = 'admin')
+         end
+$fn$;
+
+create or replace function public.fn_workshop_can_read_print_file(p_path text)
+returns boolean
+language sql stable security definer set search_path = public as $fn$
+  select exists (
+    select 1 from public.orders o
+     cross join lateral public.fn_order_print_files(array[o.id]) f
+     where o.assigned_workshop_id = public.current_workshop_partner_id()
+       and f.storage_path = p_path)
+$fn$;
+
+revoke all on function public.fn_order_print_files(text[]) from public, anon;
+revoke all on function public.fn_workshop_can_read_print_file(text) from public, anon;
+grant execute on function public.fn_order_print_files(text[]) to authenticated;
+grant execute on function public.fn_workshop_can_read_print_file(text) to authenticated;
+
+drop policy if exists vcube_cad_files_workshop_print_read on storage.objects;
+create policy vcube_cad_files_workshop_print_read on storage.objects
+  for select to authenticated
+  using (bucket_id = 'cad-files' and public.fn_workshop_can_read_print_file(name));

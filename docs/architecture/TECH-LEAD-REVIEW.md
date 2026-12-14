@@ -1,5 +1,10 @@
-<!-- doc-meta: status=proposal; verified=2026-11-09; owner=lead -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=lead -->
 # Tech Lead Review — hiện trạng & phương án update (2026-11-09)
+
+> **Snapshot đề xuất (đo 2026-11-09).** Số hiện hành 2026-12-14: **16 migration · 33 bảng · 2 view ·
+> 97 policy bảng · 14 policy storage · 32 route · 670 test**. Kế hoạch thi công hiện hành:
+> [W0](../superpowers/plans/2026-12-07-w0-money-stock-integrity.md) + [QC 2026-12-07](../review/2026-12-07-qc-qa/00-QC-REPORT.md).
+> Các số đo trong bài giữ nguyên giá trị lịch sử để so sánh.
 
 > Vai: Tech Lead chịu trách nhiệm dài hạn. Mục tiêu: **giữ sản phẩm chạy được, mở rộng được,
 > và không đánh đổi tốc độ feature bằng nợ không kiểm soát**. Tài liệu này là **đánh giá + kế

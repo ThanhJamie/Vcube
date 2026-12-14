@@ -348,7 +348,7 @@ export function AdminProductEditorForm({
               }
             >
               <option value="">Chưa khai</option>
-              <option value="platform">Nền tảng VCUBE</option>
+              <option value="platform">Nền tảng Laytr1x</option>
               <option value="designer">Tác giả 3D</option>
             </Select>
           )}

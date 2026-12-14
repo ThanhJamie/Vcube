@@ -1,3 +1,5 @@
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=thanh -->
+
 # SDD ledger — plan: docs/superpowers/plans/2026-11-17-3d-viewer-consistency.md
 
 Spec: docs/superpowers/specs/2026-11-17-3d-viewer-consistency-design.md

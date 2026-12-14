@@ -216,3 +216,18 @@ describe('blocksEnteringPrinting — chỉ chặn BƯỚC VÀO nấc in', () => 
     assert.equal(blocksEnteringPrinting(2, 3, open), false);
   });
 });
+
+describe('dòng catalog không lưu tham chiếu tệp', () => {
+  const item = { id: 'l1', name: 'Bánh răng', type: 'physical', productId: 'p-1' };
+
+  test('mở cổng chỉ khi máy chủ xác minh đúng productId', () => {
+    assert.equal(evaluatePrintFileGate([item]).ready, false);
+    assert.equal(evaluatePrintFileGate([item], { verifiedCatalogProductIds: ['p-2'] }).ready, false);
+    assert.equal(evaluatePrintFileGate([item], { verifiedCatalogProductIds: ['p-1'] }).ready, true);
+  });
+
+  test('tệp khách tự tải lên vẫn cần xác minh theo đường dẫn, không theo productId', () => {
+    const upload = { ...item, printFile: { source: 'custom_upload' as const, path: 'print/u/d/a.stl' } };
+    assert.equal(evaluatePrintFileGate([upload], { verifiedCatalogProductIds: ['p-1'] }).ready, false);
+  });
+});

@@ -158,12 +158,12 @@ export const ModelViewerChrome: React.FC<ModelViewerChromeProps> = ({
 
       {/* Top Header Bar: Status Badge + Live FPS on Left, Dimensions + Fullscreen on Right */}
       <div className="absolute top-3 left-3 right-3 z-panel flex items-center justify-between gap-2 pointer-events-none">
-        {/* Top-Left: VCUBE ENGINE v2.6 // 60 FPS // Model Name */}
+        {/* Top-Left: Laytr1x ENGINE v2.6 // 60 FPS // Model Name */}
         <div className="pointer-events-auto flex min-w-0 max-w-full items-center gap-2 rounded-full border border-line bg-surface/90 px-3 py-1 text-xs text-fg-muted font-mono backdrop-blur-sm">
           <span className="w-2 h-2 rounded-full bg-primary animate-pulse motion-reduce:animate-none shrink-0"></span>
           {/* 390: nhãn dài bị cắt trong khung hẹp — bản đầy đủ hiện từ sm, bản ngắn chỉ ở mobile. */}
-          <span className="hidden sm:inline font-bold text-fg tracking-wider shrink-0">BỘ MÁY LƯỚI 3D VCUBE v2.6</span>
-          <span className="sm:hidden font-bold text-fg tracking-wider shrink-0">VCUBE v2.6</span>
+          <span className="hidden sm:inline font-bold text-fg tracking-wider shrink-0">BỘ MÁY LƯỚI 3D Laytr1x v2.6</span>
+          <span className="sm:hidden font-bold text-fg tracking-wider shrink-0">Laytr1x v2.6</span>
           <span className="hidden sm:inline text-fg-muted">·</span>
           <span ref={fpsDisplayRef} className="text-positive font-bold shrink-0">60 FPS</span>
           {isFullscreen && (

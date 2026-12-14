@@ -1,4 +1,4 @@
-<!-- doc-meta: status=active; verified=2026-11-12; owner=qa -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=qa -->
 # W1-QA — Ma trận bằng chứng âm/dương (W1-QA-01)
 
 > **Phạm vi:** W1-QA-01 — chuẩn bị **bằng chứng QA** cho W1. Không sửa source app, không ghi

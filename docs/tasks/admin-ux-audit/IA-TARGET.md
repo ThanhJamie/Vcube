@@ -1,3 +1,6 @@
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=thanh -->
+> **Snapshot lịch sử (audit Admin 2026-11-16/17).** Số hiện hành 2026-12-14: 16 migration · 33 bảng · 2 view · 97 policy bảng · 14 policy storage · 32 route · 670 test. Kế hoạch hiện hành: [W0](../../superpowers/plans/2026-12-07-w0-money-stock-integrity.md). Không sửa số đo lịch sử.
+
 # IA-TARGET — nav đích của console `/admin`
 
 <!-- doc-meta: status=draft; verified=2026-11-17; owner=vcube-admin-ux; scope=IA only (no source/DB change) -->

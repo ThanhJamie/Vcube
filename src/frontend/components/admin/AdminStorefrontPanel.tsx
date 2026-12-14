@@ -153,7 +153,7 @@ export const AdminStorefrontPanel: React.FC<AdminStorefrontPanelProps> = ({
           </div>
           <h2 className="text-2xl font-bold tracking-tight text-fg mt-2 flex items-center gap-2">
             <Icon name="tune" size={24} className="text-primary" />
-            Quản Trị Nội Dung Trang Chủ VCUBE
+            Quản Trị Nội Dung Trang Chủ Laytr1x
           </h2>
           <div className="mt-1">
             <InfoTip label="Cấu hình trang chủ sửa được những gì?">
@@ -291,7 +291,7 @@ export const AdminStorefrontPanel: React.FC<AdminStorefrontPanelProps> = ({
                   value={localContent.heroBadge || ''}
                   onChange={(e) => handleChange('heroBadge', e.target.value)}
                   className="font-mono"
-                  placeholder="VD: TUYỂN TẬP CHẾ TÁC CHÍNH XÁC VCUBE 2026"
+                  placeholder="VD: TUYỂN TẬP CHẾ TÁC CHÍNH XÁC Laytr1x 2026"
                 />
               )}
             </Field>
@@ -708,7 +708,7 @@ export const AdminStorefrontPanel: React.FC<AdminStorefrontPanelProps> = ({
                   value={localContent.estimatorBadge || ''}
                   onChange={(e) => handleChange('estimatorBadge', e.target.value)}
                   className="font-mono"
-                  placeholder="BỘ TÍNH GIÁ NHANH VCUBE // BÁO GIÁ TRỰC TIẾP"
+                  placeholder="BỘ TÍNH GIÁ NHANH Laytr1x // BÁO GIÁ TRỰC TIẾP"
                 />
               )}
             </Field>
@@ -983,7 +983,7 @@ export const AdminStorefrontPanel: React.FC<AdminStorefrontPanelProps> = ({
                   rows={2}
                   value={localContent.customIdeaSubtitle || ''}
                   onChange={(e) => handleChange('customIdeaSubtitle', e.target.value)}
-                  placeholder="Bạn chưa có tệp CAD 3D? Chỉ cần phác thảo sơ bộ hoặc bài toán thực tế, đội ngũ kỹ sư VCUBE sẽ dựng mô hình CAD chuẩn kỹ thuật và gia công mẫu thử nghiệm bàn giao tận tay."
+                  placeholder="Bạn chưa có tệp CAD 3D? Chỉ cần phác thảo sơ bộ hoặc bài toán thực tế, đội ngũ kỹ sư Laytr1x sẽ dựng mô hình CAD chuẩn kỹ thuật và gia công mẫu thử nghiệm bàn giao tận tay."
                   className={TEXTAREA_CLASS}
                 />
               )}

@@ -310,7 +310,7 @@ export const DesignerDashboardView: React.FC<DesignerDashboardViewProps> = ({
               leadingIcon={<Icon name="storefront" size={16} />}
               onClick={() => onNavigate('explore')}
             >
-              Xem danh mục VCUBE
+              Xem danh mục Laytr1x
             </Button>
             <Button
               variant="primary"

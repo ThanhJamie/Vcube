@@ -1,8 +1,10 @@
-<!-- doc-meta: status=historical; verified=2026-09-24; owner=thanh -->
+<!-- doc-meta: status=historical; verified=2026-12-14; owner=thanh -->
 # Archive — Historical Documentation
 
-> **Status:** HISTORICAL / SUPERSEDED (archived September 2026)
+> **Status:** HISTORICAL / SUPERSEDED (archived September 2026; re-verified 2026-12-14)
 > **Canonical source of truth:** [`docs/README.md`](../README.md) → `docs/architecture/`, `docs/pages/`, `docs/database/`, `docs/security/`, `docs/design/`, `docs/tasks/`, `docs/SETUP_RUNBOOK.md`.
+> **Số hiện hành 2026-12-14:** 16 migration · 33 bảng · 2 view · 97 policy bảng · 14 policy storage · 32 route · 670 test.
+> **Kế hoạch thi công hiện hành:** [W0](../superpowers/plans/2026-12-07-w0-money-stock-integrity.md) + [QC 2026-12-07](../review/2026-12-07-qc-qa/00-QC-REPORT.md).
 
 This archive records the previous documentation generations so decisions and
 rationale remain traceable. **Do not treat any figure or instruction in these
@@ -27,7 +29,7 @@ SUPERSEDED banner at the top. (Số đo 2026-09-22: **34** file trong `src/` cò
 | Security / RLS | `docs/security/rls-policies.md`, `rls-runbook.md` |
 | Developer setup | `docs/SETUP_RUNBOOK.md` |
 | Design tokens & honesty rules | `docs/design/tokens.md`, `icon-map.md`, `qa-checklist.md`, `data-honesty.md`, `research-brief.md` |
-| Active task plans | `docs/tasks/README.md`, `DRIFT-TASKS.md`, `DOCS-ISSUES.md` |
+| Active task plans | `docs/tasks/README.md` (W0 + QC 2026-12-07; các DRIFT/as-is/optimization là snapshot lịch sử) |
 
 ## `docs/plans/` (prior refactor plan, 39 files)
 

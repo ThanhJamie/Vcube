@@ -14,6 +14,9 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { AssetService } from '../../backend/services/assetService';
+import { saveMyOrderShipment } from '../../backend/services/workshop/queue';
+import { listSelectableWorkshops, type SelectableWorkshop } from '../../backend/services/workshop/profiles';
 import type { Dispatch, SetStateAction } from 'react';
 import type { DigitalAsset, Order } from '@/types';
 import { getMarketplace } from '@backend/marketplace';
@@ -511,4 +514,33 @@ export function useWarrantyClaimUpdate(): WarrantyClaimUpdateState {
   );
 
   return { saving, save };
+}
+
+/** Xưởng khách được chọn ở checkout. `workshops === null` = đang tải. */
+export function useSelectableWorkshops() {
+  const [workshops, setWorkshops] = useState<SelectableWorkshop[] | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    listSelectableWorkshops()
+      .then((list) => alive && setWorkshops(list))
+      .catch((err) => {
+        console.warn('[checkout]', err);
+        if (alive) setFailed(true);
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  return { workshops, failed };
+}
+
+/** Xưởng ghi mã vận đơn; trả chuỗi lỗi, hoặc `null` khi đã lưu. */
+export const saveWorkshopShipment = saveMyOrderShipment;
+
+/** Mở tệp in bằng liên kết ký ngắn hạn (quyền do storage policy quyết định). */
+export async function openPrintFile(path: string): Promise<void> {
+  window.location.assign(await AssetService.createSignedUrl(path));
 }

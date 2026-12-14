@@ -52,7 +52,7 @@ export class CanvasErrorBoundary extends Component<Props, State> {
           <div className="absolute top-3 left-3 right-3 flex items-center justify-between text-xs font-mono pointer-events-none z-panel">
             <div className="bg-surface/90 border border-line px-3 py-1 rounded-full flex items-center gap-2 text-fg-muted backdrop-blur-sm">
               <span className="size-1.5 rounded-full bg-danger" />
-              <span className="font-bold text-fg-muted">BỘ MÁY LƯỚI 3D VCUBE v2.6</span>
+              <span className="font-bold text-fg-muted">BỘ MÁY LƯỚI 3D Laytr1x v2.6</span>
               <span className="text-fg-subtle">//</span>
               <span className="text-danger text-xs font-semibold uppercase">Lỗi kết xuất 3D</span>
             </div>

@@ -76,3 +76,7 @@ supabase/backups/
 
 # graphify output (generated; rebuild bằng `graphify update .`)
 graphify-out/
+
+# Local tool installs (graphify venv ~169MB) + team evidence
+.tools/
+.team/

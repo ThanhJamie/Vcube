@@ -750,7 +750,7 @@ export const ModelViewer3D: React.FC<ModelViewer3DProps> = ({
     const dataUrl = rendererRef.current.domElement.toDataURL('image/png');
 
     const link = document.createElement('a');
-    link.download = `VCube_3D_Thumbnail_${Date.now()}.png`;
+    link.download = `Laytr1x_3D_Thumbnail_${Date.now()}.png`;
     link.href = dataUrl;
     link.click();
   };

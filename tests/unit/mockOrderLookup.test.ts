@@ -91,7 +91,7 @@ describe('mock/orders.ts — selector deep-link (M1-06)', () => {
 
   test('hoá đơn mock: số HĐ suy từ đúng đơn tìm thấy', () => {
     const order = findMockOrderById('demo-order-01', STATE) as Order;
-    assert.equal(`HD-VCUBE-${order.orderNumber.replace('#', '')}`, 'HD-VCUBE-DEMO-ORD-0001');
+    assert.equal(`HD-LAYTR1X-${order.orderNumber.replace('#', '')}`, 'HD-LAYTR1X-DEMO-ORD-0001');
   });
 });
 

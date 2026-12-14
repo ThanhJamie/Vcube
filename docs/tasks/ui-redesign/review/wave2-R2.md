@@ -1,4 +1,4 @@
-<!-- doc-meta: status=active; verified=2026-10-19; owner=reviewer-R2 -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=reviewer-R2 -->
 # Review R2 — Wave 2 (A11y & Responsive)
 
 > Phạm vi: `git diff --name-only -- src/frontend src/App.tsx src/index.css` (94 file).

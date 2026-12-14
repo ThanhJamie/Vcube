@@ -1,4 +1,4 @@
-<!-- doc-meta: status=active; verified=2026-11-11; owner=lead -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=lead -->
 # V1 — Tệp in private cho đơn (contract + draft policy)
 
 > **Chưa áp migration.** Draft SQL: `docs/security/print-files-storage-policy.draft.sql`.

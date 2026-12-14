@@ -405,8 +405,8 @@ export const AssetLibraryView: React.FC<AssetLibraryViewProps> = ({
               ? (mockMode
                   ? 'Chế độ DEMO: vai trò hiện tại không có quyền tải mẫu nào. Đổi vai trò Khách hàng ở thanh DEMO để xem thư viện mẫu.'
                   : digitalOrderCount > 0
-                    ? 'Đơn của bạn có tệp số đang chờ VCUBE xác nhận thanh toán — tệp sẽ xuất hiện tại đây sau khi được cấp.'
-                    : 'Mua bản quyền tệp CAD trên sàn VCUBE, tệp sẽ xuất hiện tại đây.')
+                    ? 'Đơn của bạn có tệp số đang chờ Laytr1x xác nhận thanh toán — tệp sẽ xuất hiện tại đây sau khi được cấp.'
+                    : 'Mua bản quyền tệp CAD trên sàn Laytr1x, tệp sẽ xuất hiện tại đây.')
               : 'Thử đổi bộ lọc định dạng hoặc từ khoá tìm kiếm.'}
             action={(
               <Button

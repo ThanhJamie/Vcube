@@ -158,7 +158,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ order, isOpen, onClo
               </span>
               <span className="block font-mono text-xs text-fg-subtle">
                 {effectiveOrder
-                  ? `Số HĐ: HD-VCUBE-${effectiveOrder.orderNumber.replace('#', '')}`
+                  ? `Số HĐ: HD-LAYTR1X-${effectiveOrder.orderNumber.replace('#', '')}`
                   : 'Chưa chọn đơn để lập hoá đơn'}
               </span>
             </span>
@@ -248,7 +248,7 @@ const InvoiceModalBody: React.FC<InvoiceModalBodyProps> = ({
             <div className="flex flex-col justify-between gap-4 border-b border-line pb-5 sm:flex-row">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-display text-xl font-black tracking-tighter text-fg">VCUBE</span>
+                  <span className="font-display text-xl font-black tracking-tighter text-fg">Laytr1x</span>
                   <span className="rounded-full border border-line bg-surface-muted px-2.5 py-1 text-xs font-medium text-fg-muted">
                     Chế tác chính xác Việt Nam
                   </span>
@@ -261,7 +261,7 @@ const InvoiceModalBody: React.FC<InvoiceModalBodyProps> = ({
                   {' • '}Tổng đài kỹ thuật: {legal?.hotline || <Unknown title="Chưa khai báo số tổng đài" />}
                 </p>
                 <p className="mt-1 text-xs text-fg-subtle">
-                  Chứng từ nội bộ do VCUBE phát hành. Hoá đơn điện tử do cơ quan thuế cấp mã sẽ được gửi riêng.
+                  Chứng từ nội bộ do Laytr1x phát hành. Hoá đơn điện tử do cơ quan thuế cấp mã sẽ được gửi riêng.
                 </p>
                 <p className="text-xs text-fg-subtle">
                   Xưởng Chế Tác: {legal?.invoiceAddress || <Unknown title="Chưa khai báo địa chỉ xuất hoá đơn" />}
@@ -406,7 +406,7 @@ const InvoiceModalBody: React.FC<InvoiceModalBodyProps> = ({
                   <span>TRẠNG THÁI CHỨNG TỪ</span>
                 </div>
                 <p className="text-xs leading-relaxed text-fg-muted">
-                  VCUBE chưa tích hợp dịch vụ ký số cho hoá đơn này, nên không có chữ ký điện tử
+                  Laytr1x chưa tích hợp dịch vụ ký số cho hoá đơn này, nên không có chữ ký điện tử
                   hay mã băm xác thực nào được in kèm. Bản in này là chứng từ nội bộ để đối chiếu
                   đơn hàng.
                 </p>

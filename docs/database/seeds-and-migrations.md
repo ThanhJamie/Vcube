@@ -1,12 +1,13 @@
-<!-- doc-meta: status=active; verified=2026-11-13; owner=thanh -->
+<!-- doc-meta: status=active; verified=2026-12-14; owner=thanh -->
 # VCUBE Database Seeds, Migrations & Bootstrap Guide
 
 > **Target Platform**: Supabase PostgreSQL 15+  
 > **Active Migration Chain**: **16 files** = 3 core (`20260900`, `20260901`, `20261010`) + 13 forward: `20261011*`–`20261013*` (9 file; 8 nằm trong bundle apply + 1 file **H-gated** `20261013100000_drop_designer_bank_columns.sql`) + `20261024090000` (#13) + `20261112`/`20261113`/`20261114` (#14–#16, áp riêng, **không** nằm trong bundle)  
-> **Consolidated Executable**: [supabase/scripts/apply_all_manual.sql](supabase/scripts/apply_all_manual.sql)  
-> **Admin Provisioning**: [supabase/scripts/bootstrap_admin.sql](supabase/scripts/bootstrap_admin.sql)  
+> **Consolidated Executable**: [supabase/scripts/apply_all_manual.sql](../../supabase/scripts/apply_all_manual.sql)  
+> **Admin Provisioning**: [supabase/scripts/bootstrap_admin.sql](../../supabase/scripts/bootstrap_admin.sql)  
 > **Catalog Testing**: `scripts/test-catalog-sync.ts` (offline mock)  
 > **Demo/Sample Rows**: `scripts/seed-sample-data.mjs` (dry-run · `--apply` · `--remove`)
+> **Số hiện hành (2026-12-14):** 16 migration · **33 bảng + 2 view** · 49 index · **32 function thường trực** (34 câu `create function`, gồm 2 helper tạm `_vcube_*` đã drop) · **14 định nghĩa trigger** (17 câu `create trigger`; **34 instance**) · **97 policy bảng hiệu lực** · **14 policy storage** (+1 `realtime.messages`). Nguồn: `AGENTS.md` §"Số liệu DB thực tế".
 
 ---
 
@@ -39,7 +40,7 @@ To ensure transactional atomicity and prevent circular dependency locks between 
 │    tạo ở migration #10                                      │
 │    88 policy bảng hiệu lực từ allowlist 90 tên (2 policy    │
 │    pricing_config bị skip vì là VIEW)                       │
-│    + 7 Storage Policies                                     │
+│    + 7 Storage Policies (toàn chuỗi: 14 policy)             │
 │    Refreshes 4 privilege/automation triggers (re-creates    │
 │    profile triggers; adds order + workshop lockdowns)       │
 └──────────────────────────────┬──────────────────────────────┘
@@ -80,9 +81,9 @@ To ensure transactional atomicity and prevent circular dependency locks between 
 | 13 | `20261024090000_designer_publish.sql` | `products.designer_id` + 4 policy: designer tự đăng/sửa/xoá sản phẩm chưa xuất bản của mình (admin publish) | — (không có file rollback) |
 | 14 | `20261112_runtime_reconciliation.sql` | Gộp function drift (`create_order_atomic`, `confirm_payment_atomic`, `claim_guest_order`, `finalize_digital_delivery`, `get_my_order_files`, `fn_orders_stage_gate`) + tạo bảng `order_refunds` (1 policy admin-read) + trigger refund/digital price; idempotent | — (không có file rollback) |
 | 15 | `20261113_admin_containment.sql` | `refund_order` full-only + retry idempotent; `fn_orders_stage_gate` bỏ bypass admin; RPC `allowed_order_transitions()` | — (không có file rollback) |
-| 16 | `20261114_w21_containment.sql` | mixed order kiểm giá digital; storage `digital_owner_rw` tách 4 policy + `fn_asset_sold`; revoke `anon` trên `orders`; trigger INSERT `fn_orders_insert_guard` | — (không có file rollback) |
+| 16 | `20261114_w21_containment.sql` | mixed order kiểm giá digital; storage tách **cả** `digital_owner_rw` **và** `cad_owner_rw` thành 4 policy mỗi loại + `fn_asset_sold` (tệp đã bán bất biến); revoke `anon` trên `orders`; trigger INSERT `fn_orders_insert_guard` | — (không có file rollback) |
 
-The consolidated [supabase/scripts/apply_all_manual.sql](supabase/scripts/apply_all_manual.sql) is regenerated with `node scripts/gen-apply-all.mjs`; it currently bundles the 3 core files + **8** forward migrations (`20261011*`–`20261013*`, trừ file H-gated) + `bootstrap_admin.sql`. Migration #13–#16 (`20261024`, `20261112`–`20261114`) **không** nằm trong bundle; áp riêng theo thứ tự tên file. The only migration **not** bundled is the H-gated `20261013100000_drop_designer_bank_columns.sql` — apply it separately under the §1.4 protocol of `docs/tasks/DRIFT-TASKS.md`, and log each apply in `docs/security/rls-runbook.md` §11. Ready-to-paste bundles live in `docs/runbooks/hotfix-2026-09-24.sql` and `docs/runbooks/w2b-2026-09-24.sql`.
+The consolidated [supabase/scripts/apply_all_manual.sql](../../supabase/scripts/apply_all_manual.sql) is regenerated with `node scripts/gen-apply-all.mjs`; it currently bundles the 3 core files + **8** forward migrations (`20261011*`–`20261013*`, trừ file H-gated) + `bootstrap_admin.sql`. Migration #13–#16 (`20261024`, `20261112`–`20261114`) **không** nằm trong bundle; áp riêng theo thứ tự tên file. The only migration **not** bundled is the H-gated `20261013100000_drop_designer_bank_columns.sql` — apply it separately under the §1.4 protocol of `docs/tasks/DRIFT-TASKS.md`, and log each apply in `docs/security/rls-runbook.md` §11. Ready-to-paste bundles live in `docs/runbooks/hotfix-2026-09-24.sql` and `docs/runbooks/w2b-2026-09-24.sql`.
 
 ---
 
@@ -127,7 +128,7 @@ The consolidated [supabase/scripts/apply_all_manual.sql](supabase/scripts/apply_
   1. **Legacy Policy Sweep**: Identifies and drops over 73 historically recorded policy names to avoid permissive policy remnants.
   2. **RLS Activation**: Enables Row Level Security on every target **table** (allowlist 32 relations tại #3: 31 bảng baseline + view `pricing_config` bị skip; toàn chuỗi sau #10 và #14 có 33 bảng + 2 view; `designer_payout_info` bật RLS ở #10, `order_refunds` ở #14) while safely skipping views (`relkind IN ('r', 'p')`).
   3. **Establishment of 88 effective table policies**: `v_keep` allowlist names **90** policies, but the 2 `pricing_config` policies are only created when `pricing_config` is a table; because it is a view here, they are skipped. Sau các migration sau (`20261011*`–`20261013*`) có thêm **4** policy cho `designer_payout_info` ⇒ sau #10 là 92; #13 thêm 4 policy `products` ⇒ 96; #14 thêm 1 policy `order_refunds` ⇒ toàn chuỗi 16 file có **97 policy bảng hiệu lực** (xem `AGENTS.md` + `docs/security/rls-policies.md`).
-  4. **Storage policies** = 7 `v_ok` + 1 `vcube_product_images_designer_rw` (#14) = 8 trước #16; #16 thay `digital_owner_rw` bằng 4 policy ⇒ 7 + 1 + 4 − 1 = **11** (`vcube_cad_files_cad_owner_rw` ở #12 nằm trong 7 `v_ok`): locks down `storage.objects` for both public images and scoped designer/buyer private CAD files.
+  4. **Storage policies**: allowlist `v_ok` hiện **16 tên** (7 gốc + `vcube_product_images_designer_rw` #14 + 4 `digital_owner_*` + 4 `cad_owner_*`; giữ 2 tên `_rw` cũ để DB chưa chạy #16 không bị dọn nhầm). #3 tạo 7 policy gốc; #14 thêm `vcube_product_images_designer_rw` ⇒ **8 trước #16**; #16 tách **cả** `digital_owner_rw` **và** `cad_owner_rw` thành 4 policy `select/insert/update/delete` mỗi loại ⇒ 8 + (4−1) + (4−1) = **14 policy hiệu lực** sau #16 (`vcube_cad_files_cad_owner_rw` ở #12 nằm trong 7 gốc): locks down `storage.objects` for both public images and scoped designer/buyer private CAD files; `digital/<uid>/…` chỉ còn là legacy scheme.
   5. **Column Lockdown Triggers**:
      - `trg_protect_order_privileged_columns`: Restricts workshop partners from modifying monetary/customer order fields.
      - `trg_protect_workshop_profile_privileged_columns`: Restricts workshop owners from modifying their `partner_id` or `verified_status`.
@@ -167,7 +168,7 @@ After executing `20261010_harden_rls.sql`, **no one has administrative access by
 
 ### Bootstrap Execution Steps
 
-1. Open [supabase/scripts/bootstrap_admin.sql](supabase/scripts/bootstrap_admin.sql).
+1. Open [supabase/scripts/bootstrap_admin.sql](../../supabase/scripts/bootstrap_admin.sql).
 2. Update the `v_email` variable to match your authenticated user email:
    ```sql
    do $do$
@@ -198,7 +199,7 @@ After executing `20261010_harden_rls.sql`, **no one has administrative access by
 ## 4. Single-Script Execution (`apply_all_manual.sql`)
 
 For setting up a fresh Supabase environment from scratch, run the consolidated script:
-[supabase/scripts/apply_all_manual.sql](supabase/scripts/apply_all_manual.sql)
+[supabase/scripts/apply_all_manual.sql](../../supabase/scripts/apply_all_manual.sql)
 
 This file is automatically compiled by running:
 ```bash

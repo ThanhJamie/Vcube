@@ -1,4 +1,4 @@
-<!-- doc-meta: status=analysis; verified=2026-11-10; owner=lead -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=lead -->
 # VCUBE — Phân tích vận hành & UI/UX bốn khu vực
 
 > **Loại tài liệu:** phân tích read-only để PO review, **không phải implementation plan**.

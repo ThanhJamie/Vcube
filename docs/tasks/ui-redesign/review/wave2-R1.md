@@ -1,4 +1,4 @@
-<!-- doc-meta: status=active; verified=2026-10-19; owner=thanh; reviewer=R1 -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=thanh -->
 # Review R1 — Wave 2 (Consistency)
 
 > Reviewer **R1 — Consistency**. Chỉ đọc/chấm, **không sửa code**. Căn cứ duy nhất:

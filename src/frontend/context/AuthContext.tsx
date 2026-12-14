@@ -38,7 +38,7 @@ interface AuthContextType {
     email: string,
     pass: string,
     name: string,
-    role?: 'customer' | 'designer'
+    role?: 'customer' | 'designer' | 'lab'
   ) => Promise<SignUpResult>;
   signInWithGoogle: () => Promise<void>;
   switchDemoRole: (role: UserRole | DemoRole) => Promise<void>;
@@ -66,11 +66,11 @@ function createProfileFromSupabaseUser(sbUser: SupabaseUser, defaultRole?: UserR
   return {
     uid: sbUser.id,
     email: email,
-    displayName: (meta.display_name as string) || (meta.full_name as string) || email.split('@')[0] || 'VCUBE Member',
+    displayName: (meta.display_name as string) || (meta.full_name as string) || email.split('@')[0] || 'Laytr1x Member',
     role: matchedRole,
     avatarUrl: (meta.avatar_url as string) || undefined,
     phone: (meta.phone as string) || undefined,
-    company: (meta.company as string) || 'VCUBE R&D Network',
+    company: (meta.company as string) || 'Laytr1x R&D Network',
     engineerRank: (meta.engineer_rank as string) || (matchedRole === 'admin' ? 'Chief Production Engineer' : matchedRole === 'designer' ? 'Senior CAD Modeler' : 'Verified Pro Engineer'),
     designerBio: (meta.designer_bio as string) || undefined,
     specialties: (meta.specialties as string[]) || undefined,
@@ -98,7 +98,7 @@ function buildDemoProfile(role: DemoRole): AppUserProfile {
     email: `${uid}@demo.vcube.local`,
     displayName: `[DEMO] ${DEMO_ROLE_LABELS[role]}`,
     role: toUserRole(role),
-    company: 'VCUBE Marketplace Demo',
+    company: 'Laytr1x Marketplace Demo',
     createdAt: DEMO_CREATED_AT,
   };
 }
@@ -305,12 +305,12 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     email: string,
     pass: string,
     name: string,
-    role: 'customer' | 'designer' = 'customer'
+    role: 'customer' | 'designer' | 'lab' = 'customer'
   ): Promise<SignUpResult> => {
     if (isMockMarketplace()) throw new Error(MOCK_AUTH_DISABLED_MESSAGE);
     setLoading(true);
-    // Chỉ chấp nhận đúng 'designer'; mọi giá trị khác về 'customer' (fail-closed).
-    const requestedRole: 'customer' | 'designer' = role === 'designer' ? 'designer' : 'customer';
+    // Chỉ chấp nhận 'designer' và 'lab'; mọi giá trị khác về 'customer' (fail-closed).
+    const requestedRole = role === 'designer' || role === 'lab' ? role : 'customer';
     try {
       if (!isSupabaseConfigured) {
         throw new Error('Hệ thống xác thực chưa được cấu hình. Vui lòng liên hệ quản trị viên.');
@@ -322,6 +322,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         options: {
           data: {
             display_name: name,
+            full_name: name, // trigger tạo hồ sơ trong DB đọc khoá này
             // Chỉ để hiển thị; quyền thật do public.user_profiles.role (SQL) quyết định.
             role: requestedRole,
           },

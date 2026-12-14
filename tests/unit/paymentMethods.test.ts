@@ -68,7 +68,7 @@ describe('paymentMethods — readiness thông tin nhận tiền', () => {
     const readiness = getTransferInfoReadiness({
       bankName: 'Vietcombank',
       bankAccount: '   ',
-      accountHolder: 'CÔNG TY VCUBE',
+      accountHolder: 'CÔNG TY Laytr1x',
     });
     assert.equal(readiness.configured, false);
     assert.deepEqual(readiness.missing, ['bankAccount']);
@@ -78,7 +78,7 @@ describe('paymentMethods — readiness thông tin nhận tiền', () => {
     const readiness = getTransferInfoReadiness({
       bankName: 'Vietcombank',
       bankAccount: '0123456789',
-      accountHolder: 'CÔNG TY VCUBE',
+      accountHolder: 'CÔNG TY Laytr1x',
     });
     assert.equal(readiness.configured, true);
     assert.deepEqual(readiness.missing, []);

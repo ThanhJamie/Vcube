@@ -1,4 +1,4 @@
-<!-- doc-meta: status=active; verified=2026-10-19; owner=thanh -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=thanh -->
 # VCUBE Design Language v2 — "Warm Studio"
 
 > **Nguồn tham chiếu**: `C:\Users\thanh.dang\Downloads\aura-3d-—-minimalist-modern-living-&-3d-asset-studio`

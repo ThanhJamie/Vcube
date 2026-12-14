@@ -1,4 +1,4 @@
-<!-- doc-meta: status=active; verified=2026-10-23; owner=lead -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=lead -->
 # FULL-FLOW PLAN — VCUBE (v2: full flow trước, tích hợp 3rd-party sau)
 
 > **Định hướng chủ dự án (2026-10-23):** các phần "real" như thanh toán thất bại, gateway, storage/payout

@@ -57,7 +57,7 @@ export const DEMO_SITE_CONTENT: SiteContentConfig = {
   announcementActionText: '[DEMO] Xem ưu đãi demo',
   announcementActionTag: '[DEMO] DEMO',
 
-  heroBadge: '[DEMO] VCUBE DEMO // 2026',
+  heroBadge: '[DEMO] Laytr1x DEMO // 2026',
   heroHeadline: '[DEMO] CHẾ TÁC CƠ KHÍ IN 3D (DEMO)',
   heroHeadlineLine1: '[DEMO] CHẾ TÁC CƠ KHÍ',
   heroHeadlineHighlight: '[DEMO] IN 3D CHÍNH XÁC',
@@ -80,7 +80,7 @@ export const DEMO_SITE_CONTENT: SiteContentConfig = {
   workflowStep3Title: '[DEMO] QC & bàn giao',
   workflowStep3Desc: '[DEMO] Mô tả bước 3 cho chế độ demo.',
 
-  estimatorBadge: '[DEMO] VCUBE DEMO ESTIMATOR',
+  estimatorBadge: '[DEMO] Laytr1x DEMO ESTIMATOR',
   estimatorTitle: '[DEMO] Ước tính chi phí in (demo)',
   estimatorSubtitle: '[DEMO] Nội dung mẫu cho bộ ước tính demo.',
   estimatorBenefit1: '[DEMO] Lợi ích mẫu 1',
@@ -99,7 +99,7 @@ export const DEMO_SITE_CONTENT: SiteContentConfig = {
   hanoiWorkshopAddress: '[DEMO] Xưởng Hà Nội — địa chỉ mẫu',
   hcmWorkshopAddress: '[DEMO] Xưởng TP.HCM — địa chỉ mẫu',
 
-  seoTitle: '[DEMO] VCUBE Marketplace (demo)',
+  seoTitle: '[DEMO] Laytr1x Marketplace (demo)',
   seoDescription: '[DEMO] Mô tả SEO mẫu cho chế độ demo.',
   seoKeywords: '[DEMO] in 3d demo, marketplace demo',
   seoCanonicalUrl: 'https://demo.vcube.invalid/',
@@ -122,7 +122,7 @@ export const DEMO_SITE_CONTENT: SiteContentConfig = {
 /** `app_settings` mẫu. MST/STK là chuỗi `[DEMO]` rõ ràng — không phải định danh tài chính thật. */
 export const DEMO_APP_SETTINGS: MockAppSettings = {
   id: 'settings',
-  legalName: '[DEMO] Pháp nhân VCUBE Demo',
+  legalName: '[DEMO] Pháp nhân Laytr1x Demo',
   taxCode: '[DEMO] MST-000',
   invoiceAddress: '[DEMO] 1 Đường Mẫu, Hà Nội',
   hotline: '[DEMO] 0000 000 000',
@@ -154,6 +154,9 @@ export const DEMO_PRICING_GLOBAL: MockPricingGlobalSettings = {
 /** `pricing_configs` mẫu — cùng bộ số tham khảo, KHÔNG phải cấu hình đã được duyệt. */
 export const DEMO_PRICING_CONFIG: InkiriCostFormulaConfig = {
   ...DEFAULT_INKIRI_FORMULA_CONFIG,
+  // Ngưỡng cảnh báo "đơn lớn": engine bắt buộc có, thiếu thì demo không báo giá được.
+  bulkOrderQuantityThreshold: 50,
+  bulkOrderAmountThresholdVnd: 15_000_000,
 };
 
 /** Danh mục vật liệu demo (đủ tham số để pricing engine tính được trong demo). */

@@ -196,7 +196,7 @@ export const QuoteSummaryPanel: React.FC<QuoteSummaryPanelProps> = ({
   const guestContactLabel = hasHotline ? 'Gọi hotline hỗ trợ' : hasEmail ? 'Gửi email hỗ trợ' : 'Hỏi trợ lý tự động';
   const guestContactIcon = hasHotline ? 'call' : hasEmail ? 'mail' : 'support_agent';
   const guestContactHint = guestContactHref
-    ? 'Vui lòng liên hệ VCUBE để được báo giá thủ công.'
+    ? 'Vui lòng liên hệ Laytr1x để được báo giá thủ công.'
     : 'Trợ lý tự động chỉ giải đáp nhanh, không gửi yêu cầu báo giá.';
   const pricingAdminHint = canSeeInternalCost ? 'Quản trị viên thêm ở /admin → Cấu hình giá (Đội Máy In / Danh Mục Nhựa & Resin).' : guestContactHint;
   const pricingConfigAction = canSeeInternalCost ? (
@@ -278,7 +278,7 @@ export const QuoteSummaryPanel: React.FC<QuoteSummaryPanelProps> = ({
       <div className="rounded-lg border border-line bg-surface p-5 sm:p-6 space-y-4 font-sans">
         <div className="border-b border-line pb-3">
           <span className="font-mono text-xs uppercase tracking-wider text-fg-muted font-semibold block">
-            BỘ TÍNH GIÁ VCUBE
+            BỘ TÍNH GIÁ Laytr1x
           </span>
           <h2 className="font-semibold text-base tracking-tight text-fg mt-0.5">
             Bảng báo giá gia công 3D tức thì
@@ -288,7 +288,7 @@ export const QuoteSummaryPanel: React.FC<QuoteSummaryPanelProps> = ({
         <EmptyState
           icon={<Icon name="precision_manufacturing" size={20} />}
           title="Chưa thể báo giá tự động"
-          description={`${pricingUnavailableReason ?? 'Thiếu dữ liệu máy in hoặc vật liệu thật để tính giá.'} ${pricingAdminHint}`}
+          description={`${canSeeInternalCost ? (pricingUnavailableReason ?? 'Thiếu dữ liệu máy in hoặc vật liệu thật để tính giá.') : 'Laytr1x chưa đủ dữ liệu để báo giá tự động cho cấu hình này.'} ${pricingAdminHint}`}
           action={pricingConfigAction}
         />
 
@@ -369,7 +369,7 @@ export const QuoteSummaryPanel: React.FC<QuoteSummaryPanelProps> = ({
       productId: file.id,
       type: 'physical',
       name: `Gia công 3D [${pkg.name}]: ${file.fileName}`,
-      designer: 'Xưởng kỹ thuật VCUBE',
+      designer: 'Xưởng kỹ thuật Laytr1x',
       // Không có ảnh thumbnail thật cho tệp khách tự tải lên ⇒ dùng ảnh trong suốt 1×1
       // (ô trống trung tính), KHÔNG mượn ảnh stock (data-honesty).
       image: TRANSPARENT_THUMBNAIL,
@@ -393,7 +393,7 @@ export const QuoteSummaryPanel: React.FC<QuoteSummaryPanelProps> = ({
       <div className="border-b border-line pb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
           <span className="font-mono text-xs uppercase tracking-wider text-fg-muted font-semibold block">
-            BỘ TÍNH GIÁ VCUBE
+            BỘ TÍNH GIÁ Laytr1x
           </span>
           <h2 className="font-semibold text-base tracking-tight text-fg mt-0.5">
             Bảng báo giá gia công 3D tức thì
@@ -418,7 +418,7 @@ export const QuoteSummaryPanel: React.FC<QuoteSummaryPanelProps> = ({
               so sánh và nói NGUYÊN NHÂN THẬT, thay vì để lỗi ném ra và trắng cả trang. */}
           {machineComparisons === null && (
             <InfoTip label="Vì sao chưa so sánh được các máy in?">
-              {`${machineComparisonUnavailableReason ?? 'Không tính được giá cho một máy trong đội máy.'} Bảng so sánh cần khổ bàn (bed_dimensions) và thông số giá của MỌI máy. ${canSeeInternalCost ? 'Quản trị viên bổ sung ở /admin → Cấu hình giá (Đội Máy In).' : 'Vui lòng liên hệ VCUBE nếu cần so sánh thủ công.'}`}
+              {`${machineComparisonUnavailableReason ?? 'Không tính được giá cho một máy trong đội máy.'} Bảng so sánh cần khổ bàn (bed_dimensions) và thông số giá của MỌI máy. ${canSeeInternalCost ? 'Quản trị viên bổ sung ở /admin → Cấu hình giá (Đội Máy In).' : 'Vui lòng liên hệ Laytr1x nếu cần so sánh thủ công.'}`}
             </InfoTip>
           )}
 

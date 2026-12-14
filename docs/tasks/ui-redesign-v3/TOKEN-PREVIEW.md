@@ -1,4 +1,4 @@
-<!-- doc-meta: status=active; verified=2026-10-20; owner=thanh -->
+<!-- doc-meta: status=snapshot; verified=2026-12-14; owner=thanh -->
 # TOKEN-PREVIEW — v3 "Soft Studio" (W1 / design-foundation)
 
 > Bản xem trước token + bằng chứng tương phản cho đợt v3. **Không** chứa page-level design
