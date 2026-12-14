@@ -45,6 +45,8 @@ comment on column public.orders.pricing_source is
 -- -----------------------------------------------------------------------------
 -- A2 — finalize_digital_delivery: chỉ cấp file khi pricing_source ∈ (server, mixed)
 -- Giữ nguyên chữ ký + điều kiện paid/không cancelled; legacy ⇒ 0 dòng (không raise).
+-- Chủ tệp: dòng không có designer ⇒ chỉ tệp của admin; dòng có designer ⇒ designer đó phải là
+-- chủ thật của sản phẩm và tệp nằm trong thư mục của họ (`oi.designer_id` do client gửi được).
 -- -----------------------------------------------------------------------------
 create or replace function public.finalize_digital_delivery(
   p_order_id text,
@@ -104,7 +106,18 @@ begin
     from public.order_items oi
     join public.digital_assets da
       on da.product_id = oi.product_id
-     and (oi.designer_id is null or da.designer_id = oi.designer_id)
+     and case
+           when oi.designer_id is null then
+             exists (select 1 from public.user_profiles up
+                      where up.id = da.designer_id and up.role = 'admin')
+           else
+             da.designer_id = oi.designer_id
+             and exists (select 1 from public.products p
+                          where p.id = oi.product_id and p.designer_id = da.designer_id)
+             and (da.storage_path like 'cad/' || da.designer_id || '/%'
+                  or da.storage_path like 'digital/' || da.designer_id || '/%')
+             and position('..' in da.storage_path) = 0
+         end
    where oi.order_id = v_order.id
      and oi.fulfillment = 'digital'
      and da.storage_path is not null

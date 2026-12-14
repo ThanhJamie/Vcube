@@ -172,6 +172,11 @@ create table if not exists public.products (
     updated_at            timestamptz not null default now()
 );
 
+-- Chủ sản phẩm của designer. Cần có TRƯỚC 20261010: policy `digital_assets` đọc cột này
+-- (20261024090000 thêm lại bằng `if not exists` cùng index).
+alter table public.products
+  add column if not exists designer_id uuid references auth.users(id) on delete set null;
+
 create table if not exists public.materials (
     id                    text primary key,
     name                  text not null,
@@ -2609,15 +2614,12 @@ begin
   -- ---------- 5.4f digital_assets (Đợt 10) ----------
   -- ĐIỂM SỐNG CÒN: storage_path là đường lấy file trong bucket PRIVATE 'cad-files'.
   --   * designer CHỈ thấy file của mình (designer_id = auth.uid()), admin toàn quyền.
+  --     Policy của designer tạo ở mục 5c (DDL thẳng) vì còn ràng buộc chủ sản phẩm.
   --   * KHÔNG có policy nào cho anon/khách ⇒ khách không đọc được DÒNG NÀO, nên không bao
   --     giờ nhận được storage_path. (RLS là mức DÒNG chứ không phải mức CỘT — cách duy nhất
   --     để chắc chắn không lộ cột là không cho đọc dòng. GRANT cũng không mở cho anon.)
   --   * Khách cần tải file ⇒ tầng service dùng service_role + createSignedUrl NGẮN HẠN, sau
   --     khi service tự kiểm tra quyền mua. KHÔNG đưa storage_path ra client khách.
-  perform public._vcube_make_policy(
-    'digital_assets', 'vcube_digital_assets_designer_all', 'all', array['authenticated'],
-    'designer_id::text = (select auth.uid())::text',
-    'designer_id::text = (select auth.uid())::text');
   perform public._vcube_make_policy(
     'digital_assets', 'vcube_digital_assets_admin_all', 'all', array['authenticated'],
     'public.is_admin()', 'public.is_admin()');
@@ -2804,6 +2806,29 @@ create policy vcube_orders_workshop_update_progress on public.orders
   using (assigned_workshop_id is not null
          and assigned_workshop_id = public.current_workshop_partner_id())
   with check (assigned_workshop_id = public.current_workshop_partner_id());
+
+-- ==============================================================================
+-- 5c. DIGITAL_ASSETS — designer chỉ ghi tệp cho sản phẩm CỦA MÌNH
+-- ==============================================================================
+-- VÌ SAO: chỉ kiểm `designer_id = auth.uid()` thì designer gắn được dòng tệp vào BẤT KỲ
+-- `product_id` nào (kể cả sản phẩm nền tảng), và người mua sản phẩm đó có thể nhận tệp lạ.
+-- WITH CHECK (insert/update) đòi: sản phẩm có `designer_id` là chính mình, và `storage_path`
+-- nằm trong thư mục của mình (không trỏ sang tệp người khác). USING giữ rộng theo chủ dòng
+-- để designer vẫn đọc/xoá được dòng cũ của mình. Admin đi qua `_admin_all`.
+-- DDL thẳng như 5b: hỏng thì migration ABORT, không âm thầm giữ policy cũ.
+drop policy if exists vcube_digital_assets_designer_all on public.digital_assets;
+create policy vcube_digital_assets_designer_all on public.digital_assets
+  for all to authenticated
+  using (designer_id = (select auth.uid()))
+  with check (
+    designer_id = (select auth.uid())
+    and exists (select 1 from public.products p
+                 where p.id = digital_assets.product_id
+                   and p.designer_id = (select auth.uid()))
+    and (storage_path like 'cad/' || (select auth.uid())::text || '/%'
+         or storage_path like 'digital/' || (select auth.uid())::text || '/%')
+    and position('..' in storage_path) = 0);
+
 -- ==============================================================================
 -- 6. CHỐNG TỰ NÂNG QUYỀN: chặn đổi các cột đặc quyền trong user_profiles
 -- ==============================================================================
@@ -2917,6 +2942,7 @@ $do$;
 --     `current_workshop_partner_id()`) ⇒ CHỈ được đổi 4 cột:
 --         status, status_stage_index, layer_progress, updated_at
 --     đổi bất kỳ cột nào khác ⇒ `raise exception` 42501 nêu rõ tên cột bị chặn.
+--   * xưởng được giao nhưng hồ sơ KHÔNG `Verified` (Pending/Suspended) ⇒ 42501 với mọi UPDATE.
 --   * với xưởng được giao, từ 2026-12-14 còn: được ghi thêm `carrier`; đơn phải đã thanh
 --     toán và chưa kết thúc; nấc chỉ giữ nguyên hoặc +1; `status` khớp nấc
 --     (MY_ORDER_STATUS_BY_STAGE), `completed` chỉ từ nấc 7; vào nấc 7 phải có mã vận đơn.
@@ -2952,6 +2978,15 @@ begin
      or old.assigned_workshop_id is null
      or old.assigned_workshop_id <> v_partner then
     return new;
+  end if;
+
+  -- RLS chỉ so `partner_id`; xưởng Suspended/Pending phải bị từ chối ở đây (42501, không im lặng).
+  if not exists (
+       select 1 from public.workshop_profiles wp
+        where wp.user_id::text = (select auth.uid())::text
+          and wp.partner_id = v_partner
+          and wp.verified_status = 'Verified') then
+    raise exception 'Xưởng chưa được xác minh hoặc đang tạm ngưng — không cập nhật được đơn.' using errcode = '42501';
   end if;
 
   v_new := to_jsonb(new) - v_allowed;

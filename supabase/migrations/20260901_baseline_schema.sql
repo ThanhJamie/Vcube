@@ -54,6 +54,11 @@ create table if not exists public.products (
     updated_at            timestamptz not null default now()
 );
 
+-- Chủ sản phẩm của designer. Cần có TRƯỚC 20261010: policy `digital_assets` đọc cột này
+-- (20261024090000 thêm lại bằng `if not exists` cùng index).
+alter table public.products
+  add column if not exists designer_id uuid references auth.users(id) on delete set null;
+
 create table if not exists public.materials (
     id                    text primary key,
     name                  text not null,
