@@ -23,6 +23,7 @@ import {
   formatPrintFileGateReason,
   isPrintWorkItem,
   printFileGateAppliesTo,
+  printFileDownloadPaths,
 } from '@/lib/printFileReadiness';
 import { Badge, Button, Card, Field, Icon, Input, Select } from '@frontend/ui';
 import { EMPTY_VALUE, formatDate, formatNumber, formatWeight } from '@frontend/lib/format';
@@ -255,8 +256,8 @@ export const PrintJobDetail: React.FC<PrintJobDetailProps> = ({ order, onClose }
                     </span>
                   )}
                 </p>
-                {order.printFiles?.filter((f) => f.productId === item.productId).map((f) => (
-                  <PrintFileDownload key={f.path} path={f.path} />
+                {printFileDownloadPaths(item, order.printFiles).map((path) => (
+                  <PrintFileDownload key={path} path={path} name={item.printFile?.name} />
                 ))}
               </li>
               );

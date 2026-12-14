@@ -38,6 +38,7 @@ import {
   printFileGateAppliesTo,
 } from '@/lib/printFileReadiness';
 import { RefundOrderDialog } from './RefundOrderDialog';
+import { CustomPrintDownloads } from '../../workshop/CustomPrintDownloads';
 
 interface AdminOrderDetailPanelProps {
   orderId: string;
@@ -560,6 +561,7 @@ export const AdminOrderDetailPanel: React.FC<AdminOrderDetailPanelProps> = ({
                   ))}
               </>
             )}
+            <CustomPrintDownloads items={order.items} />
           </ConditionCard>
 
           <ConditionCard
