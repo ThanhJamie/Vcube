@@ -30,6 +30,7 @@ import { publishGuardFailure, publishGuardForSave } from '../lib/publishGuard';
 import { resolveStoredProductStatus } from '../../lib/productPublish';
 import { updateOrderStatus as updateOrderStatusRecord, attachPrintVerification } from './orderStatus';
 import { collectDesignerRoyaltyRates } from '../services/designerRoyalty';
+import { designerService, type KycDecision } from '../services/designerService';
 
 /**
  * Quy tắc bán hàng mặc định (một nguồn duy nhất cho phí ship / ngưỡng freeship).
@@ -312,11 +313,13 @@ export const dbService = {
 
   async deleteProduct(productId: string): Promise<WriteResult> {
     try {
-      const { error } = await supabase.from('products').delete().eq('id', productId);
+      const { data, error } = await supabase.from('products').delete().eq('id', productId).select('id');
       if (error) {
         console.warn('Supabase deleteProduct error:', error.message);
         return fail(error);
       }
+      // RLS chặn DELETE không sinh lỗi, chỉ trả 0 dòng.
+      if (!data?.length) return fail('Chưa xoá được sản phẩm: bạn không có quyền xoá (đã đăng bán?) hoặc sản phẩm không còn.');
       return ok();
     } catch (err) {
       console.warn('DB error on deleteProduct:', err);
@@ -581,19 +584,8 @@ export const dbService = {
     return (data ?? []).map(rowToUserProfile);
   },
 
-  async updateUserKyc(userId: string, kycStatus: 'verified' | 'pending_review' | 'rejected' | 'unverified', notes?: string): Promise<WriteResult> {
-    try {
-      const { error } = await supabase.from('user_profiles').update({
-        kyc_status: kycStatus,
-        notes: notes || undefined,
-        updated_at: new Date().toISOString(),
-      }).eq('id', userId);
-
-      if (error) return fail(error);
-      return ok();
-    } catch (err) {
-      return fail(err);
-    }
+  updateUserKyc(userId: string, kycStatus: KycDecision, notes?: string): Promise<WriteResult> {
+    return designerService.reviewKyc(userId, kycStatus, notes);
   },
 
   // Materials

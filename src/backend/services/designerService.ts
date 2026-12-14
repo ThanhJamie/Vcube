@@ -14,11 +14,14 @@
  */
 
 import { supabase } from '../supabase/client';
+import { ok, fail, type WriteResult } from '../lib/result';
+
+export type KycDecision = 'verified' | 'pending_review' | 'rejected' | 'unverified';
 
 export interface PromoteUserToDesignerOptions {
   /** Ghi vào `designer_profiles.display_name`; bỏ trống ⇒ chuỗi rỗng (default cột). */
   displayName?: string;
-  /** Ghi vào `designer_profiles.verified_status`; bỏ trống ⇒ `'Pending'` (default cột). */
+  /** Ghi vào `designer_profiles.verified_status`; bỏ trống ⇒ suy từ `user_profiles.kyc_status`. */
   verifiedStatus?: string;
 }
 
@@ -44,7 +47,7 @@ export const designerService = {
       .from('user_profiles')
       .update({ role: 'designer', updated_at: now })
       .eq('id', id)
-      .select('id');
+      .select('id, kyc_status');
 
     if (roleError) {
       return { ok: false, error: roleError.message };
@@ -68,7 +71,9 @@ export const designerService = {
     }
 
     const displayName = opts.displayName ?? '';
-    const verifiedStatus = opts.verifiedStatus ?? 'Pending';
+    // KYC đã duyệt trước khi thăng cấp thì không để hồ sơ kẹt ở 'Pending'.
+    const verifiedStatus =
+      opts.verifiedStatus ?? (updated[0].kyc_status === 'verified' ? 'Verified' : 'Pending');
     const existingId = existing && existing.length > 0 ? existing[0].id : null;
 
     const write = existingId
@@ -91,5 +96,58 @@ export const designerService = {
     }
 
     return { ok: true };
+  },
+
+  /**
+   * Duyệt / từ chối / thu hồi KYC: `user_profiles.kyc_status` và, nếu người này có hồ sơ
+   * designer, `designer_profiles.verified_status`. Hai lệnh ghi không chung transaction nên
+   * ghi designer TRƯỚC: hỏng giữa chừng thì `kyc_status` chưa đổi và admin còn nút để bấm lại.
+   * Hồ sơ `Suspended` giữ nguyên (đình chỉ là quyết định riêng, không do KYC gỡ).
+   */
+  async reviewKyc(userId: string, kycStatus: KycDecision, notes?: string): Promise<WriteResult> {
+    const now = new Date().toISOString();
+    const verifiedStatus = kycStatus === 'verified' ? 'Verified' : 'Pending';
+    try {
+      const { data: profiles, error: readError } = await supabase
+        .from('designer_profiles')
+        .select('id, verified_status')
+        .eq('user_id', userId);
+      if (readError) {
+        return fail(`Chưa lưu gì: không đọc được hồ sơ nhà thiết kế (${readError.message}).`);
+      }
+
+      const ids = (profiles ?? [])
+        .filter((p) => p.verified_status !== 'Suspended' && p.verified_status !== verifiedStatus)
+        .map((p) => p.id);
+      if (ids.length > 0) {
+        const { data, error } = await supabase
+          .from('designer_profiles')
+          .update({ verified_status: verifiedStatus, updated_at: now })
+          .in('id', ids)
+          .select('id');
+        if (error || data?.length !== ids.length) {
+          return fail(
+            `Chưa lưu được KYC: không cập nhật được hồ sơ nhà thiết kế (${error?.message ?? 'máy chủ từ chối quyền'}).`
+          );
+        }
+      }
+
+      const { data, error } = await supabase
+        .from('user_profiles')
+        .update({ kyc_status: kycStatus, notes: notes || undefined, updated_at: now })
+        .eq('id', userId)
+        .select('id');
+      if (error || !data?.length) {
+        const reason = error?.message ?? 'không có quyền hoặc không tìm thấy người dùng';
+        return fail(
+          ids.length > 0
+            ? `Hồ sơ nhà thiết kế đã đổi nhưng chưa lưu được KYC (${reason}). Vui lòng thử lại.`
+            : `Chưa lưu được KYC (${reason}).`
+        );
+      }
+      return ok();
+    } catch (err) {
+      return fail(err);
+    }
   }
 };
