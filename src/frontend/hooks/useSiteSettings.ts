@@ -6,7 +6,8 @@
  *   nạp DB qua `dbService.getSiteContent()`; lưu qua `dbService.saveSiteContent()` (trả
  *   `WriteResult` thật để panel chỉ báo "đã lưu" khi DB nhận).
  * - `pricingConfig` khởi tạo `null` (chưa cấu hình ⇒ views hiện `—`) rồi nạp DB; lưu qua
- *   `settingsService.savePricingConfig()` (validate + audit + cache + realtime).
+ *   `settingsService.savePricingConfig()` (validate + audit + cache + realtime); DB từ chối ⇒
+ *   trả về số cũ (`lib/optimisticSave`).
  * - `marketplaceFeePercent` là MỘT nguồn phí nền tảng (đọc cache settings + subscribe);
  *   `effectivePricingConfig` chỉ bù ĐÚNG ô `platformCommissionPercent` khi có số thật.
  * - Mock mode (`VITE_MOCK_MARKETPLACE=true`, task M1-05): đọc fixture `[DEMO]` từ
@@ -25,7 +26,8 @@ import {
 } from '@backend/marketplace/mock/settings';
 import { fail, type WriteResult } from '@backend/lib/result';
 import { dbService } from '@backend/supabase/database';
-import { settingsAccessors, subscribeSettings, savePricingConfig as savePricingConfigAudited } from '@backend/services/settingsService';
+import { peekSettings, settingsAccessors, subscribeSettings, savePricingConfig as savePricingConfigAudited } from '@backend/services/settingsService';
+import { createOptimisticSaver } from '../lib/optimisticSave';
 
 /** Ghi cấu hình ở mock mode: không chạm DB, UI hiện đúng là chưa lưu. */
 const DEMO_READ_ONLY = 'DEMO read-only: bản demo không ghi cấu hình vào Supabase.';
@@ -121,22 +123,36 @@ export function useSiteSettings(): SiteSettings {
     };
   }, [mockMode]);
 
+  /** Bản đang hiển thị — nguồn rollback khi chưa đọc được cache settings. */
+  const pricingConfigRef = useRef(pricingConfig);
+  pricingConfigRef.current = pricingConfig;
+
+  const [savePricingOptimistically] = useState(() =>
+    createOptimisticSaver<InkiriCostFormulaConfig | null, WriteResult<InkiriCostFormulaConfig>>({
+      read: () => pricingConfigRef.current,
+      apply: setPricingConfig,
+      stored: () => peekSettings('pricing_configs'),
+      // Ghi qua service ĐÃ KIỂM SOÁT (validate + audit log + cache + realtime). Trả kết quả
+      // thật để UI không báo "đã lưu" khi DB từ chối (trước đây luôn báo thành công).
+      save: async (config) => {
+        try {
+          const res = await savePricingConfigAudited(config);
+          if (!res.success) {
+            console.warn('Could not persist pricing config to Supabase:', res.error);
+          }
+          return res;
+        } catch (e) {
+          const error = (e as Error)?.message || 'Lỗi không xác định khi lưu công thức.';
+          console.warn('Could not persist pricing config to Supabase:', error);
+          return { success: false as const, error };
+        }
+      },
+    })
+  );
+
   const handleUpdatePricingConfig = async (newConfig: InkiriCostFormulaConfig) => {
     if (mockMode) return fail(DEMO_READ_ONLY);
-    setPricingConfig(newConfig);
-    // Ghi qua service ĐÃ KIỂM SOÁT (validate + audit log + cache + realtime). Trả kết quả
-    // thật để UI không báo "đã lưu" khi DB từ chối (trước đây luôn báo thành công).
-    try {
-      const res = await savePricingConfigAudited(newConfig);
-      if (!res.success) {
-        console.warn('Could not persist pricing config to Supabase:', res.error);
-      }
-      return res;
-    } catch (e: any) {
-      const error = e?.message || 'Lỗi không xác định khi lưu công thức.';
-      console.warn('Could not persist pricing config to Supabase:', error);
-      return { success: false as const, error };
-    }
+    return savePricingOptimistically(newConfig);
   };
 
   /**

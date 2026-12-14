@@ -10,6 +10,8 @@ import {
 } from '../tool3d/viewerToolbarModel';
 import { slicerLabel, viewerHudText } from '../tool3d/modelViewerHelpers';
 import { Icon } from '@frontend/ui';
+import { Viewer3DUnavailable } from '../../ui/Viewer3DUnavailable';
+import { createWebGLRenderer } from '../../lib/webgl';
 
 export interface PersonalizeModelViewer3DProps {
   modelType?: string;
@@ -55,6 +57,7 @@ export const PersonalizeModelViewer3D: React.FC<PersonalizeModelViewer3DProps> =
   const [activePreset, setActivePreset] = useState<'iso' | 'top' | 'front' | 'side'>('iso');
   const [slicerActive, setSlicerActive] = useState<boolean>(false);
   const [slicePercent, setSlicePercent] = useState<number>(100);
+  const [webglUnavailable, setWebglUnavailable] = useState(false);
 
   // Local Lid lift slider state (0 to 40 mm)
   const [localLidLift, setLocalLidLift] = useState<number>(lidExplodeDistance);
@@ -436,12 +439,13 @@ export const PersonalizeModelViewer3D: React.FC<PersonalizeModelViewer3DProps> =
     activeCameraRef.current = cameraMode === 'orthographic' ? orthoCamera : persCamera;
 
     // 3. WebGL Renderer with Stencil & Local Clipping Enabled
-    const renderer = new THREE.WebGLRenderer({
+    const renderer = createWebGLRenderer({
       antialias: true,
       powerPreference: 'high-performance',
       preserveDrawingBuffer: true,
       stencil: true
     });
+    if (!renderer) return setWebglUnavailable(true);
     renderer.setSize(width, height, true);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.shadowMap.enabled = true;
@@ -662,16 +666,7 @@ export const PersonalizeModelViewer3D: React.FC<PersonalizeModelViewer3DProps> =
       active: slicerActive, percent: slicePercent, minY: box.min.y, maxY: box.max.y
     });
     requestRender();
-  }, [
-    slicerActive,
-    slicePercent,
-    localLidLift,
-    modelType,
-    dimensions.x,
-    dimensions.y,
-    dimensions.z,
-    requestRender
-  ]);
+  }, [slicerActive, slicePercent, localLidLift, modelType, dimensions.x, dimensions.y, dimensions.z, requestRender]);
 
   const hudName =
     displayName?.trim() || (modelType === 'arduino-case' ? 'HỘP ARDUINO' : modelType || 'MÔ HÌNH 3D');
@@ -692,6 +687,8 @@ export const PersonalizeModelViewer3D: React.FC<PersonalizeModelViewer3DProps> =
     link.href = dataUrl;
     link.click();
   }, [cameraMode, hudName]);
+
+  if (webglUnavailable) return <Viewer3DUnavailable className={className} />;
 
   return (
     <div

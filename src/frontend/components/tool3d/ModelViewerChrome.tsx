@@ -2,6 +2,7 @@ import React from 'react';
 import * as THREE from 'three';
 import type { PlateInfo, TransformState } from '@/types';
 import { Icon } from '@frontend/ui';
+import { Viewer3DUnavailable } from '../../ui/Viewer3DUnavailable';
 import type { WebGLRecoveryState } from './modelViewerHelpers';
 import { slicerLabel } from './modelViewerHelpers';
 import { UnifiedCadToolbar } from './UnifiedCadToolbar';
@@ -58,7 +59,7 @@ export interface ModelViewerChromeProps {
   modelHeight: number;
 }
 
-export const ModelViewerChrome: React.FC<ModelViewerChromeProps> = ({
+const ModelViewerChromeContent: React.FC<ModelViewerChromeProps> = ({
   containerRef,
   isDragOver,
   webglState,
@@ -335,3 +336,11 @@ export const ModelViewerChrome: React.FC<ModelViewerChromeProps> = ({
       )}
   </>
 );
+
+/** Không có WebGL ⇒ thay cả canvas lẫn toolbar (không còn gì để điều khiển). */
+export const ModelViewerChrome: React.FC<ModelViewerChromeProps> = (props) =>
+  props.webglState === 'UNAVAILABLE' ? (
+    <Viewer3DUnavailable className="min-h-[340px] w-full flex-1" />
+  ) : (
+    <ModelViewerChromeContent {...props} />
+  );

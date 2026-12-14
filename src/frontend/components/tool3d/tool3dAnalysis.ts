@@ -102,6 +102,10 @@ export function describeUnmeasuredScoreInputs(file: AnalysisFile): string[] {
 // không hiển thị gì. Bốn thứ dưới đây thay cho các hằng số bịa cũ: góc nhô mặc định, cờ "kín"
 // được gán sau khi sửa, hộp phôi dựng sẵn và hash mẫu.
 
+/** Giới hạn dung lượng tệp CAD — cùng một số cho nhãn và cho phép kiểm. */
+export const MAX_CAD_FILE_MB = 150;
+export const MAX_CAD_FILE_BYTES = MAX_CAD_FILE_MB * 1024 * 1024;
+
 /** MP-01: trạng thái "không đọc được tệp". Không kèm bất kỳ số đo nào và KHÔNG có `AnalysisFile`. */
 export interface ParseFailure {
   fileName: string;
@@ -166,6 +170,11 @@ export function formatFileSize(bytes: number): string {
  * nhầm tệp thật.
  */
 export async function findFileStructureProblem(file: File, lowerName: string): Promise<string | null> {
+  // Chặn TRƯỚC mọi lần đọc byte; mọi đường nạp tệp của /quote đều đi qua hàm này.
+  if (file.size > MAX_CAD_FILE_BYTES) {
+    return `Tệp lớn hơn ${MAX_CAD_FILE_MB} MB. Hãy giảm số tam giác hoặc tách tệp rồi tải lại.`;
+  }
+
   if (lowerName.endsWith('.stl')) {
     const headBytes = new Uint8Array(await file.slice(0, 1024).arrayBuffer());
     const headText = new TextDecoder().decode(headBytes);

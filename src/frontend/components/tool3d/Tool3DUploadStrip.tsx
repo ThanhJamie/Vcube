@@ -1,6 +1,7 @@
 import React from 'react';
 import { Button, Icon } from '@frontend/ui';
 import type { AnalysisFile } from '@/types';
+import { MAX_CAD_FILE_MB } from './tool3dAnalysis';
 
 /**
  * Thanh "Tệp đang xử lý" + khối kéo–thả mở rộng của /quote — block-move từ
@@ -77,7 +78,7 @@ export const Tool3DUploadStrip: React.FC<Tool3DUploadStripProps> = ({
                     {fmt}
                   </span>
                 ))}
-                <span className="text-xs text-fg-subtle pl-1">(Tối đa 150MB)</span>
+                <span className="text-xs text-fg-subtle pl-1">(Tối đa {MAX_CAD_FILE_MB}MB)</span>
               </div>
 
               <p className="text-xs text-fg-subtle">
