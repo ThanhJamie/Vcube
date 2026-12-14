@@ -64,7 +64,7 @@ export interface CartItem {
   resolution?: string;
   infill?: string; layerHeightMm?: number; note?: string;
   /** Khối lượng nhựa ước tính cho 1 cái (g) — dùng để tự trừ kho khi đơn hoàn thành. */
-  weightGrams?: number | null;
+  weightGrams?: number | null; printFile?: import('../lib/printFileReadiness').PrintFileRef; // tệp khách tải lên
   customText?: string;
   customFont?: string;
   customFontSize?: number;
@@ -120,7 +120,7 @@ export interface Order {
     version?: string;
     customText?: string;
     /** Khối lượng thực của chi tiết (g) — dùng để tự trừ kho khi đơn hoàn thành. Thiếu ⇒ bỏ qua, không bịa. */
-    weightGrams?: number | null;
+    weightGrams?: number | null; printFile?: import('../lib/printFileReadiness').PrintFileRef;
   }[];
   shippingAddress: {
     fullName: string;
@@ -621,7 +621,7 @@ export interface AnalysisFile {
   customObjectGroup?: any;
   slicerPreset?: SlicerPresetInfo;
   plates?: PlateInfo[];
-  activePlateIndex?: number;
+  activePlateIndex?: number; sourceFile?: File; // tệp gốc trong phiên, để tải lên khi đặt in
 }
 
 export interface CustomDesignMessage {

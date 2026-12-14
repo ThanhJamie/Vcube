@@ -49,7 +49,7 @@ export const TERMS_DOCUMENT: LegalDocument = {
       title: 'Chế tác (in 3D)',
       items: [
         'Vật liệu, thông số và số lượng được lấy theo lựa chọn của bạn trên đơn. Hãy kiểm tra kỹ trước khi xác nhận.',
-        'Tệp 3D bạn mở ở màn báo giá được phân tích ngay trong trình duyệt và CHƯA được gửi kèm đơn. Với đơn in từ tệp của bạn, hãy giữ tệp gốc và gửi cho Laytr1x kèm mã đơn; xưởng chỉ in sau khi nhận được tệp.',
+        'Tệp 3D bạn mở ở màn báo giá được phân tích ngay trong trình duyệt. Khi bạn thêm vào giỏ hoặc đặt in, tệp được tải lên để gửi kèm đơn; bước này cần đăng nhập.',
         'Đơn in có thể được giao cho một xưởng in trong hệ thống. Xưởng được giao xem được thông tin cần thiết của đơn đó để sản xuất và giao hàng.',
         'Nếu sản phẩm in không đạt, bạn có thể gửi yêu cầu bảo hành cho đơn của mình trong mục đơn hàng. Laytr1x xem xét từng yêu cầu.',
       ],
@@ -109,7 +109,7 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
     {
       title: 'Tệp 3D và hình ảnh',
       items: [
-        'Tệp bạn mở ở màn báo giá được xử lý trong trình duyệt, không được tải lên máy chủ. Ở màn tuỳ biến, ứng dụng chỉ ghi nhận tên tệp logo.',
+        'Tệp bạn mở ở màn báo giá được phân tích trong trình duyệt và chỉ được tải lên khi bạn thêm vào giỏ hoặc đặt in. Tệp nằm trong kho riêng tư; bạn, quản trị viên Laytr1x và xưởng được giao đơn đã thanh toán tải được. Ở màn tuỳ biến, ứng dụng chỉ ghi nhận tên tệp logo.',
         'Tệp CAD tác giả đăng bán được lưu trong kho riêng tư. Ảnh sản phẩm được lưu trong kho công khai, ai có đường dẫn đều xem được.',
       ],
     },

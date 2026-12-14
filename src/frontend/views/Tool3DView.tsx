@@ -11,6 +11,8 @@ import { StlUnitConfirmModal } from '../components/tool3d/StlUnitConfirmModal';
 import { ObjectTreePanel } from '../components/tool3d/ObjectTreePanel';
 import { PresetPalettePanel } from '../components/tool3d/PresetPalettePanel';
 import { QuoteSummaryPanel } from '../components/tool3d/QuoteSummaryPanel';
+import { QuotePrintUploadNotice } from '../components/tool3d/QuotePrintUploadNotice';
+import { useQuotePrintUpload } from '@frontend/hooks/useQuotePrintUpload';
 import type { QuoteSaveDraft } from '../components/tool3d/QuoteSummaryPanel';
 import { useAuth } from '../context/AuthContext';
 import { useUIStore } from '@frontend/stores/useUIStore';
@@ -45,6 +47,11 @@ import { Tool3DAnalysisPanel } from '../components/tool3d/Tool3DAnalysisPanel';
 
 /** Public type giữ nguyên đường dẫn import cũ (`views/Tool3DView` re-export như trước). */
 export type { ParseFailure } from '../components/tool3d/tool3dAnalysis';
+
+const DEFAULT_TRANSFORM: TransformState = {
+  scaleUniform: 100, scaleX: 100, scaleY: 100, scaleZ: 100,
+  rotationX: 0, rotationY: 0, rotationZ: 0, positionX: 0, positionY: 0, positionZ: 0, unit: 'mm', layFlat: true, centered: true
+};
 
 interface Tool3DViewProps {
   materials?: MaterialProfile[];
@@ -113,21 +120,7 @@ export const Tool3DView: React.FC<Tool3DViewProps> = ({
   const [compareMode, setCompareMode] = useState<'normal' | 'before' | 'after'>('normal');
 
   // Transform state
-  const [transform, setTransform] = useState<TransformState>({
-    scaleUniform: 100,
-    scaleX: 100,
-    scaleY: 100,
-    scaleZ: 100,
-    rotationX: 0,
-    rotationY: 0,
-    rotationZ: 0,
-    positionX: 0,
-    positionY: 0,
-    positionZ: 0,
-    unit: 'mm',
-    layFlat: true,
-    centered: true
-  });
+  const [transform, setTransform] = useState<TransformState>(DEFAULT_TRANSFORM);
 
   // Modals state
   const [is3mfVsStlModalOpen, setIs3mfVsStlModalOpen] = useState<boolean>(false);
@@ -274,7 +267,7 @@ export const Tool3DView: React.FC<Tool3DViewProps> = ({
         tag: is3mf ? '3MF chuẩn // Đa vật liệu' : `${format} // Lưới đọc từ tệp của bạn`,
         status: 'Ready',
         modelType: 'custom',
-        customGeometry: parsed.geometry || null,
+        customGeometry: parsed.geometry || null, sourceFile: file,
         customObjectGroup: parsed.objectGroup || null,
         sha256Hash,
         isUnitConfirmed: is3mf ? true : false,
@@ -290,21 +283,7 @@ export const Tool3DView: React.FC<Tool3DViewProps> = ({
       setActivePlateIndex(parsed.activePlateIndex ?? 0);
 
       // Default true 1:1 scale (100%) on import
-      setTransform({
-        scaleUniform: 100,
-        scaleX: 100,
-        scaleY: 100,
-        scaleZ: 100,
-        rotationX: 0,
-        rotationY: 0,
-        rotationZ: 0,
-        positionX: 0,
-        positionY: 0,
-        positionZ: 0,
-        unit: 'mm',
-        layFlat: true,
-        centered: true
-      });
+      setTransform(DEFAULT_TRANSFORM);
 
       // F2 (P9): áp cấu hình cắt lớp thật của tệp (nếu có) trước khi người dùng chỉnh.
       applySlicerPresetDefaults(parsed.slicerPreset);
@@ -369,6 +348,20 @@ export const Tool3DView: React.FC<Tool3DViewProps> = ({
   const emptyStateFileRef = useRef<HTMLInputElement | null>(null);
   /** Input file ẩn của trạng thái ĐÃ nạp model (trước đây là `<label>` tự chế, dễ vỡ layout). */
   const workspaceFileRef = useRef<HTMLInputElement | null>(null);
+
+  // UP-2: tệp phải lên kho trước khi vào giỏ; khách vãng lai quay lại sau đăng nhập không mất tệp.
+  const printUpload = useQuotePrintUpload(
+    selectedFile,
+    { selectedPrinterId, selectedMaterialId, infillDensity, infillPattern, layerHeight, supportsMode, quantity, transform },
+    async (file, saved) => {
+      await handleActualFileUpload(file);
+      setSelectedPrinterId(saved.selectedPrinterId); setSelectedMaterialId(saved.selectedMaterialId);
+      setInfillDensity(saved.infillDensity); setInfillPattern(saved.infillPattern); setLayerHeight(saved.layerHeight);
+      setSupportsMode(saved.supportsMode); setQuantity(saved.quantity); setTransform(saved.transform);
+      setIsStlUnitModalOpen(false);
+    },
+    onShowToast,
+  );
 
   // ── A11: TRẠNG THÁI RỖNG THẬT CỦA /quote ────────────────────────────────────────────────
   // `SAMPLE_ANALYSIS_FILES` đã bị rỗng hoá và người dùng chưa tải tệp nào ⇒ không có mẫu nào
@@ -633,25 +626,10 @@ export const Tool3DView: React.FC<Tool3DViewProps> = ({
     // F2 (P9): mẫu có preset ⇒ cũng khởi tạo tham số cắt lớp từ preset thật.
     applySlicerPresetDefaults(file.slicerPreset);
     setActivePlateIndex(file.activePlateIndex ?? (file.plates && file.plates.length > 0 ? 1 : 0));
-    setTransform({
-      scaleUniform: 100,
-      scaleX: 100,
-      scaleY: 100,
-      scaleZ: 100,
-      rotationX: 0,
-      rotationY: 0,
-      rotationZ: 0,
-      positionX: 0,
-      positionY: 0,
-      positionZ: 0,
-      unit: 'mm',
-      layFlat: true,
-      centered: true
-    });
+    setTransform(DEFAULT_TRANSFORM);
   };
 
-  const handleDirectOrder = (item: CartItem) => {
-    onAddToCart(item);
+  const goToCheckout = () => {
     // W2-Q1: App.handleAddToCart mở drawer giỏ — đóng ngay để /checkout không bị lớp phủ.
     useUIStore.getState().setIsCartDrawerOpen(false);
     onNavigate('checkout');
@@ -978,10 +956,12 @@ export const Tool3DView: React.FC<Tool3DViewProps> = ({
           <div className="order-2 min-w-0 space-y-6 lg:col-span-4 xl:order-3 xl:col-span-3 xl:sticky xl:top-20 xl:max-h-[calc(100dvh-6rem)] xl:overflow-y-auto self-start">
             {/* Lưới an toàn cấp panel: một throw khi tính/format giá KHÔNG được thay cả trang
                 (sẽ làm mất luôn nút chọn tệp). `resetKey` = tệp đang chọn ⇒ nạp tệp khác tự reset. */}
+            <QuotePrintUploadNotice status={printUpload.status} file={selectedFile.sourceFile} onLogin={() => onNavigate('login')} />
             <PanelErrorBoundary label="Bảng báo giá" resetKey={selectedFile.id}>
               <QuoteSummaryPanel
                 file={selectedFile}
                 transformedVolume={transformedVolume}
+                printScale={scaleMultiplier}
                 selectedPrinterId={selectedPrinterId}
                 selectedMaterialId={selectedMaterialId}
                 infillDensity={infillDensity}
@@ -1001,11 +981,11 @@ export const Tool3DView: React.FC<Tool3DViewProps> = ({
                 onLayerHeightChange={setLayerHeight}
                 onSupportsModeChange={setSupportsMode}
                 onQuantityChange={setQuantity}
-                onAddToCart={(item) => {
-                  onAddToCart(item);
+                onAddToCart={(item) => printUpload.attach(item, (ready) => {
+                  onAddToCart(ready);
                   onShowToast(`Đã thêm ${selectedFile.fileName} (x${quantity}) vào giỏ hàng!`);
-                }}
-                onDirectOrder={handleDirectOrder}
+                })}
+                onDirectOrder={(item) => printUpload.attach(item, onAddToCart, goToCheckout)}
                 onShowToast={onShowToast}
                 onSaveQuote={handleSaveQuote}
                 onCreateRfq={handleCreateMockRfq}

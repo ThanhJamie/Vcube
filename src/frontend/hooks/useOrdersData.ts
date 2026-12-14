@@ -16,6 +16,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AssetService } from '../../backend/services/assetService';
 import { customDesignService, type CustomerDesignRequest } from '../../backend/services/customDesignService';
+import { printUploads } from '../../backend/services/printUploadService';
 import { saveMyOrderShipment } from '../../backend/services/workshop/queue';
 import { listSelectableWorkshops, type SelectableWorkshop } from '../../backend/services/workshop/profiles';
 import type { Dispatch, SetStateAction } from 'react';
@@ -541,9 +542,15 @@ export function useSelectableWorkshops() {
 /** Xưởng ghi mã vận đơn; trả chuỗi lỗi, hoặc `null` khi đã lưu. */
 export const saveWorkshopShipment = saveMyOrderShipment;
 
+/** Tải tệp in của khách lên bucket private trước khi vào giỏ; lỗi ⇒ ném. */
+export const uploadPrintFile = (file: File) => printUploads.upload(file);
+
 /** Mở tệp in bằng liên kết ký ngắn hạn (quyền do storage policy quyết định). */
-export async function openPrintFile(path: string): Promise<void> {
-  window.location.assign(await AssetService.createSignedUrl(path));
+export async function openPrintFile(path: string, name?: string): Promise<void> {
+  // `print/…` = tệp khách tải lên (bucket `print-files`); còn lại là tệp catalog ở `cad-files`.
+  window.location.assign(
+    path.startsWith('print/') ? await printUploads.createDownloadUrl(path, name) : await AssetService.createSignedUrl(path),
+  );
 }
 
 export type { CustomerDesignRequest };

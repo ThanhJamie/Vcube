@@ -3,9 +3,9 @@ import { Button, Icon } from '@frontend/ui';
 import { openPrintFile } from '@frontend/hooks/useOrdersData';
 
 /** Nút tải tệp in đã xác minh — liên kết ký ngắn hạn, chỉ tạo khi bấm. */
-export function PrintFileDownload({ path }: { path: string }) {
+export function PrintFileDownload({ path, name: fileName }: { path: string; name?: string | null }) {
   const [error, setError] = useState<string | null>(null);
-  const name = path.split('/').pop() ?? path;
+  const name = fileName || (path.split('/').pop() ?? path);
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Button
@@ -14,7 +14,7 @@ export function PrintFileDownload({ path }: { path: string }) {
         leadingIcon={<Icon name="download" size={16} aria-hidden="true" />}
         onClick={() => {
           setError(null);
-          openPrintFile(path).catch((e: Error) => setError(e.message));
+          openPrintFile(path, name).catch((e: Error) => setError(e.message));
         }}
       >
         Tải tệp in {name}

@@ -26,7 +26,9 @@ export async function getOrderPrintFiles(orderIds: string[]): Promise<Map<string
   }
   for (const row of (data ?? []) as { order_id: string; product_id: string; storage_path: string }[]) {
     const entry = result.get(row.order_id) ?? { verification: { verifiedCatalogProductIds: [] }, files: [] };
-    (entry.verification.verifiedCatalogProductIds as string[]).push(row.product_id);
+    // Tệp khách tải lên mở cổng theo ĐƯỜNG DẪN đã kiểm; tệp danh mục theo mã sản phẩm.
+    if (row.storage_path.startsWith('print/')) ((entry.verification.verifiedPaths ??= []) as string[]).push(row.storage_path);
+    else (entry.verification.verifiedCatalogProductIds as string[]).push(row.product_id);
     entry.files.push({ productId: row.product_id, path: row.storage_path });
     result.set(row.order_id, entry);
   }

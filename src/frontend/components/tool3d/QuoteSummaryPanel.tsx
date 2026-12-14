@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { printSizeText } from '@frontend/lib/printFileCart';
 import { Link } from 'react-router-dom';
 import { AnalysisFile, MaterialProfile, PrinterProfile, CartItem, DeliveryPackageOption, MachineComparisonItem, InkiriCostFormulaConfig } from '@/types';
 import { MATERIALS_CATALOG, PRINTER_PROFILES } from '@/data/mockData';
@@ -111,6 +112,7 @@ const SourceChip: React.FC<{
 interface QuoteSummaryPanelProps {
   file: AnalysisFile;
   transformedVolume: number;
+  printScale?: number;
   selectedPrinterId: string;
   selectedMaterialId: string;
   infillDensity: number;
@@ -144,7 +146,7 @@ interface QuoteSummaryPanelProps {
 
 export const QuoteSummaryPanel: React.FC<QuoteSummaryPanelProps> = ({
   file,
-  transformedVolume,
+  transformedVolume, printScale = 1,
   selectedPrinterId,
   selectedMaterialId,
   infillDensity,
@@ -362,7 +364,6 @@ export const QuoteSummaryPanel: React.FC<QuoteSummaryPanelProps> = ({
       err instanceof Error ? err.message : 'Không so sánh được các máy in từ dữ liệu hiện có.';
   }
 
-  // Handle building cart item — nhận ĐÚNG gói đã chọn (không đọc biến có thể `null`).
   const handleBuildCartItem = (pkg: DeliveryPackageOption): CartItem => {
     return {
       id: `custom-quote-${Date.now()}`,
@@ -370,15 +371,14 @@ export const QuoteSummaryPanel: React.FC<QuoteSummaryPanelProps> = ({
       type: 'physical',
       name: `Gia công 3D [${pkg.name}]: ${file.fileName}`,
       designer: 'Xưởng kỹ thuật Laytr1x',
-      // Không có ảnh thumbnail thật cho tệp khách tự tải lên ⇒ dùng ảnh trong suốt 1×1
-      // (ô trống trung tính), KHÔNG mượn ảnh stock (data-honesty).
+      // Tệp tự tải không có thumbnail thật ⇒ ảnh trong suốt 1×1, KHÔNG mượn ảnh stock (data-honesty).
       image: TRANSPARENT_THUMBNAIL,
       price: pkg.pricePerUnit,
       quantity: quantity,
       material: `${currentMaterial.name} (${currentPrinter.name})`,
       color: file.parts.length > 1 ? `${file.parts.length} màu chi tiết` : file.parts[0]?.color || 'Xanh Teal Công Nghiệp',
       colorHex: file.parts[0]?.colorHex || '#00687a',
-      dimensions: `${file.dimensions.x.toFixed(1)} x ${file.dimensions.y.toFixed(1)} x ${file.dimensions.z.toFixed(1)} mm`,
+      dimensions: printSizeText(file.dimensions, printScale),
       resolution: `Lớp in ${layerHeight} mm • Độ đặc ${infillDensity}% ${infillPattern} • Giao: ${pkg.completionDate}`,
       // OPS-02: lưu THẲNG thông số đang chọn (xưởng không phải đoán lại từ chuỗi `resolution`).
       infill: `${infillDensity}% ${infillPattern}`, layerHeightMm: Number.isFinite(Number(layerHeight)) ? Number(layerHeight) : undefined,
