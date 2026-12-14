@@ -2,6 +2,9 @@ import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react'
 import { useCustomerAdminStore, CustomerRow, isB2b } from '@frontend/stores/useCustomerAdminStore';
 import { dbService } from '../../../../backend/supabase/database';
 import { designerService } from '../../../../backend/services/designerService';
+import { userRoleService } from '../../../../backend/services/userRoleService';
+import { RoleChangeAction } from '../roles/RoleChangeAction';
+import { roleLabel } from '../roles/roleCopy';
 import { getMarketplace } from '../../../../backend/marketplace';
 import { isMockMarketplace } from '../../../../backend/marketplace/mode';
 import { AppUserProfile } from '../../../../types';
@@ -35,17 +38,6 @@ const kycStatusLabel = (status: string): string =>
         : status === 'unverified'
           ? 'Chưa xác minh'
           : status;
-
-const roleLabel = (role: string): string =>
-  role === 'admin'
-    ? 'Quản trị viên'
-    : role === 'designer'
-      ? 'Tác giả 3D'
-      : role === 'lab'
-        ? 'Xưởng in'
-        : role === 'customer'
-          ? 'Khách hàng'
-          : role;
 
 const accountStatusLabel = (status: string): string =>
   status === 'active' ? 'Đang hoạt động' : status === 'suspended' ? 'Tạm khoá' : status;
@@ -481,6 +473,7 @@ export const Group3CustomersPanel: React.FC<Group3CustomersPanelProps> = ({
           <Button variant="secondary" size="sm" onClick={() => setReviewingKyc(r)}>
             Hồ sơ
           </Button>
+          <RoleChangeAction account={r} onChangeRole={userRoleService.changeUserRole} onChanged={loadKycRows} onShowToast={(m) => onShowToastRef.current?.(m)} />
         </div>
       ),
     },
