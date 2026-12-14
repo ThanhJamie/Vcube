@@ -464,3 +464,13 @@ Private, tối đa 50 MB/object, không giới hạn MIME (trình duyệt gửi 
 | `vcube_print_files_admin_read` | admin | đọc toàn bucket |
 
 Không có policy `UPDATE` (không ghi đè được, client phải upload `upsert: false`), không có policy cho `anon`. `fn_order_print_files` trả thêm dòng `(order_id, NULL, path)` cho tệp tải lên có object thật dưới tiền tố của chủ đơn. Tổng policy storage sau UP-1: **19**.
+
+## Giá sàn khi tạo đơn — `trg_orders_price_floor` (DB-3 / C-01, CHƯA ÁP DB thật)
+
+`BEFORE INSERT` trên `orders`, áp cho khách và người dùng thường (miễn: admin, `service_role`, SQL trực tiếp). Lỗi `22023`.
+
+- Dòng in có sản phẩm: giá ≥ `price_physical` × (1 − chiết khấu số lượng lớn nhất) × (1 − giảm economy). Sản phẩm `price_physical` = 0 không đặt in được. Dòng số: ≥ `price_digital`.
+- Dòng không khớp sản phẩm (báo giá tệp khách tải lên): **không có nguồn giá phía server, không có sàn theo dòng**.
+- `total_amount`, `payment.total`, số tiền chuyển khoản ≥ tổng dòng đã khai + ship sàn (ship: phương án có lợi cho khách giữa cấu hình và mặc định 30000/300000). Giảm giá hợp lệ = 0 (chưa có khuyến mãi). VAT không nằm trong sàn.
+- Còn lọt: khai thấp nhưng vẫn trên sàn; dòng báo giá tải lên khai giá tuỳ ý (kể cả đổi `productId` của hàng catalog thành mã lạ — khi đó đơn không có tệp catalog để in); bỏ VAT. Admin vẫn phải soát số tiền trước khi xác nhận.
+- Giá niêm yết tăng sau khi khách bỏ vào giỏ ⇒ đơn bị từ chối, khách phải thêm lại.

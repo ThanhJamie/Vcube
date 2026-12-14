@@ -5922,6 +5922,126 @@ create trigger trg_orders_insert_guard
   for each row execute function public.fn_orders_insert_guard();
 
 -- -----------------------------------------------------------------------------
+-- F — DB-3 (C-01): GIÁ SÀN cho đơn do khách khai (chặn đơn 1đ). Không tính lại giá.
+-- Chỉ kiểm lúc TẠO đơn (đổi giá niêm yết không làm kẹt đơn cũ); admin/service_role/SQL trực
+-- tiếp được miễn. Sàn mỗi dòng có sản phẩm:
+--   in  : price_physical × (1 − chiết khấu số lượng lớn nhất) × (1 − giảm gói economy)
+--         (khắc/logo/express chỉ làm giá TĂNG; số lượng sửa được trong giỏ nên không theo bậc)
+--   số  : price_digital
+-- Dòng không khớp sản phẩm nào (báo giá tệp khách tải lên) KHÔNG có nguồn giá phía server ⇒
+-- không có sàn theo dòng; chỉ buộc tổng đơn không thấp hơn tổng các dòng đã khai.
+-- Ship: 30000 / 300000 là DEFAULT_SALES_RULES của client (dùng khi client chưa tải được cấu hình)
+-- ⇒ lấy phương án có lợi cho khách giữa mặc định và cấu hình. Chưa có khuyến mãi nào ⇒ giảm giá
+-- hợp lệ = 0. VAT chỉ làm tổng tăng nên không tính vào sàn.
+-- -----------------------------------------------------------------------------
+create or replace function public.fn_jsonb_num(p jsonb)
+returns numeric language sql immutable set search_path = public as $fn$
+  select case
+    when jsonb_typeof(p) = 'number' then (p #>> '{}')::numeric
+    when jsonb_typeof(p) = 'string' and btrim(p #>> '{}') ~ '^[0-9]+(\.[0-9]+)?$' then btrim(p #>> '{}')::numeric
+  end
+$fn$;
+
+create or replace function public.fn_orders_price_floor()
+returns trigger
+language plpgsql security definer set search_path = public
+as $fn$
+declare
+  v_jwt_role text := coalesce((select auth.jwt() ->> 'role'), '');
+  v_item jsonb; v_field jsonb; v_price numeric; v_qty numeric; v_list numeric; v_digital boolean;
+  v_volume numeric; v_economy numeric; v_fee numeric; v_threshold numeric;
+  v_lines numeric := 0; v_print numeric := 0; v_has_print boolean := false; v_min numeric;
+begin
+  if v_jwt_role = 'service_role' or public.is_admin()
+     or (v_jwt_role = '' and coalesce(current_setting('role', true), '') not in ('anon', 'authenticated')) then
+    return new;
+  end if;
+
+  if jsonb_typeof(new.items) is distinct from 'array' or new.items = '[]'::jsonb then
+    raise exception 'Đơn hàng không có dòng sản phẩm.' using errcode = '22023';
+  end if;
+
+  select least(100, greatest(0, coalesce(max(public.fn_jsonb_num(tier -> 'discountPercent')), 0)))
+    into v_volume
+    from public.pricing_configs c
+   cross join lateral jsonb_array_elements(
+           case when jsonb_typeof(c.config -> 'volumeDiscounts') = 'array'
+                then c.config -> 'volumeDiscounts' else '[]'::jsonb end) tier
+   where c.is_active;
+  select least(100, greatest(0, coalesce(max(public.fn_jsonb_num(c.config -> 'economyDiscountPercent')), 0)))
+    into v_economy
+    from public.pricing_configs c
+   where c.is_active;
+  select greatest(0, least(coalesce(min(public.fn_jsonb_num(s.settings -> 'standardShippingFee')), 30000), 30000)),
+         least(coalesce(min(public.fn_jsonb_num(s.settings -> 'freeShippingThreshold')), 300000), 300000)
+    into v_fee, v_threshold
+    from public.site_content s;
+
+  for v_item in select * from jsonb_array_elements(new.items) loop
+    if jsonb_typeof(v_item) <> 'object'
+       or jsonb_typeof(v_item -> 'price') is distinct from 'number'
+       or jsonb_typeof(v_item -> 'quantity') is distinct from 'number' then
+      raise exception 'Dòng đơn thiếu giá hoặc số lượng.' using errcode = '22023';
+    end if;
+    v_price := (v_item ->> 'price')::numeric;
+    v_qty := (v_item ->> 'quantity')::numeric;
+    if v_price < 0 or v_qty < 1 or v_qty <> trunc(v_qty) then
+      raise exception 'Dòng đơn có giá hoặc số lượng không hợp lệ.' using errcode = '22023';
+    end if;
+    v_digital := coalesce(v_item ->> 'type', '') = 'digital';
+
+    select case when v_digital then p.price_digital else p.price_physical end
+      into v_list
+      from public.products p
+     where p.id = coalesce(nullif(v_item ->> 'productId', ''), v_item ->> 'id');
+    if found then
+      if coalesce(v_list, 0) <= 0 then
+        raise exception 'Sản phẩm không mở bán kênh này. Vui lòng xoá khỏi giỏ.' using errcode = '22023';
+      end if;
+      if not v_digital then
+        v_list := round(v_list * (1 - v_volume / 100) * (1 - v_economy / 100));
+      end if;
+      if v_price < v_list - 1 then
+        raise exception 'Đơn giá thấp hơn giá bán hiện tại. Vui lòng xoá sản phẩm khỏi giỏ rồi thêm lại.'
+          using errcode = '22023';
+      end if;
+    end if;
+
+    v_lines := v_lines + v_price * v_qty;
+    if not v_digital then
+      v_has_print := true;
+      v_print := v_print + v_price * v_qty;
+    end if;
+  end loop;
+
+  -- Phí ship/giảm giá/thuế khai trên đơn không được âm; chưa có khuyến mãi nên không trừ gì.
+  foreach v_field in array array[new.payment -> 'shippingFee', new.payment -> 'discount', new.payment -> 'tax'] loop
+    if v_field is not null and jsonb_typeof(v_field) <> 'null'
+       and (jsonb_typeof(v_field) <> 'number' or (v_field #>> '{}')::numeric < 0) then
+      raise exception 'Phí vận chuyển, giảm giá hoặc thuế không hợp lệ.' using errcode = '22023';
+    end if;
+  end loop;
+
+  v_min := v_lines + case when v_has_print and v_print < v_threshold then v_fee else 0 end - 1;
+  if coalesce(new.shipping_fee, 0) < 0 or new.total_amount < v_min then
+    raise exception 'Tổng tiền đơn thấp hơn tiền hàng và phí vận chuyển.' using errcode = '22023';
+  end if;
+  -- `payment.total` là số admin/khách nhìn thấy (mappers ưu tiên nó hơn total_amount).
+  foreach v_field in array array[new.payment -> 'total', new.payment #> '{transferInstructions,amount}'] loop
+    if v_field is not null and jsonb_typeof(v_field) <> 'null'
+       and (jsonb_typeof(v_field) <> 'number' or (v_field #>> '{}')::numeric < v_min) then
+      raise exception 'Số tiền thanh toán thấp hơn tiền hàng và phí vận chuyển.' using errcode = '22023';
+    end if;
+  end loop;
+  return new;
+end $fn$;
+
+drop trigger if exists trg_orders_price_floor on public.orders;
+create trigger trg_orders_price_floor
+  before insert on public.orders
+  for each row execute function public.fn_orders_price_floor();
+
+-- -----------------------------------------------------------------------------
 -- E — refund_order: retry idempotent, nhưng amount khác bản ghi cũ ⇒ 23505 (không âm thầm trả)
 -- Giữ validate full-only + bắt buộc lý do như #15.
 -- -----------------------------------------------------------------------------
