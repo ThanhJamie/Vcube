@@ -8,6 +8,7 @@ import {
 } from '@/types';
 import { useAuth } from '@frontend/context/AuthContext';
 import { WorkshopService } from '@backend/services/workshopService';
+import { findOnboardingProfile, saveDeclaredFleet } from '@backend/services/workshop/onboarding';
 
 export interface WorkshopOnboardingWizardProps {
   initialData?: Partial<WorkshopProfile>;
@@ -323,21 +324,14 @@ export const WorkshopOnboardingWizard: React.FC<WorkshopOnboardingWizardProps> =
 
     setIsSubmitting(true);
 
-    // D2(B): KHÔNG tạo hồ sơ trùng cho cùng một tài khoản.
-    // Trước đây mỗi lần nộp đều `createUuidV4()` ⇒ user đã có hàng 'Pending' mà nộp lại thì
-    // sinh THÊM một hàng nữa (dữ liệu trôi, admin thấy nhiều hồ sơ cho một xưởng).
-    // Nay: dò hàng hiện có của chính user; có mà CHƯA 'Verified' ⇒ dùng lại `id` của hàng đó
-    // (upsert theo khoá chính = UPDATE). Chưa có hàng nào ⇒ mới sinh uuid mới.
-    let existingProfileId: string | null = null;
-    try {
-      const existing = await WorkshopService.getWorkshopProfileByUserId(user.id);
-      if (existing?.id && existing.verifiedStatus !== 'Verified') {
-        existingProfileId = existing.id;
-      }
-    } catch (e) {
-      // Không đọc được (mạng/lỗi tạm) ⇒ đi tiếp như "chưa có hàng": KHÔNG chặn xưởng nộp hồ sơ.
-      console.warn('Không đọc được hồ sơ xưởng hiện có, sẽ lưu như hồ sơ mới:', e);
+    // Nộp lại dùng lại hàng cũ (upsert = UPDATE); đọc hỏng / đã duyệt / tạm ngưng thì dừng.
+    const existing = await findOnboardingProfile(user.id);
+    if (existing.error) {
+      setIsSubmitting(false);
+      onShowToast?.(existing.error);
+      return;
     }
+    const existingProfileId = existing.id;
     const isResubmit = existingProfileId !== null;
 
     // Ghi THẬT qua WorkshopService — đây là tầng duy nhất chạm Supabase.
@@ -375,36 +369,19 @@ export const WorkshopOnboardingWizard: React.FC<WorkshopOnboardingWizardProps> =
     const updatedMachines = machines.map(m => ({ ...m, workshopId: savedId }));
     const updatedMaterials = materials.map(m => ({ ...m, workshopId: savedId }));
 
-    // Nhóm hàm MỚI của W1b (`saveMyMachine` / `saveMyMaterial`) ghi đúng cột THẬT của
-    // `workshop_machines` / `workshop_materials`. Nhóm hàm CŨ của service upsert các cột
-    // KHÔNG tồn tại (`machine_name`, `avg_power_kw`, `purchase_price`, `build_volume_mm`…)
-    // nên Supabase trả lỗi — mà nhóm cũ lại `catch` rồi trả `success: true` ⇒ wizard báo
-    // thành công trong khi mất sạch dữ liệu (lỗi do coordinator báo, đã sửa ở đây).
-    // Vì vậy phải ĐẾM số lần ghi hỏng, không được nói chung chung là đã lưu hết.
-    //
-    // D2(A): `workshop_machines` KHÔNG có cột cho công suất / giá mua / tuổi thọ khấu hao nên
-    // wizard không còn thu thập chúng. Chi phí máy gửi qua `hourlyRate` (`hourly_rate`) —
-    // cột có thật; `null` = xưởng chưa khai, KHÔNG ghi 0.
-    let machineFails = 0;
-    for (const machine of machines) {
-      const res = await WorkshopService.saveMyMachine({
-        workshopProfileId: savedId,
+    // `saveDeclaredFleet` khớp hàng đã có nên nộp lại không nhân bản. Phải ĐẾM số mục ghi
+    // hỏng, không được nói chung chung là đã lưu hết.
+    // D2(A): chi phí máy gửi qua `hourlyRate`; `null` = xưởng chưa khai, KHÔNG ghi 0.
+    const { machineFails, materialFails } = await saveDeclaredFleet(
+      savedId,
+      machines.map((machine) => ({
         name: machine.machineName,
         technology: machine.machineType,
         bedDimensions: machine.buildVolumeMm,
         status: machine.status,
         hourlyRate: machine.hourlyRate ?? null,
-      });
-      if (!res.success) {
-        machineFails += 1;
-        console.warn('Could not save workshop machine:', res.error);
-      }
-    }
-
-    let materialFails = 0;
-    for (const material of materials) {
-      const res = await WorkshopService.saveMyMaterial({
-        workshopProfileId: savedId,
+      })),
+      materials.map((material) => ({
         name: material.materialName,
         type: material.materialType,
         color: material.colorName || material.colorHex || '',
@@ -412,12 +389,8 @@ export const WorkshopOnboardingWizard: React.FC<WorkshopOnboardingWizardProps> =
         lowStockThresholdGrams: material.lowStockThresholdGrams,
         pricePerKg: material.pricePerKg,
         stockStatus: material.stockStatus,
-      });
-      if (!res.success) {
-        materialFails += 1;
-        console.warn('Could not save workshop material:', res.error);
-      }
-    }
+      }))
+    );
 
     const newWorkshop: WorkshopProfile = saved.data as WorkshopProfile;
 

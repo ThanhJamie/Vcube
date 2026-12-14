@@ -3,6 +3,7 @@
  *
  * Quyết định hiển thị dựa trên hàng `workshop_profiles` CỦA CHÍNH người đăng nhập
  * (khớp `user_id`), đọc qua `WorkshopService` — không truy vấn DB inline trong component:
+ *   - `verified_status='Suspended'` ⇒ màn tạm ngưng, KHÔNG vào hàng đợi/cấu hình;
  *   - chưa có hàng, hoặc `verified_status='Pending'` ⇒ `WorkshopOnboardingWizard`;
  *   - đã có hàng (đã duyệt) ⇒ bảng điều khiển xưởng `WorkshopSettingsView`.
  * Trước W1a, `/lab` không tồn tại trong router nên cả hai module trên không có người gọi.
@@ -16,6 +17,8 @@ import { WorkshopService } from '@backend/services/workshopService';
 import { isMockMarketplace } from '@backend/marketplace/mode';
 import { MOCK_WORKSHOP_PROFILE } from '@frontend/components/workshop/settings/queueRowModel';
 import { PageSkeleton } from '@frontend/components/PageSkeleton';
+import { resolveLabGate, type LabGate } from '@frontend/components/workshop/labGate';
+import { LabSuspendedScreen } from '@frontend/components/workshop/LabSuspendedScreen';
 import { LabDashboardShell } from './LabDashboardShell';
 
 const WorkshopSettingsView = React.lazy(() => import('@frontend/views/WorkshopSettingsView'));
@@ -44,7 +47,7 @@ export const LabRoute: React.FC<{
 }> = ({ onNavigate, onShowToast }) => {
   const { user } = useAuth();
   const mockMode = isMockMarketplace();
-  const [gate, setGate] = useState<'loading' | 'onboarding' | 'ready'>(
+  const [gate, setGate] = useState<LabGate | 'loading'>(
     mockMode ? 'ready' : 'loading'
   );
   const [profile, setProfile] = useState<WorkshopProfile | null>(
@@ -62,11 +65,12 @@ export const LabRoute: React.FC<{
       return;
     }
     setGate('loading');
-    WorkshopService.getWorkshopProfileByUserId(user.id)
-      .then((found) => {
+    WorkshopService.getWorkshopProfiles()
+      .then((all) => {
         if (cancelled) return;
-        setProfile(found);
-        setGate(!found || found.verifiedStatus === 'Pending' ? 'onboarding' : 'ready');
+        const mine = all.filter((w) => w.userId === user.id);
+        setProfile(mine[0] ?? null);
+        setGate(resolveLabGate(mine));
       })
       .catch((err) => {
         console.warn('Could not resolve workshop profile for /lab:', err);
@@ -85,6 +89,10 @@ export const LabRoute: React.FC<{
         <PageSkeleton />
       </LabDashboardShell>
     );
+  }
+
+  if (gate === 'suspended') {
+    return <LabSuspendedScreen onGoHome={() => onNavigate('home')} />;
   }
 
   if (gate === 'onboarding') {
