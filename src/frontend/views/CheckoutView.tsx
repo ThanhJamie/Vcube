@@ -6,12 +6,13 @@ import { CartItem, Order, OrderPaymentStatus, SiteContentConfig } from '../../ty
 import { useAuth } from '../context/AuthContext';
 import { useCartStore } from '@frontend/stores/useCartStore';
 import { computeShippingFee, DEFAULT_SALES_RULES } from '../../backend/supabase/database';
-import { computeVat, vatLabel, vatNotConfiguredLabel, vatRateFromPercent, vatTotalNote } from '../lib/vat';
+import { computeVat, vatLabel, vatTotalNote } from '../lib/vat';
 import { safeImageUrl } from '../lib/productImage';
-import { usePricingGlobalSettings } from '../hooks/useSettings';
+import { CheckoutVatRow, useCheckoutVat } from '../components/checkout/CheckoutVat';
+import { createCheckoutAttempt, type CheckoutAttempt } from '../lib/checkoutAttempt';
 import { Icon, Button, Card, Field, Input, Money, Select } from '@frontend/ui';
 import { PrintFileNotice } from '../components/checkout/PrintFileNotice';
-import { settingsAccessors, subscribeSettings, getAppSettings } from '../../backend/services/settingsService';
+import { settingsAccessors, subscribeSettings, getAppSettings, getPricingGlobalSettings } from '../../backend/services/settingsService';
 import { CheckoutEmptyState } from '../components/checkout/CheckoutEmptyState';
 import { getOrderGateway } from '../../backend/services/orderGateway';
 import { WorkshopPicker } from '../components/checkout/WorkshopPicker';
@@ -75,11 +76,10 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
   }, []);
 
   // Đợt 9 (R1): tỉ lệ VAT đọc từ `pricing_global_settings.vat_percent` — hết 8% cứng.
-  // Hook đứng TRƯỚC mọi early return của component (luật hook của React).
-  const { data: pricingGlobal, loading: pricingLoading, error: pricingError } = usePricingGlobalSettings();
-  const vatRate = vatRateFromPercent(pricingGlobal?.vatPercent);
-  /** Đang đọc cấu hình VAT (chưa có cache) — KHÔNG được kết luận "chưa cấu hình". */
-  const vatPending = pricingLoading && pricingGlobal === null && !pricingError;
+  // Chưa biết tỉ lệ (đang tải / tải lỗi) ⇒ khoá đặt hàng (COM-1).
+  const vatState = useCheckoutVat(() => getPricingGlobalSettings({ force: true }));
+  const vatRate = vatState.rate;
+  const vatReady = vatState.status === 'ready';
 
   const bankName = transferSettings?.bankName?.trim() || '';
   const bankAccount = transferSettings?.bankAccount?.trim() || '';
@@ -117,8 +117,8 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
    * Thiếu cấu hình ⇒ hiện "Chưa cấu hình thông tin nhận tiền" (KHÔNG bịa số tài khoản).
    */
   const [createdOrder, setCreatedOrder] = useState<Order | null>(null);
-  /** PR-3 — khoá idempotency: giữ nguyên qua retry để không tạo đơn thứ hai. */
-  const idempotencyKeyRef = useRef<string | null>(null);
+  /** PR-3 — khoá idempotency + mã đơn: giữ nguyên qua retry để không tạo đơn thứ hai. */
+  const attemptRef = useRef<CheckoutAttempt | null>(null);
   const [workshopId, setWorkshopId] = useState(''); // '' = Laytr1x điều phối
   useEffect(() => { if (createdOrder) window.scrollTo(0, 0); }, [createdOrder]); // thẻ thành công ở đầu trang
 
@@ -148,7 +148,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
 
   const handleCompleteOrder = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (isProcessing) return; // chống gửi 2 lần (S10)
+    if (isProcessing || !vatReady) return; // chống gửi 2 lần (S10); VAT chưa chốt ⇒ không gửi
     setIsProcessing(true);
     setOrderError(null);
 
@@ -156,16 +156,8 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
       typeof window.matchMedia === 'function' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    const randomSuffix = Math.floor(1000 + Math.random() * 9000);
-
-    // PR-3: khoá idempotency ỔN ĐỊNH cho tới khi đơn được tạo thật. Sinh một lần;
-    // các lần bấm lại sau lỗi dùng lại đúng khoá này.
-    if (!idempotencyKeyRef.current) {
-      idempotencyKeyRef.current =
-        typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-          ? crypto.randomUUID()
-          : `ord_${Date.now()}_${Math.random().toString(36).slice(2, 12)}`;
-    }
+    // PR-3: khoá + mã đơn ỔN ĐỊNH cho tới khi đơn được tạo thật.
+    const attempt = (attemptRef.current ??= createCheckoutAttempt());
 
     // M1-02 — MOCK MODE: đơn digital đi qua MarketplacePort (sessionStorage), KHÔNG chạm
     // OrderService/orderGateway/dbService/Supabase. Giá do store mock tính lại từ product;
@@ -177,7 +169,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
         const { input } = buildMockDigitalCheckout(
           cart,
           product,
-          mockCheckoutIdempotencyKey(idempotencyKeyRef.current)
+          mockCheckoutIdempotencyKey(attempt.idempotencyKey)
         );
         const created = await getMarketplace().orders.createDigital(input);
         const paid = await getMarketplace().orders.confirmPayment(created.id);
@@ -217,7 +209,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
 
     const newOrder: Order = {
       id: `ord-${Date.now()}`,
-      orderNumber: `#LAYTR1X-${randomSuffix}`,
+      orderNumber: attempt.orderNumber,
       date: displayDate,
       // Không hứa hạn giao khi chưa có đơn vị vận chuyển nào nhận đơn.
       estimatedDelivery: '',
@@ -307,7 +299,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
       const savedOrder = await getOrderGateway().createOrder(newOrder, {
         userId: user?.id,
         createdAtIso,
-        idempotencyKey: idempotencyKeyRef.current,
+        idempotencyKey: attempt.idempotencyKey,
         assignedWorkshopId: workshopId || undefined,
       });
 
@@ -852,7 +844,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                 <span className="text-sm font-medium text-fg">
                   {vat
                     ? `Yêu cầu xuất hóa đơn điện tử ${vatLabel(vat.rate)} cho Doanh nghiệp / Dự án`
-                    : 'Yêu cầu xuất hóa đơn điện tử cho Doanh nghiệp / Dự án (VAT chưa được cấu hình)'}
+                    : `Yêu cầu xuất hóa đơn điện tử cho Doanh nghiệp / Dự án${vatReady ? ' (VAT chưa được cấu hình)' : ''}`}
                 </span>
               </label>
 
@@ -964,29 +956,14 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                   </div>
                 )}
 
-                {vat ? (
-                  <div className="flex justify-between gap-4 text-sm">
-                    <span>{vatLabel(vat.rate)}:</span>
-                    <Money value={vat.amount} size="base" className="font-mono font-semibold tabular-nums text-right text-fg" />
-                  </div>
-                ) : pricingError ? (
-                  <p className="text-xs leading-relaxed text-danger">
-                    {`Không đọc được cấu hình VAT: ${pricingError}`}
-                  </p>
-                ) : vatPending ? (
-                  <p className="text-xs leading-relaxed text-fg-subtle">
-                    Đang đọc cấu hình VAT…
-                  </p>
-                ) : (
-                  <p className="text-xs leading-relaxed text-fg-subtle">{vatNotConfiguredLabel()}</p>
-                )}
+                <CheckoutVatRow vat={vat} state={vatState} />
 
                 <div className="flex items-baseline justify-between gap-4 border-t border-line-subtle pt-4">
                   <span className="text-lg font-bold text-fg">Tổng thanh toán:</span>
                   <div className="text-right">
                     <Money value={totalAmount} size="heading" className="block font-mono tabular-nums text-right text-fg" />
                     <span className="block text-xs text-fg-subtle">
-                      {vatTotalNote(vatRate)}
+                      {vatReady ? vatTotalNote(vatRate) : 'Chưa gồm VAT — chưa chốt được tổng tiền'}
                     </span>
                   </div>
                 </div>
@@ -1034,6 +1011,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                 size="lg"
                 fullWidth
                 loading={isProcessing}
+                disabled={!vatReady}
                 loadingLabel="ĐANG KHỞI TẠO ĐƠN HÀNG..."
               >
                 <span>{mockMode ? 'XÁC NHẬN & TẠO ĐƠN DEMO' : 'XÁC NHẬN & TẠO ĐƠN HÀNG'}</span>
