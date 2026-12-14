@@ -9,6 +9,7 @@
  */
 
 import type { RefObject } from 'react';
+import { Link } from 'react-router-dom';
 import type { CartItem, Order, SiteContentConfig } from '@/types';
 import { useLanguage } from '@frontend/context/LanguageContext';
 import { useUIStore } from '@frontend/stores/useUIStore';
@@ -304,7 +305,9 @@ export function AppOverlays({
 
             <div className="pt-8 border-t border-on-inverse/15 flex flex-col sm:flex-row items-center justify-between text-xs text-on-inverse/70 font-sans gap-4">
               <p>{t('footerRights', '© 2026 Laytr1x Việt Nam. Bảo lưu mọi quyền.')}</p>
-              <div className="flex items-center gap-4">
+              <div className="flex flex-wrap items-center justify-center gap-x-4">
+                <Link to="/dieu-khoan" target="_blank" rel="noopener" className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-on-inverse sm:min-h-6">Điều khoản dịch vụ</Link>
+                <Link to="/chinh-sach-bao-mat" target="_blank" rel="noopener" className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-on-inverse sm:min-h-6">Chính sách bảo mật</Link>
                 <span>{t('footerCadSecurity', 'Bảo mật dữ liệu CAD/STL')}</span>
                 <span>•</span>
                 <span>{t('footerQcPolicy', 'Đo kiểm theo quy trình thoả thuận')}</span>

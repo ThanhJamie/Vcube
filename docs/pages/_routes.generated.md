@@ -1,10 +1,10 @@
-<!-- AUTO-GENERATED — đừng sửa tay · routes: 32 · source: src/frontend/routes/AppRoutes.tsx · source-sha256: b0534489351e -->
+<!-- AUTO-GENERATED — đừng sửa tay · routes: 34 · source: src/frontend/routes/AppRoutes.tsx · source-sha256: d38dca30159d -->
 
 # Bảng route (sinh tự động)
 
 > Sinh bởi `scripts/gen-routes-doc.mjs` từ `src/frontend/routes/AppRoutes.tsx` — **đừng sửa tay**.
 > Sửa route trong `src/frontend/routes/AppRoutes.tsx` rồi chạy lại: `node scripts/gen-routes-doc.mjs`.
-> routes: **32** · source: `src/frontend/routes/AppRoutes.tsx` · source-sha256: `b0534489351e` (output ổn định, không kèm ngày).
+> routes: **34** · source: `src/frontend/routes/AppRoutes.tsx` · source-sha256: `d38dca30159d` (output ổn định, không kèm ngày).
 
 | Path | Component/Element | Guard | Redirect? |
 |---|---|---|---|
@@ -39,4 +39,6 @@
 | `/login` | AuthAliasRedirect | — | — |
 | `/auth/register` | RegisterView | — | — |
 | `/register` | AuthAliasRedirect | — | — |
+| `/dieu-khoan` | TermsView | — | — |
+| `/chinh-sach-bao-mat` | PrivacyView | — | — |
 | `*` | NotFoundView | — | — |

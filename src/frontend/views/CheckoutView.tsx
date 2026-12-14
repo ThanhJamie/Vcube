@@ -1024,7 +1024,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
               )}
 
               <p className="text-xs text-center leading-snug text-fg-subtle">
-                Bằng việc xác nhận đặt hàng, bạn đồng ý với Điều khoản Chế tác & Bản quyền thương mại của Laytr1x.
+                Bằng việc xác nhận đặt hàng, bạn đồng ý với <Link to="/dieu-khoan" target="_blank" rel="noopener" className="underline">Điều khoản Chế tác & Bản quyền thương mại</Link> và <Link to="/chinh-sach-bao-mat" target="_blank" rel="noopener" className="underline">Chính sách bảo mật</Link> của Laytr1x.
               </p>
             </Card>
           </div>
