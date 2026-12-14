@@ -10,6 +10,19 @@
 
 **Cỡ:** S ≤ nửa ngày, M ≈ 1 ngày, L ≥ 2 ngày (ước lượng, chưa đo).
 
+## Tiến độ (2026-12-14)
+
+**Đợt 1 đã code xong** trên nhánh `release/wave-1` (chưa push): DB-1, DB-2, WS-1, WS-2, AD-1, COM-1, COM-2, DS-1, DS-2, PF-1, PF-2. 764 unit test đạt.
+
+- **Chưa áp lên DB thật:** phần SQL của DB-1 và DB-2.
+- Phát hiện thêm, chưa làm:
+  - Admin xác nhận tiền (`orderService`, bước ghi `order_files`) lấy tệp đầu tiên theo `product_id`, không kiểm chủ. An toàn khi `digital_assets` không có dòng sai chủ (kiểm bằng `supabase/diagnostics/audit_digital_asset_owner.sql`).
+  - `create_order_atomic` đổi mã trùng thành `VCUBE-…` (tên cũ), lệch với hướng dẫn chuyển khoản đã lưu.
+  - Xưởng bị tạm ngưng vẫn đọc được đơn đã giao, gồm thông tin liên hệ của khách.
+  - `vcube_products_designer_insert_pending` không kiểm vai.
+  - `PricingConfigPanel` tắt cảnh báo "số mẫu" cả khi lưu thất bại.
+  - Màn tải tệp của designer ghi "Tối đa 150 MB" nhưng chưa thấy chỗ chặn.
+
 ## 1. Việc của chủ sở hữu (agent không làm thay được)
 
 | ID | Quyết định / việc | Chặn task | Đề xuất |
