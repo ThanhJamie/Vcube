@@ -6,6 +6,8 @@ import { PROXY_CAPABILITIES, PROXY_DISABLED_REASONS, SLICE_PLANE_OFF, slicePlane
 import type { ViewerCapabilities, ViewerDisabledReasons } from './tool3d/viewerToolbarModel';
 import { slicerLabel, viewerHudText } from './tool3d/modelViewerHelpers';
 import { Icon } from '@frontend/ui';
+import { Viewer3DUnavailable } from '../ui/Viewer3DUnavailable';
+import { createWebGLRenderer } from '../lib/webgl';
 import { useInViewport } from '../hooks/useInViewport';
 import { disposeHierarchy } from '../three/dispose';
 
@@ -95,6 +97,7 @@ export const ThreeModelViewer: React.FC<ThreeModelViewerProps> = ({
   const [cameraMode, setCameraMode] = useState<'perspective' | 'orthographic'>('perspective');
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [containerWidth, setContainerWidth] = useState(0);
+  const [webglUnavailable, setWebglUnavailable] = useState(false);
   const cameraModeRef = useRef(cameraMode);
   cameraModeRef.current = cameraMode;
 
@@ -202,10 +205,11 @@ export const ThreeModelViewer: React.FC<ThreeModelViewerProps> = ({
     activeCameraRef.current = cameraModeRef.current === 'orthographic' ? orthoCamera : camera;
 
     // 4. Renderer with pixelRatio clamped to 2
-    const renderer = new THREE.WebGLRenderer({
+    const renderer = createWebGLRenderer({
       antialias: true,
       powerPreference: 'high-performance'
     });
+    if (!renderer) return setWebglUnavailable(true);
     renderer.setSize(width, height, true);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.shadowMap.enabled = true;
@@ -536,6 +540,8 @@ export const ThreeModelViewer: React.FC<ThreeModelViewerProps> = ({
   const wrapperClass = isFullscreen
     ? 'fixed inset-0 z-modal bg-surface flex flex-col font-sans select-none'
     : 'relative bg-surface-inverse select-none rounded-lg overflow-hidden border border-line flex flex-col font-sans';
+
+  if (webglUnavailable) return <Viewer3DUnavailable className={className} />;
 
   // Khi fullscreen, bỏ className của call site (vd `h-96`) vì chiều cao cố định sẽ đè `inset-0`.
   return (

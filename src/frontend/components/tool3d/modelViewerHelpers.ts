@@ -2,7 +2,7 @@
  * Helper/type thuần của ModelViewer3D — block-move từ `components/tool3d/ModelViewer3D.tsx`
  * (Phase 4a). Bản sao nguyên văn; chỉ đổi `const` nội bộ thành `export` khi cần dùng lại.
  */
-export type WebGLRecoveryState = 'ACTIVE' | 'CONTEXT_LOST' | 'RECOVERING';
+export type WebGLRecoveryState = 'ACTIVE' | 'CONTEXT_LOST' | 'RECOVERING' | 'UNAVAILABLE';
 
 /**
  * Sàn khung dựng cảnh (đơn vị cảnh) khi CHƯA có bàn in và CHƯA đo được mô hình.

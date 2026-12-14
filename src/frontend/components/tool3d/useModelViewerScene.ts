@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import type React from 'react';
 import * as THREE from 'three';
 import { disposeHierarchy } from '../../three/dispose';
+import { createWebGLRenderer } from '../../lib/webgl';
 import { MIN_VIEW_FRAME } from './modelViewerHelpers';
 import type { WebGLRecoveryState } from './modelViewerHelpers';
 
@@ -89,12 +90,13 @@ export const useModelViewerScene = (params: UseModelViewerSceneParams): void => 
     activeCameraRef.current = cameraMode === 'orthographic' ? orthoCamera : persCamera;
 
     // 3. WebGL Renderer with Stencil & Local Clipping Enabled
-    const renderer = new THREE.WebGLRenderer({
+    const renderer = createWebGLRenderer({
       antialias: true,
       powerPreference: 'high-performance',
       preserveDrawingBuffer: true,
       stencil: true
     });
+    if (!renderer) return setWebglState('UNAVAILABLE');
     renderer.setSize(width, height, true);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.shadowMap.enabled = true;
