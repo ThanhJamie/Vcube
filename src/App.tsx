@@ -207,6 +207,7 @@ function MainApp() {
     if (p.startsWith('/designer') || p.startsWith('/creator')) return 'designer';
     if (p.startsWith('/lab')) return 'lab';
     if (p.startsWith('/assets') || p.startsWith('/library')) return 'asset_library';
+    if (p === '/dieu-khoan' || p === '/chinh-sach-bao-mat') return 'legal';
     return 'home';
   };
 

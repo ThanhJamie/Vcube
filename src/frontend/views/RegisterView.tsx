@@ -402,8 +402,8 @@ export const RegisterView: React.FC = () => {
                   {(
                     <>
                       Tôi đồng ý với{' '}
-                      <strong className="font-semibold text-fg">Điều khoản dịch vụ</strong> và{' '}
-                      <strong className="font-semibold text-fg">Chính sách bảo mật</strong> của Laytr1x.
+                      <Link to="/dieu-khoan" target="_blank" rel="noopener" className="font-semibold text-fg underline underline-offset-4 hover:text-primary">Điều khoản dịch vụ</Link> và{' '}
+                      <Link to="/chinh-sach-bao-mat" target="_blank" rel="noopener" className="font-semibold text-fg underline underline-offset-4 hover:text-primary">Chính sách bảo mật</Link> của Laytr1x.
                     </>
                   )}
                 </span>

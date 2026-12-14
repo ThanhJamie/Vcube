@@ -48,6 +48,8 @@ const AssetLibraryView = React.lazy(() => import('@frontend/views/AssetLibraryVi
 const AccountView = React.lazy(() => import('@frontend/views/AccountView').then((m) => ({ default: m.AccountView })));
 const LoginView = React.lazy(() => import('@frontend/views/LoginView').then((m) => ({ default: m.LoginView })));
 const RegisterView = React.lazy(() => import('@frontend/views/RegisterView').then((m) => ({ default: m.RegisterView })));
+const TermsView = React.lazy(() => import('@frontend/views/LegalView').then((m) => ({ default: m.TermsView })));
+const PrivacyView = React.lazy(() => import('@frontend/views/LegalView').then((m) => ({ default: m.PrivacyView })));
 
 const Tool3DView = React.lazy(() => import('@frontend/views/Tool3DView'));
 const AdminDashboardView = React.lazy(() => import('@frontend/views/AdminDashboardView'));
@@ -508,6 +510,10 @@ export function AppRoutes({
           <Route path="/login" element={<AuthAliasRedirect to="/auth/login" />} />
           <Route path="/auth/register" element={<RegisterView />} />
           <Route path="/register" element={<AuthAliasRedirect to="/auth/register" />} />
+
+          {/* Trang pháp lý (bản dự thảo chờ duyệt) */}
+          <Route path="/dieu-khoan" element={<TermsView />} />
+          <Route path="/chinh-sach-bao-mat" element={<PrivacyView />} />
 
           {/* 404 Not Found Fallback */}
           <Route path="*" element={<NotFoundView />} />
