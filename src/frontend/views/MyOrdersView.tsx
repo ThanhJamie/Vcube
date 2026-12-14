@@ -230,6 +230,9 @@ export const MyOrdersView: React.FC<MyOrdersViewProps> = ({
             <p className="text-xs sm:text-sm text-fg-muted mt-1">
               Theo dõi trạng thái gia công của từng đơn và xem lại chứng từ đã phát hành.
             </p>
+            <Button variant="secondary" size="sm" className="mt-3" onClick={() => onNavigate('/orders/requests')} leadingIcon={<Icon name="design_services" size={16} />}>
+              Yêu cầu thiết kế của tôi
+            </Button>
           </div>
 
           {showDataChrome && (

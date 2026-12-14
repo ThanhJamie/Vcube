@@ -15,6 +15,28 @@ export interface DesignerRequestBoard {
   openRequestIds: string[];
 }
 
+/** Yêu cầu nhìn từ phía KHÁCH: thêm cột mà type dùng chung không giữ. */
+export interface CustomerDesignRequest extends CustomDesignRequest {
+  /** Cột `status = 'declined'` — mapper chung gộp vào `Completed`. */
+  declined: boolean;
+  hasDesigner: boolean;
+  createdAt: string | null;
+  updatedAt: string | null;
+}
+
+function toCustomerRequest(row: Record<string, any>): CustomerDesignRequest {
+  const request = rowToCustomDesignRequest(row);
+  return {
+    ...request,
+    // Màn designer ghi tên kèm "(Bạn)" vào DB — với khách thì hậu tố đó sai người.
+    messages: request.messages.map((m) => ({ ...m, senderName: m.senderName.replace(/\s*\(Bạn\)$/, '') })),
+    declined: row.status === 'declined',
+    hasDesigner: Boolean(row.designer_id),
+    createdAt: row.created_at ?? null,
+    updatedAt: row.updated_at ?? null,
+  };
+}
+
 /** Nhãn trung tính cho yêu cầu chợ mở — view không phơi danh tính khách (không bịa tên). */
 const OPEN_POOL_LABEL = 'Khách hàng ẩn danh';
 
@@ -90,6 +112,29 @@ export const customDesignService = {
    */
   async getRequestBoard(designerId?: string): Promise<DesignerRequestBoard> {
     return loadRequestBoard(designerId);
+  },
+
+  /**
+   * Yêu cầu do CHÍNH khách này gửi. Lọc `customer_id` tường minh vì RLS còn cho designer/admin
+   * thấy hàng của người khác. Lỗi trả `fail` để UI không hiện thành "chưa có yêu cầu".
+   */
+  async listMyRequests(customerId: string): Promise<WriteResult<CustomerDesignRequest[]>> {
+    const fallback = 'Không tải được yêu cầu thiết kế.';
+    if (!isSupabaseConfigured) return fail('Supabase chưa cấu hình — không thể tải yêu cầu.');
+    if (!customerId) return fail('Bạn cần đăng nhập để xem yêu cầu thiết kế.');
+
+    try {
+      const { data, error } = await supabase
+        .from('custom_design_requests')
+        .select('*')
+        .eq('customer_id', customerId)
+        .order('updated_at', { ascending: false });
+
+      if (error) return fail(error.message, fallback);
+      return ok((data ?? []).map(toCustomerRequest));
+    } catch (err) {
+      return fail(err, fallback);
+    }
   },
 
   /**
@@ -261,17 +306,22 @@ export const customDesignService = {
       }
 
       const updatedMessages = [...(current?.messages || []), message];
-      const { error } = await supabase
+      const { data: updated, error } = await supabase
         .from('custom_design_requests')
         .update({
           messages: updatedMessages,
           unread: true,
           updated_at: new Date().toISOString(),
         })
-        .eq('id', id);
+        .eq('id', id)
+        .select('id');
 
       if (error) {
         return fail(error.message, 'Gửi tin nhắn thất bại.');
+      }
+      // RLS chặn UPDATE không sinh lỗi, chỉ cập nhật 0 hàng.
+      if (!updated?.length) {
+        return fail('Máy chủ không lưu tin nhắn (không có quyền trên yêu cầu này).');
       }
       return ok();
     } catch (err) {

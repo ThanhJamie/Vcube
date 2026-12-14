@@ -43,6 +43,7 @@ import {
 const CartView = React.lazy(() => import('@frontend/views/CartView').then((m) => ({ default: m.CartView })));
 const CheckoutView = React.lazy(() => import('@frontend/views/CheckoutView').then((m) => ({ default: m.CheckoutView })));
 const MyOrdersView = React.lazy(() => import('@frontend/views/MyOrdersView').then((m) => ({ default: m.MyOrdersView })));
+const DesignRequestsView = React.lazy(() => import('@frontend/views/DesignRequestsView').then((m) => ({ default: m.DesignRequestsView })));
 const AssetLibraryView = React.lazy(() => import('@frontend/views/AssetLibraryView').then((m) => ({ default: m.AssetLibraryView })));
 const AccountView = React.lazy(() => import('@frontend/views/AccountView').then((m) => ({ default: m.AccountView })));
 const LoginView = React.lazy(() => import('@frontend/views/LoginView').then((m) => ({ default: m.LoginView })));
@@ -337,6 +338,14 @@ export function AppRoutes({
             }
           />
           <Route path="/my-orders" element={<Navigate to="/orders" replace />} />
+          <Route
+            path="/orders/requests"
+            element={
+              <ProtectedRoute>
+                <DesignRequestsView onNavigate={handleNavigate} onShowToast={showToast} />
+              </ProtectedRoute>
+            }
+          />
 
           {/* Digital CAD Asset Library */}
           <Route
