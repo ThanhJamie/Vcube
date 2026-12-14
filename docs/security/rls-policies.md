@@ -340,7 +340,7 @@ These 2 policies are created **only if** `public.pricing_config` exists as a tab
 ### 6.13 Digital Assets & Shopping Cart (4 Policies)
 | Policy Name | Cmd | Target Roles | Security Rule |
 |---|:---:|---|---|
-| `vcube_digital_assets_designer_all` | `ALL` | `authenticated` | `USING (designer_id::text = (select auth.uid())::text) WITH CHECK (designer_id::text = (select auth.uid())::text)` |
+| `vcube_digital_assets_designer_all` | `ALL` | `authenticated` | `USING (designer_id = auth.uid())`; `WITH CHECK` thêm: sản phẩm có `designer_id = auth.uid()`, `storage_path` nằm trong `cad/<uid>/` hoặc `digital/<uid>/`, không chứa `..` (2026-12-14) |
 | `vcube_digital_assets_admin_all` | `ALL` | `authenticated` | `USING (public.is_admin()) WITH CHECK (public.is_admin())` |
 | `vcube_cart_items_owner_all` | `ALL` | `authenticated` | `USING (user_id::text = (select auth.uid())::text) WITH CHECK (user_id::text = (select auth.uid())::text)` |
 | `vcube_cart_items_admin_read` | `SELECT` | `authenticated` | `USING (public.is_admin())` |
@@ -448,4 +448,6 @@ node scripts/verify-rls.mjs --writes
 
 - `fn_order_print_files(order_ids)`: máy chủ xác minh tệp in của đơn **đã trả tiền, chưa kết thúc**; chỉ admin và xưởng `Verified` được giao đơn. Tệp phải thuộc đúng chủ sản phẩm (sản phẩm nền tảng: tệp do admin đứng tên).
 - Storage policy `vcube_cad_files_workshop_print_read`: xưởng được giao đọc đúng các tệp đó.
-- Còn hở: policy `vcube_digital_assets_designer_all` cho designer gắn tệp vào bất kỳ `product_id`; `finalize_digital_delivery` chưa lọc chủ tệp cho dòng sản phẩm nền tảng.
+- Đã vá và áp DB thật 2026-12-14: designer chỉ gắn tệp vào sản phẩm của mình; `finalize_digital_delivery` chỉ cấp cho dòng không designer những tệp của admin, dòng có designer những tệp của đúng chủ sản phẩm. Kiểm chủ tệp đang sai: `supabase/diagnostics/audit_digital_asset_owner.sql`.
+- Còn hở: bước admin xác nhận tiền (`orderService`) ghi `order_files` theo `product_id`, không kiểm chủ tệp.
+- Xưởng được giao nhưng không `Verified` (Pending/Suspended) bị `fn_protect_order_privileged_columns` từ chối mọi UPDATE đơn (`42501`); quyền đọc đơn chưa siết.

@@ -14,7 +14,7 @@
 
 **Đợt 1 đã code xong** trên nhánh `release/wave-1` (chưa push): DB-1, DB-2, WS-1, WS-2, AD-1, COM-1, COM-2, DS-1, DS-2, PF-1, PF-2. 764 unit test đạt.
 
-- **Chưa áp lên DB thật:** phần SQL của DB-1 và DB-2.
+- SQL của DB-1 và DB-2 **đã áp lên DB thật** và đã thử bằng tài khoản mẫu (designer bị từ chối `42501`, xưởng tạm ngưng bị từ chối `42501`, người mua vẫn nhận tệp).
 - Phát hiện thêm, chưa làm:
   - Admin xác nhận tiền (`orderService`, bước ghi `order_files`) lấy tệp đầu tiên theo `product_id`, không kiểm chủ. An toàn khi `digital_assets` không có dòng sai chủ (kiểm bằng `supabase/diagnostics/audit_digital_asset_owner.sql`).
   - `create_order_atomic` đổi mã trùng thành `VCUBE-…` (tên cũ), lệch với hướng dẫn chuyển khoản đã lưu.
