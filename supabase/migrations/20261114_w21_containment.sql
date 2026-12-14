@@ -274,6 +274,225 @@ create trigger trg_orders_insert_guard
   for each row execute function public.fn_orders_insert_guard();
 
 -- -----------------------------------------------------------------------------
+-- F — DB-3 (C-01): GIÁ SÀN cho đơn do khách khai (chặn đơn 1đ). Không tính lại giá.
+-- Chỉ kiểm lúc TẠO đơn (đổi giá niêm yết không làm kẹt đơn cũ); admin/service_role/SQL trực
+-- tiếp được miễn. Sàn mỗi dòng có sản phẩm:
+--   in  : price_physical × (1 − chiết khấu số lượng lớn nhất) × (1 − giảm gói economy)
+--         (khắc/logo/express chỉ làm giá TĂNG; số lượng sửa được trong giỏ nên không theo bậc)
+--   số  : price_digital
+-- Dòng không khớp sản phẩm nào (báo giá tệp khách tải lên) KHÔNG có nguồn giá phía server ⇒
+-- không có sàn theo dòng; chỉ buộc tổng đơn không thấp hơn tổng các dòng đã khai.
+-- Ship: 30000 / 300000 là DEFAULT_SALES_RULES của client (dùng khi client chưa tải được cấu hình)
+-- ⇒ lấy phương án có lợi cho khách giữa mặc định và cấu hình. Chưa có khuyến mãi nào ⇒ giảm giá
+-- hợp lệ = 0. VAT chỉ làm tổng tăng nên không tính vào sàn.
+-- -----------------------------------------------------------------------------
+create or replace function public.fn_jsonb_num(p jsonb)
+returns numeric language sql immutable set search_path = public as $fn$
+  select case
+    when jsonb_typeof(p) = 'number' then (p #>> '{}')::numeric
+    when jsonb_typeof(p) = 'string' and btrim(p #>> '{}') ~ '^[0-9]+(\.[0-9]+)?$' then btrim(p #>> '{}')::numeric
+  end
+$fn$;
+
+create or replace function public.fn_orders_price_floor()
+returns trigger
+language plpgsql security definer set search_path = public
+as $fn$
+declare
+  v_jwt_role text := coalesce((select auth.jwt() ->> 'role'), '');
+  v_item jsonb; v_field jsonb; v_price numeric; v_qty numeric; v_list numeric; v_digital boolean;
+  v_volume numeric; v_economy numeric; v_fee numeric; v_threshold numeric;
+  v_lines numeric := 0; v_print numeric := 0; v_has_print boolean := false; v_min numeric;
+begin
+  if v_jwt_role = 'service_role' or public.is_admin()
+     or (v_jwt_role = '' and coalesce(current_setting('role', true), '') not in ('anon', 'authenticated')) then
+    return new;
+  end if;
+
+  if jsonb_typeof(new.items) is distinct from 'array' or new.items = '[]'::jsonb then
+    raise exception 'Đơn hàng không có dòng sản phẩm.' using errcode = '22023';
+  end if;
+
+  select least(100, greatest(0, coalesce(max(public.fn_jsonb_num(tier -> 'discountPercent')), 0)))
+    into v_volume
+    from public.pricing_configs c
+   cross join lateral jsonb_array_elements(
+           case when jsonb_typeof(c.config -> 'volumeDiscounts') = 'array'
+                then c.config -> 'volumeDiscounts' else '[]'::jsonb end) tier
+   where c.is_active;
+  select least(100, greatest(0, coalesce(max(public.fn_jsonb_num(c.config -> 'economyDiscountPercent')), 0)))
+    into v_economy
+    from public.pricing_configs c
+   where c.is_active;
+  select greatest(0, least(coalesce(min(public.fn_jsonb_num(s.settings -> 'standardShippingFee')), 30000), 30000)),
+         least(coalesce(min(public.fn_jsonb_num(s.settings -> 'freeShippingThreshold')), 300000), 300000)
+    into v_fee, v_threshold
+    from public.site_content s;
+
+  for v_item in select * from jsonb_array_elements(new.items) loop
+    if jsonb_typeof(v_item) <> 'object'
+       or jsonb_typeof(v_item -> 'price') is distinct from 'number'
+       or jsonb_typeof(v_item -> 'quantity') is distinct from 'number' then
+      raise exception 'Dòng đơn thiếu giá hoặc số lượng.' using errcode = '22023';
+    end if;
+    v_price := (v_item ->> 'price')::numeric;
+    v_qty := (v_item ->> 'quantity')::numeric;
+    if v_price < 0 or v_qty < 1 or v_qty <> trunc(v_qty) then
+      raise exception 'Dòng đơn có giá hoặc số lượng không hợp lệ.' using errcode = '22023';
+    end if;
+    v_digital := coalesce(v_item ->> 'type', '') = 'digital';
+
+    select case when v_digital then p.price_digital else p.price_physical end
+      into v_list
+      from public.products p
+     where p.id = coalesce(nullif(v_item ->> 'productId', ''), v_item ->> 'id');
+    if found then
+      if coalesce(v_list, 0) <= 0 then
+        raise exception 'Sản phẩm không mở bán kênh này. Vui lòng xoá khỏi giỏ.' using errcode = '22023';
+      end if;
+      if not v_digital then
+        v_list := round(v_list * (1 - v_volume / 100) * (1 - v_economy / 100));
+      end if;
+      if v_price < v_list - 1 then
+        raise exception 'Đơn giá thấp hơn giá bán hiện tại. Vui lòng xoá sản phẩm khỏi giỏ rồi thêm lại.'
+          using errcode = '22023';
+      end if;
+    end if;
+
+    v_lines := v_lines + v_price * v_qty;
+    if not v_digital then
+      v_has_print := true;
+      v_print := v_print + v_price * v_qty;
+    end if;
+  end loop;
+
+  -- Phí ship/giảm giá/thuế khai trên đơn không được âm; chưa có khuyến mãi nên không trừ gì.
+  foreach v_field in array array[new.payment -> 'shippingFee', new.payment -> 'discount', new.payment -> 'tax'] loop
+    if v_field is not null and jsonb_typeof(v_field) <> 'null'
+       and (jsonb_typeof(v_field) <> 'number' or (v_field #>> '{}')::numeric < 0) then
+      raise exception 'Phí vận chuyển, giảm giá hoặc thuế không hợp lệ.' using errcode = '22023';
+    end if;
+  end loop;
+
+  v_min := v_lines + case when v_has_print and v_print < v_threshold then v_fee else 0 end - 1;
+  if coalesce(new.shipping_fee, 0) < 0 or new.total_amount < v_min then
+    raise exception 'Tổng tiền đơn thấp hơn tiền hàng và phí vận chuyển.' using errcode = '22023';
+  end if;
+  -- `payment.total` là số admin/khách nhìn thấy (mappers ưu tiên nó hơn total_amount).
+  foreach v_field in array array[new.payment -> 'total', new.payment #> '{transferInstructions,amount}'] loop
+    if v_field is not null and jsonb_typeof(v_field) <> 'null'
+       and (jsonb_typeof(v_field) <> 'number' or (v_field #>> '{}')::numeric < v_min) then
+      raise exception 'Số tiền thanh toán thấp hơn tiền hàng và phí vận chuyển.' using errcode = '22023';
+    end if;
+  end loop;
+  return new;
+end $fn$;
+
+drop trigger if exists trg_orders_price_floor on public.orders;
+create trigger trg_orders_price_floor
+  before insert on public.orders
+  for each row execute function public.fn_orders_price_floor();
+
+-- -----------------------------------------------------------------------------
+-- G — DB-4: xác nhận tiền thủ công trong MỘT transaction (chỉ admin).
+-- Công thức chia tiền vẫn ở client (`orderMoney.computeOrderMoney`) và truyền vào `p_items` /
+-- `p_snapshot`; hàm này lo tính nguyên tử: khoá dòng đơn, thay dòng tiền, đúng một giao dịch,
+-- cấp tệp qua `finalize_digital_delivery` (cùng luật chủ tệp + pricing_source).
+-- -----------------------------------------------------------------------------
+create or replace function public.confirm_manual_payment(
+  p_order_id text,
+  p_amount numeric,
+  p_method text default null,
+  p_note text default null,
+  p_items jsonb default '[]'::jsonb,
+  p_snapshot jsonb default '{}'::jsonb
+)
+returns jsonb
+language plpgsql security definer set search_path = public, pg_temp
+as $fn$
+declare
+  v_order public.orders%rowtype;
+  v_now timestamptz := now();
+begin
+  if not public.is_admin() then
+    raise exception 'Chỉ quản trị viên được xác nhận thanh toán.' using errcode = '42501';
+  end if;
+  if p_amount is null or p_amount <= 0 then
+    raise exception 'Số tiền xác nhận phải lớn hơn 0.' using errcode = '22023';
+  end if;
+
+  -- Khoá dòng đơn: phiên thứ hai chờ ở đây rồi thấy `paid`.
+  select * into v_order from public.orders where id = p_order_id for update;
+  if not found then
+    raise exception 'Không tìm thấy đơn hàng.' using errcode = '22023';
+  end if;
+  if v_order.payment_status = 'paid' then
+    return jsonb_build_object('status', 'already_confirmed');
+  end if;
+  if v_order.status = 'cancelled' or v_order.payment_status = 'refunded' then
+    raise exception 'Đơn đã huỷ hoặc đã hoàn tiền — không xác nhận thanh toán.' using errcode = '22023';
+  end if;
+  if jsonb_typeof(p_items) is distinct from 'array'
+     or jsonb_typeof(v_order.items) is distinct from 'array'
+     or jsonb_array_length(p_items) <> jsonb_array_length(v_order.items) then
+    raise exception 'Dòng tiền không khớp số dòng của đơn — tải lại đơn rồi thử lại.' using errcode = '22023';
+  end if;
+
+  -- Đơn chưa paid ⇒ mọi dòng tiền đang có là rác (xác nhận dở, hoặc client gửi lúc tạo đơn).
+  delete from public.order_items where order_id = p_order_id;
+  insert into public.order_items (
+    order_id, product_id, seller_type, fulfillment, quantity, unit_price, line_total,
+    workshop_id, designer_id, workshop_commission_percent_snapshot, royalty_percent_snapshot,
+    workshop_payout_amount, designer_payout_amount, platform_fee_amount)
+  select p_order_id, r.product_id, r.seller_type, r.fulfillment, r.quantity, r.unit_price, r.line_total,
+         r.workshop_id, r.designer_id, r.workshop_commission_percent_snapshot, r.royalty_percent_snapshot,
+         r.workshop_payout_amount, r.designer_payout_amount, r.platform_fee_amount
+    from jsonb_populate_recordset(null::public.order_items, p_items) r;
+
+  -- Lần xác nhận cũ (client nhiều bước) có thể đã ghi giao dịch paid ⇒ không ghi thêm.
+  if not exists (select 1 from public.payment_transactions t where t.order_id = p_order_id and t.status = 'paid') then
+    insert into public.payment_transactions (id, order_id, transaction_id, amount, payment_gateway, payload, status)
+    values (
+      'pay_' || p_order_id, p_order_id, 'manual_' || p_order_id, p_amount,
+      coalesce(nullif(btrim(p_method), ''), 'manual'),
+      jsonb_build_object('source', 'manual_confirmation', 'note', p_note,
+                         'actor_id', (select auth.uid()), 'confirmed_at', v_now),
+      'paid')
+    on conflict (transaction_id) do update
+      set amount = excluded.amount, payment_gateway = excluded.payment_gateway,
+          payload = excluded.payload, status = 'paid';
+  end if;
+
+  update public.orders o set
+    payment_status = 'paid',
+    payment = coalesce(o.payment, '{}'::jsonb)
+              || jsonb_build_object('isPaid', true, 'status', 'paid', 'paidDate', v_now),
+    status = case when o.status = 'pending_payment' then 'processing' else o.status end,
+    status_stage_index = greatest(coalesce(o.status_stage_index, 0), 1),
+    subtotal_amount               = (p_snapshot ->> 'subtotal_amount')::numeric,
+    vat_percent_snapshot          = (p_snapshot ->> 'vat_percent_snapshot')::numeric,
+    vat_amount                    = (p_snapshot ->> 'vat_amount')::numeric,
+    platform_fee_percent_snapshot = (p_snapshot ->> 'platform_fee_percent_snapshot')::numeric,
+    platform_fixed_fee_snapshot   = (p_snapshot ->> 'platform_fixed_fee_snapshot')::numeric,
+    platform_fee_amount           = (p_snapshot ->> 'platform_fee_amount')::numeric,
+    workshop_payout_amount        = (p_snapshot ->> 'workshop_payout_amount')::numeric,
+    designer_payout_amount        = (p_snapshot ->> 'designer_payout_amount')::numeric,
+    workshop_payout_status = 'unpaid',
+    designer_payout_status = 'unpaid',
+    updated_at = v_now
+   where o.id = p_order_id;
+
+  if exists (select 1 from public.order_items oi where oi.order_id = p_order_id and oi.fulfillment = 'digital') then
+    perform public.finalize_digital_delivery(p_order_id, null);
+  end if;
+
+  return jsonb_build_object('status', 'confirmed');
+end $fn$;
+
+revoke all on function public.confirm_manual_payment(text, numeric, text, text, jsonb, jsonb) from public, anon;
+grant execute on function public.confirm_manual_payment(text, numeric, text, text, jsonb, jsonb) to authenticated;
+
+-- -----------------------------------------------------------------------------
 -- E — refund_order: retry idempotent, nhưng amount khác bản ghi cũ ⇒ 23505 (không âm thầm trả)
 -- Giữ validate full-only + bắt buộc lý do như #15.
 -- -----------------------------------------------------------------------------
@@ -353,27 +572,78 @@ grant execute on function public.refund_order(text,numeric,text) to service_role
 -- =============================================================================
 
 -- =============================================================================
--- 2026-12-14: xác minh tệp in phía máy chủ + cho xưởng ĐƯỢC GIAO tải đúng tệp của đơn đang làm.
--- Chỉ đơn đã trả tiền, chưa kết thúc. Tệp phải thuộc đúng chủ sản phẩm: policy digital_assets
--- cho designer tự gắn tệp vào bất kỳ product_id nào nên KHÔNG tin riêng product_id.
+-- 2026-12-14 (UP-1): tệp in khách tải lên — bucket private `print-files`.
+-- Path: print/<auth.uid()>/<draft_id>/<uuid>.<ext>, tối đa 50 MB. Không có policy UPDATE
+-- (không ghi đè được), không có policy nào cho anon.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('print-files', 'print-files', false, 52428800, null)
+on conflict (id) do update set public = false, file_size_limit = 52428800, allowed_mime_types = null;
+
+-- uid chủ thư mục nếu path đúng quy ước, ngược lại null.
+create or replace function public.fn_print_path_owner(p_path text)
+returns text language sql immutable set search_path = public as $fn$
+  select case
+    when p_path like 'print/%'
+     and p_path ~* '^print/[0-9a-f-]{36}/[a-z0-9_-]+/[a-z0-9_-]+\.(stl|step|stp|3mf|obj|zip)$'
+    then split_part(p_path, '/', 2)
+  end
+$fn$;
+
+-- Tệp đang được một đơn CHƯA KẾT THÚC của chính người gọi tham chiếu ⇒ không được xoá.
+create or replace function public.fn_print_file_in_use(p_path text)
+returns boolean language sql stable security definer set search_path = public as $fn$
+  select exists (
+    select 1 from public.orders o
+     where o.user_id = (select auth.uid())
+       and o.status not in ('completed', 'cancelled')
+       and o.items @> jsonb_build_array(jsonb_build_object('printFile', jsonb_build_object('path', p_path))))
+$fn$;
+
+-- Xưởng Verified được giao đơn đã trả tiền, chưa huỷ. Path phải nằm dưới thư mục của CHỦ ĐƠN:
+-- `orders.items` do client gửi nên không được tin path trỏ sang người khác.
+create or replace function public.fn_workshop_can_read_upload(p_path text)
+returns boolean language sql stable security definer set search_path = public as $fn$
+  select exists (
+    select 1 from public.orders o
+      join public.workshop_profiles wp
+        on wp.partner_id = o.assigned_workshop_id
+       and wp.verified_status = 'Verified'
+       and wp.user_id::text = (select auth.uid())::text
+     where o.payment_status = 'paid'
+       and o.status <> 'cancelled'
+       and o.user_id::text = public.fn_print_path_owner(p_path)
+       and o.items @> jsonb_build_array(jsonb_build_object('printFile',
+             jsonb_build_object('source', 'custom_upload', 'path', p_path))))
+$fn$;
+
+-- Xác minh tệp in phía máy chủ. Chỉ đơn đã trả tiền, chưa kết thúc; admin hoặc xưởng được giao.
+--   * Dòng catalog: (order_id, product_id, path trong `cad-files`). Tệp phải thuộc đúng chủ sản
+--     phẩm: policy digital_assets cho designer tự gắn tệp nên KHÔNG tin riêng product_id.
+--   * Dòng khách tải lên: (order_id, NULL, path trong `print-files`). Object phải tồn tại và nằm
+--     dưới thư mục của chủ đơn (đơn khách vãng lai không bao giờ xác minh được).
 create or replace function public.fn_order_print_files(p_order_ids text[])
 returns table (order_id text, product_id text, storage_path text)
 language sql stable security definer set search_path = public as $fn$
-  select distinct o.id, da.product_id, da.storage_path
-    from public.orders o
-   cross join lateral jsonb_array_elements(coalesce(o.items, '[]'::jsonb)) it
+  with allowed as (
+    select o.id, o.user_id,
+           case when jsonb_typeof(o.items) = 'array' then o.items else '[]'::jsonb end as items
+      from public.orders o
+     where o.id = any (p_order_ids)
+       and o.payment_status = 'paid'
+       and o.status not in ('completed', 'cancelled')
+       and (public.is_admin() or exists (
+             select 1 from public.workshop_profiles wp
+              where wp.user_id::text = (select auth.uid())::text
+                and wp.partner_id = o.assigned_workshop_id
+                and wp.verified_status = 'Verified'))
+  )
+  select a.id, da.product_id, da.storage_path
+    from allowed a
+   cross join lateral jsonb_array_elements(a.items) it
     join public.products p on p.id = it ->> 'productId'
     join public.digital_assets da on da.product_id = p.id
     join storage.objects so on so.bucket_id = 'cad-files' and so.name = da.storage_path
-   where o.id = any (p_order_ids)
-     and coalesce(it ->> 'type', '') <> 'digital'
-     and o.payment_status = 'paid'
-     and o.status not in ('completed', 'cancelled')
-     and (public.is_admin() or exists (
-           select 1 from public.workshop_profiles wp
-            where wp.user_id::text = (select auth.uid())::text
-              and wp.partner_id = o.assigned_workshop_id
-              and wp.verified_status = 'Verified'))
+   where coalesce(it ->> 'type', '') <> 'digital'
      and case
            when p.designer_id is not null then
              da.designer_id = p.designer_id
@@ -382,6 +652,14 @@ language sql stable security definer set search_path = public as $fn$
            else exists (select 1 from public.user_profiles up
                          where up.id = da.designer_id and up.role = 'admin')
          end
+  union
+  select a.id, null::text, so.name
+    from allowed a
+   cross join lateral jsonb_array_elements(a.items) it
+    join storage.objects so on so.bucket_id = 'print-files' and so.name = it -> 'printFile' ->> 'path'
+   where coalesce(it ->> 'type', '') <> 'digital'
+     and it -> 'printFile' ->> 'source' = 'custom_upload'
+     and public.fn_print_path_owner(so.name) = a.user_id::text
 $fn$;
 
 create or replace function public.fn_workshop_can_read_print_file(p_path text)
@@ -391,15 +669,47 @@ language sql stable security definer set search_path = public as $fn$
     select 1 from public.orders o
      cross join lateral public.fn_order_print_files(array[o.id]) f
      where o.assigned_workshop_id = public.current_workshop_partner_id()
+       and f.product_id is not null
        and f.storage_path = p_path)
 $fn$;
 
 revoke all on function public.fn_order_print_files(text[]) from public, anon;
 revoke all on function public.fn_workshop_can_read_print_file(text) from public, anon;
+revoke all on function public.fn_print_file_in_use(text) from public, anon;
+revoke all on function public.fn_workshop_can_read_upload(text) from public, anon;
 grant execute on function public.fn_order_print_files(text[]) to authenticated;
 grant execute on function public.fn_workshop_can_read_print_file(text) to authenticated;
+grant execute on function public.fn_print_file_in_use(text) to authenticated;
+grant execute on function public.fn_workshop_can_read_upload(text) to authenticated;
 
 drop policy if exists vcube_cad_files_workshop_print_read on storage.objects;
 create policy vcube_cad_files_workshop_print_read on storage.objects
   for select to authenticated
   using (bucket_id = 'cad-files' and public.fn_workshop_can_read_print_file(name));
+
+drop policy if exists vcube_print_files_owner_insert on storage.objects;
+create policy vcube_print_files_owner_insert on storage.objects
+  for insert to authenticated
+  with check (bucket_id = 'print-files' and public.fn_print_path_owner(name) = (select auth.uid())::text);
+
+drop policy if exists vcube_print_files_owner_select on storage.objects;
+create policy vcube_print_files_owner_select on storage.objects
+  for select to authenticated
+  using (bucket_id = 'print-files' and public.fn_print_path_owner(name) = (select auth.uid())::text);
+
+drop policy if exists vcube_print_files_owner_delete on storage.objects;
+create policy vcube_print_files_owner_delete on storage.objects
+  for delete to authenticated
+  using (bucket_id = 'print-files'
+         and public.fn_print_path_owner(name) = (select auth.uid())::text
+         and not public.fn_print_file_in_use(name));
+
+drop policy if exists vcube_print_files_workshop_read on storage.objects;
+create policy vcube_print_files_workshop_read on storage.objects
+  for select to authenticated
+  using (bucket_id = 'print-files' and public.fn_workshop_can_read_upload(name));
+
+drop policy if exists vcube_print_files_admin_read on storage.objects;
+create policy vcube_print_files_admin_read on storage.objects
+  for select to authenticated
+  using (bucket_id = 'print-files' and public.is_admin());

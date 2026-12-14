@@ -8,7 +8,7 @@ describe('getOrderPrintFiles', () => {
     const original = supabase.rpc;
     (supabase as unknown as { rpc: unknown }).rpc = async () => ({
       data: [
-        { order_id: 'o1', product_id: 'ana-1', storage_path: 'print/u1/d1/f.stl' },
+        { order_id: 'o1', product_id: null, storage_path: 'print/u1/d1/f.stl' },
         { order_id: 'o1', product_id: 'p1', storage_path: 'cad/u2/x/f.stl' },
       ],
       error: null,

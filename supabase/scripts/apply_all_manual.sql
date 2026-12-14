@@ -1,7 +1,7 @@
 -- ##############################################################################
 -- VCUBE — FILE GỘP ĐỂ DÁN 1 LẦN VÀO SUPABASE SQL EDITOR
 -- ##############################################################################
--- ĐÂY KHÔNG PHẢI MIGRATION. Đây chỉ là bản gộp tiện dụng của 11 file migration +
+-- ĐÂY KHÔNG PHẢI MIGRATION. Đây chỉ là bản gộp tiện dụng của 15 file migration +
 -- script cấp quyền admin, sinh tự động từ đúng nội dung gốc (không sửa 1 ký tự SQL).
 -- Nguồn sự thật vẫn là:
 --   supabase/migrations/20260900_rls_helpers.sql
@@ -15,6 +15,10 @@
 --   supabase/migrations/20261012130000_orders_broadcast.sql
 --   supabase/migrations/20261013090000_sec01_payout_table.sql
 --   supabase/migrations/20261013110000_storage_scheme.sql
+--   supabase/migrations/20261024090000_designer_publish.sql
+--   supabase/migrations/20261112_runtime_reconciliation.sql
+--   supabase/migrations/20261113_admin_containment.sql
+--   supabase/migrations/20261114_w21_containment.sql
 --   supabase/scripts/bootstrap_admin.sql
 --
 -- ⚠️⚠️ FREEZE ĐANG BẬT (T0A-4 → T23): TUYỆT ĐỐI KHÔNG dán file này lên prod.
@@ -41,18 +45,18 @@
 --     trị admin đã nhập thật.
 --
 -- SAU KHI CHẠY, kiểm chứng bằng 3 cách:
---   a) Xem kết quả PHẦN 13 ngay dưới đáy file này (chỉ đọc, in ra PASS/FAIL từng mục).
+--   a) Xem kết quả PHẦN 17 ngay dưới đáy file này (chỉ đọc, in ra PASS/FAIL từng mục).
 --   b) Trong SQL Editor: chạy supabase/diagnostics/verify_admin_settings.sql
 --   c) Trong repo:  node scripts/inspect-db.mjs   (phải đủ 32/32 mục trong
 --                   DANH SÁCH ĐỐI CHIẾU của chính script đó; hiện phủ 31 bảng khai báo
 --                   trong 20260901_baseline_schema.sql, cộng view pricing_config)
 --                   node scripts/verify-rls.mjs   (0 FAIL)
 --
--- THỨ TỰ BẮT BUỘC: phần 1 -> 11. Phần 12 chạy sau cùng và tùy chọn (phải sửa email).
+-- THỨ TỰ BẮT BUỘC: phần 1 -> 15. Phần 16 chạy sau cùng và tùy chọn (phải sửa email).
 -- ##############################################################################
 
 -- ##############################################################################
--- PHẦN 1/12 — supabase/migrations/20260900_rls_helpers.sql
+-- PHẦN 1/16 — supabase/migrations/20260900_rls_helpers.sql
 -- RLS HELPERS — bắt buộc chạy TRƯỚC. Định nghĩa public.current_app_role() + public.is_admin() + public.is_admin_or_lab().
 -- ##############################################################################
 
@@ -112,7 +116,7 @@ comment on function public.current_app_role() is
   'VCUBE: vai tro that cua nguoi goi (public.user_profiles.role). Khong dung user_metadata.';
 
 -- ##############################################################################
--- PHẦN 2/12 — supabase/migrations/20260901_baseline_schema.sql
+-- PHẦN 2/16 — supabase/migrations/20260901_baseline_schema.sql
 -- BASELINE SCHEMA — bảng, cột, index, ràng buộc, hàm, trigger, bucket, seed. Có cả `alter table` idempotent cho bảng ĐÃ TỒN TẠI.
 -- ##############################################################################
 
@@ -1980,8 +1984,8 @@ commit;
 -- ==============================================================================
 
 -- ##############################################################################
--- PHẦN 3/12 — supabase/migrations/20261010_harden_rls.sql
--- HARDEN RLS — toàn bộ policy do file này tạo (90 policy bảng + 16 policy storage). Tự dọn policy cũ/lạ.
+-- PHẦN 3/16 — supabase/migrations/20261010_harden_rls.sql
+-- HARDEN RLS — toàn bộ policy do file này tạo (90 policy bảng + 21 policy storage). Tự dọn policy cũ/lạ.
 -- ##############################################################################
 
 -- ==============================================================================
@@ -2798,7 +2802,12 @@ drop policy if exists vcube_orders_workshop_read on public.orders;
 create policy vcube_orders_workshop_read on public.orders
   for select to authenticated
   using (assigned_workshop_id is not null
-         and assigned_workshop_id = public.current_workshop_partner_id());
+         and assigned_workshop_id = public.current_workshop_partner_id()
+         -- Đơn chứa liên hệ khách: chỉ xưởng đang `Verified` (Pending/Suspended không đọc).
+         and exists (select 1 from public.workshop_profiles wp
+                      where wp.user_id::text = (select auth.uid())::text
+                        and wp.partner_id = orders.assigned_workshop_id
+                        and wp.verified_status = 'Verified'));
 
 drop policy if exists vcube_orders_workshop_update_progress on public.orders;
 create policy vcube_orders_workshop_update_progress on public.orders
@@ -3166,6 +3175,11 @@ declare
     'vcube_cad_files_admin_all',
     'vcube_cad_files_order_files_read',
     'vcube_cad_files_workshop_print_read',         -- #16: xưởng được giao tải tệp in
+    'vcube_print_files_owner_insert',              -- #16 UP-1: bucket print-files
+    'vcube_print_files_owner_select',
+    'vcube_print_files_owner_delete',
+    'vcube_print_files_workshop_read',
+    'vcube_print_files_admin_read',
     -- #16 (20261114_w21_containment.sql) tách `digital_owner_rw`/`cad_owner_rw` (ALL) thành 4 policy
     -- mỗi scheme để UPDATE/DELETE mang guard "tệp đã bán" (`fn_asset_sold`). Tên cũ giữ lại cho
     -- DB chưa chạy #16 ⇒ bước 8.2 không dọn nhầm.
@@ -3416,7 +3430,7 @@ commit;
 
 
 -- ##############################################################################
--- PHẦN 4/12 — supabase/migrations/20261011090000_sec01_designer_payout_hotfix.sql
+-- PHẦN 4/16 — supabase/migrations/20261011090000_sec01_designer_payout_hotfix.sql
 -- SEC-01 HOTFIX — thu hẹp SELECT designer_profiles xuống danh sách cột an toàn; đọc 3 cột nhận tiền qua 2 RPC security definer.
 -- ##############################################################################
 
@@ -3454,7 +3468,7 @@ grant execute on function public.admin_get_designer_payout(uuid) to authenticate
 commit;
 
 -- ##############################################################################
--- PHẦN 5/12 — supabase/migrations/20261011100000_signup_role_designer.sql
+-- PHẦN 5/16 — supabase/migrations/20261011100000_signup_role_designer.sql
 -- T58 — đăng ký tự phục vụ vai trò designer với guard ĐÓNG (không bao giờ cấp admin); trigger tạo profile tự động.
 -- ##############################################################################
 
@@ -3542,7 +3556,7 @@ $do$;
 commit;
 
 -- ##############################################################################
--- PHẦN 6/12 — supabase/migrations/20261011110000_designer_profile_column_guard.sql
+-- PHẦN 6/16 — supabase/migrations/20261011110000_designer_profile_column_guard.sql
 -- SEC-02 — trigger chặn chủ hồ sơ thiết kế tự nâng quyền (royalty_percent / verified_status / total_sales).
 -- ##############################################################################
 
@@ -3642,7 +3656,7 @@ $do$;
 commit;
 
 -- ##############################################################################
--- PHẦN 7/12 — supabase/migrations/20261012090000_sec02_open_requests.sql
+-- PHẦN 7/16 — supabase/migrations/20261012090000_sec02_open_requests.sql
 -- SEC-02 — chợ yêu cầu CAD mở: view definer chỉ phơi cột brief + RPC claim nguyên tử; GỠ nhánh `designer_id is null` khỏi policy designer.
 -- ##############################################################################
 
@@ -3760,7 +3774,7 @@ create policy vcube_custom_design_requests_designer_update
 commit;
 
 -- ##############################################################################
--- PHẦN 8/12 — supabase/migrations/20261012100000_check_constraints.sql
+-- PHẦN 8/16 — supabase/migrations/20261012100000_check_constraints.sql
 -- DB-03/DB-04 — CHECK enum-like cho orders.payment_status + kyc_records.status (NOT VALID; VALIDATE do người vận hành).
 -- ##############################################################################
 
@@ -3897,7 +3911,7 @@ commit;
 --    order by conname;
 
 -- ##############################################################################
--- PHẦN 9/12 — supabase/migrations/20261012130000_orders_broadcast.sql
+-- PHẦN 9/16 — supabase/migrations/20261012130000_orders_broadcast.sql
 -- T35 — trigger phát realtime tối thiểu {id,status} lên kênh riêng tư orders:admin + policy realtime.messages chỉ admin.
 -- ##############################################################################
 
@@ -4018,7 +4032,7 @@ $do$;
 commit;
 
 -- ##############################################################################
--- PHẦN 10/12 — supabase/migrations/20261013090000_sec01_payout_table.sql
+-- PHẦN 10/16 — supabase/migrations/20261013090000_sec01_payout_table.sql
 -- SEC-01/T20 — bảng designer_payout_info tách PII thanh toán khỏi designer_profiles; 4 policy (chủ sở hữu + admin), RPC upsert_my_payout_info.
 -- ##############################################################################
 
@@ -4205,7 +4219,7 @@ grant execute on function public.upsert_my_payout_info(text, text, text) to auth
 commit;
 
 -- ##############################################################################
--- PHẦN 11/12 — supabase/migrations/20261013110000_storage_scheme.sql
+-- PHẦN 11/16 — supabase/migrations/20261013110000_storage_scheme.sql
 -- T25 — storage scheme cad/<uid>/<uuid>/<file> + policy vcube_cad_files_cad_owner_rw (chủ file tự đọc/ghi/xoá).
 -- ##############################################################################
 
@@ -4290,7 +4304,2086 @@ $do$;
 commit;
 
 -- ##############################################################################
--- PHẦN 12/12 — supabase/scripts/bootstrap_admin.sql
+-- PHẦN 12/16 — supabase/migrations/20261024090000_designer_publish.sql
+-- Designer tự đăng sản phẩm của mình (chưa xuất bản).
+-- ##############################################################################
+
+-- ============================================================================
+-- 20261024090000 — Designer tự đăng bán sản phẩm (products.designer_id + 4 policy)
+--
+-- TRẠNG THÁI: ĐÃ ÁP lên production 2026-10-23 (chủ dự án chạy APPLY-TODAY.sql qua SQL Editor).
+-- File này ghi lại đúng SQL đã áp để repo khớp DB (không chạy lại nếu DB đã có — idempotent nhờ if not exists/drop policy if exists).
+--
+-- BỐI CẢNH: verify real-account 2026-10-23 cho thấy designer upload file + digital_assets OK nhưng
+-- INSERT products bị RLS 42501 vì bảng chỉ có public-read (status published) + admin-all.
+-- FL-2a cần designer tạo sản phẩm CHƯA xuất bản; admin vẫn là bên publish.
+--
+-- LUẬT: designer chỉ đọc/thêm/sửa/xoá sản phẩm CỦA MÌNH và ở trạng thái chưa xuất bản
+-- (lower(status) in ('under review','pending','draft')). Không tự publish. Sản phẩm pending không lộ public.
+-- ============================================================================
+
+alter table public.products
+  add column if not exists designer_id uuid references auth.users(id) on delete set null;
+
+create index if not exists idx_products_designer_id on public.products(designer_id);
+
+-- (1) Designer đọc được sản phẩm của mình ở MỌI trạng thái (để quản lý/duyệt trong /designer).
+drop policy if exists vcube_products_designer_read_own on public.products;
+create policy vcube_products_designer_read_own on public.products
+  for select to authenticated
+  using (designer_id = (select auth.uid()));
+
+-- (2) Designer INSERT sản phẩm mới: phải là của mình và status='pending'.
+drop policy if exists vcube_products_designer_insert_pending on public.products;
+create policy vcube_products_designer_insert_pending on public.products
+  for insert to authenticated
+  with check (designer_id = (select auth.uid()) and lower(status) in ('under review','pending','draft'));
+
+-- (3) Designer UPDATE: chỉ sản phẩm CỦA MÌNH và còn pending (không tự publish).
+drop policy if exists vcube_products_designer_update_pending on public.products;
+create policy vcube_products_designer_update_pending on public.products
+  for update to authenticated
+  using (designer_id = (select auth.uid()) and lower(status) in ('under review','pending','draft'))
+  with check (designer_id = (select auth.uid()) and lower(status) in ('under review','pending','draft'));
+
+-- (4) Designer DELETE: chỉ sản phẩm CỦA MÌNH và còn pending.
+drop policy if exists vcube_products_designer_delete_pending on public.products;
+create policy vcube_products_designer_delete_pending on public.products
+  for delete to authenticated
+  using (designer_id = (select auth.uid()) and lower(status) in ('under review','pending','draft'));
+
+-- ##############################################################################
+-- PHẦN 13/16 — supabase/migrations/20261112_runtime_reconciliation.sql
+-- Gộp function drift + containment P0.
+-- ##############################################################################
+
+-- =============================================================================
+-- VCUBE — #14 RUNTIME RECONCILIATION (2026-11-12)
+-- Mục đích: đưa 6 function drift + containment đã áp vào chuỗi migration để
+-- `supabase db reset` tái lập DB trắng KHÔNG cần scripts/sql thủ công.
+-- Idempotent: create or replace / if not exists / drop policy if exists.
+-- KHÔNG thay đổi schema/cột ngoài các object dưới đây.
+--
+-- Điều kiện: chạy sau 13 migration trước (baseline đã sửa thứ tự warranty/order_files/
+-- designer_profiles để apply sạch DB trắng).
+-- Rollback: không có script rollback riêng cho #14 — mọi object idempotent
+--   (create or replace / if not exists / drop policy if exists), lùi bằng khối ROLLBACK
+--   ở cuối #15/#16 hoặc bản backup chụp trước khi áp.
+-- =============================================================================
+
+-- ===== from scripts/sql/2026-11-09-order-atomic.sql =====
+-- ============================================================================
+-- PR-3 — SERVER BOUNDARY ATOMIC cho luồng đặt hàng
+--
+-- CHƯA ÁP PRODUCTION. Chạy sau:
+--   supabase/migrations/20261024090000_designer_publish.sql
+--   scripts/sql/2026-11-09-digital-delivery.sql   (RPC finalize_digital_delivery)
+--
+-- MỤC TIÊU
+--   1) `create_order_atomic(p_order jsonb, p_items jsonb, p_idempotency_key text)`
+--      ghi `orders` + `order_items` trong MỘT transaction; idempotent theo khoá
+--      idempotency (unique index trên `orders.idempotency_key`).
+--   2) `confirm_payment_atomic(p_order_id text, p_ref text)`
+--      admin xác nhận đã nhận tiền: `orders.payment_status='paid'` +
+--      `payment_transactions` + giao file số (`finalize_digital_delivery`) — atomic,
+--      idempotent theo `payment_transactions.transaction_id` (UNIQUE sẵn có).
+--
+-- QUYẾT ĐỊNH VỀ ANON (ghi rõ theo yêu cầu PR)
+--   Guest checkout LÀ luồng có thật (`vcube_orders_guest_insert` cho anon +
+--   CheckoutView cho phép đặt không cần tài khoản). Vì vậy `create_order_atomic`
+--   ĐƯỢC grant cho `anon` nhưng tự kiểm tra lại TOÀN BỘ điều kiện của policy:
+--     * `user_id` LUÔN = `auth.uid()` (anon ⇒ null) — không tin `p_order.user_id`;
+--     * `secure_access_token` do SERVER sinh (không nhận token yếu từ client);
+--     * `customer_email` không rỗng; `items` là jsonb array;
+--     * trạng thái khởi tạo bị ÉP: `status='pending_payment'`, `status_stage_index=0`;
+--     * `payment_status` chỉ nhận `awaiting_payment|cod|unpaid` — client KHÔNG được
+--       tạo đơn `paid` (nếu không sẽ tự cấp file số qua finalize_digital_delivery).
+--   `confirm_payment_atomic` thì KHÔNG grant anon: chỉ admin (hoặc service_role).
+-- ============================================================================
+
+-- ---------------------------------------------------------------------------
+-- 0) KHOÁ IDEMPOTENCY CHO `orders`
+--    Bảng hiện CHƯA có cột này. Unique index có điều kiện để các đơn cũ (NULL)
+--    không vướng ràng buộc.
+-- ---------------------------------------------------------------------------
+alter table public.orders add column if not exists idempotency_key text;
+
+create unique index if not exists ux_orders_idempotency_key
+  on public.orders (idempotency_key)
+  where idempotency_key is not null;
+
+comment on column public.orders.idempotency_key is
+  'Khoá idempotency do client sinh cho MỖI lần đặt hàng (retry dùng lại cùng khoá). UNIQUE có điều kiện.';
+
+-- ---------------------------------------------------------------------------
+-- 1) TẠO ĐƠN ATOMIC
+--
+--    p_order  : snapshot đơn (snake_case) — CHỈ các trường được whitelist dưới đây
+--               được đọc; mọi khoá khác bị bỏ qua.
+--    p_items  : jsonb array dòng `order_items` (có thể '[]'). Mỗi phần tử cần:
+--               product_id, seller_type ('platform'|'designer'),
+--               fulfillment ('print'|'digital'), quantity, unit_price, line_total;
+--               tuỳ chọn: id, workshop_id, designer_id, *snapshot.
+--               Hiện CheckoutView gửi [] vì seller_type/royalty chỉ được chốt khi
+--               admin xác nhận tiền (FL-7); khi có dữ liệu thật thì insert cùng
+--               transaction với `orders`.
+--    p_idempotency_key : BẮT BUỘC, >= 16 ký tự (client: crypto.randomUUID()).
+--
+--    Trả về: order_id, order_number, secure_access_token của đơn VỪA TẠO hoặc đơn
+--    ĐÃ TẠO TRƯỚC ĐÓ với cùng khoá (idempotent). `created` = true/false ở cột
+--    thứ tư để caller biết đây là lần tạo mới hay lần retry.
+-- ---------------------------------------------------------------------------
+create or replace function public.create_order_atomic(
+  p_order            jsonb,
+  p_items            jsonb,
+  p_idempotency_key  text
+)
+returns table (
+  order_id             text,
+  order_number         text,
+  secure_access_token  text,
+  created              boolean
+)
+language plpgsql
+security definer
+set search_path = public
+as $fn$
+declare
+  v_uid             uuid := (select auth.uid());
+  v_key             text := nullif(btrim(coalesce(p_idempotency_key, '')), '');
+  v_existing        public.orders%rowtype;
+  v_id              text;
+  v_order_number    text;
+  v_old_number      text;
+  v_payment         jsonb;
+  v_token           text;
+  v_payment_status  text;
+  v_customer_email  text;
+  v_assigned        text;
+  v_attempt         int := 0;
+  v_item            jsonb;
+  v_item_id         uuid;
+begin
+  if p_order is null or jsonb_typeof(p_order) <> 'object' then
+    raise exception 'Dữ liệu đơn hàng không hợp lệ.' using errcode = '22023';
+  end if;
+
+  if v_key is null or length(v_key) < 16 then
+    raise exception 'Thiếu hoặc sai khoá idempotency (cần >= 16 ký tự).' using errcode = '22023';
+  end if;
+
+  if p_items is not null and jsonb_typeof(p_items) <> 'array' then
+    raise exception 'Danh sách dòng đơn (p_items) phải là JSON array.' using errcode = '22023';
+  end if;
+
+  -- (1) Idempotency — đã có đơn với cùng khoá thì trả lại đơn đó.
+  select * into v_existing
+    from public.orders o
+   where o.idempotency_key = v_key;
+
+  if found then
+    if v_existing.user_id is not distinct from v_uid then
+      return query select v_existing.id, v_existing.order_number,
+                          v_existing.secure_access_token, false;
+      return;
+    end if;
+    raise exception 'Khoá idempotency đã dùng cho một đơn khác.' using errcode = '23505';
+  end if;
+
+  -- (2) Kiểm tra tối thiểu — phản chiếu policy `vcube_orders_guest_insert`.
+  v_customer_email := nullif(btrim(coalesce(p_order ->> 'customer_email', '')), '');
+  if v_customer_email is null then
+    raise exception 'Đơn hàng thiếu email liên hệ.' using errcode = '22023';
+  end if;
+
+  if p_order -> 'items' is null or jsonb_typeof(p_order -> 'items') <> 'array' then
+    raise exception 'Đơn hàng thiếu snapshot items (JSON array).' using errcode = '22023';
+  end if;
+
+  -- (3) Trạng thái khởi tạo bị ÉP bởi server (không tin client).
+  v_payment_status := nullif(btrim(coalesce(p_order ->> 'payment_status', '')), '');
+  if v_payment_status is null
+     or v_payment_status not in ('awaiting_payment', 'cod', 'unpaid') then
+    v_payment_status := 'awaiting_payment';
+  end if;
+
+  -- Khách được CHỌN xưởng, nhưng chỉ trong các xưởng đã duyệt; admin gán tuỳ ý.
+  v_assigned := nullif(btrim(coalesce(p_order ->> 'assigned_workshop_id', '')), '');
+  if v_assigned is not null and not public.is_admin() and not exists (
+    select 1 from public.workshop_profiles wp
+     where wp.partner_id = v_assigned and wp.verified_status = 'Verified'
+  ) then
+    raise exception 'Xưởng đã chọn hiện không nhận đơn. Vui lòng chọn xưởng khác.' using errcode = '22023';
+  end if;
+
+  v_id := nullif(btrim(coalesce(p_order ->> 'id', '')), '');
+  if v_id is null then
+    v_id := 'ord-' || replace(gen_random_uuid()::text, '-', '');
+  end if;
+
+  v_order_number := nullif(btrim(coalesce(p_order ->> 'order_number', '')), '');
+  if v_order_number is null then
+    v_order_number := '#LAYTR1X-' || lpad(floor(random() * 1000000000000)::bigint::text, 12, '0');
+  end if;
+  v_payment := coalesce(p_order -> 'payment', '{}'::jsonb);
+
+  -- Token tra cứu do SERVER sinh — không nhận token do client gửi.
+  v_token := 'sec_' || replace(gen_random_uuid()::text, '-', '');
+
+  -- (4) Insert `orders` + `order_items` trong cùng transaction. Vòng lặp chỉ để
+  --     xử lý tranh chấp UNIQUE (idempotency/order_number/id), không bắt lỗi khác.
+  loop
+    v_attempt := v_attempt + 1;
+    begin
+      insert into public.orders (
+        id, order_number, user_id, date, estimated_delivery,
+        status, status_stage_index, layer_progress,
+        customer_email, customer_name, customer_phone, customer_type,
+        total_amount, shipping_fee, payment_method, payment_status,
+        secure_access_token, items, shipping_address, carrier, payment,
+        assigned_workshop_id, notes, idempotency_key, created_at, updated_at
+      ) values (
+        v_id,
+        v_order_number,
+        v_uid,
+        coalesce(nullif(btrim(p_order ->> 'date'), '')::timestamptz, now()),
+        coalesce(p_order ->> 'estimated_delivery', ''),
+        'pending_payment',
+        0,
+        0,
+        v_customer_email,
+        coalesce(p_order ->> 'customer_name', ''),
+        coalesce(p_order ->> 'customer_phone', ''),
+        case when v_uid is null then 'guest' else 'registered' end,
+        coalesce(nullif(p_order ->> 'total_amount', '')::numeric, 0),
+        coalesce(nullif(p_order ->> 'shipping_fee', '')::numeric, 0),
+        coalesce(nullif(btrim(p_order ->> 'payment_method'), ''), 'cod'),
+        v_payment_status,
+        v_token,
+        coalesce(p_order -> 'items', '[]'::jsonb),
+        coalesce(p_order -> 'shipping_address', '{}'::jsonb),
+        coalesce(p_order -> 'carrier', '{}'::jsonb),
+        v_payment,
+        v_assigned,
+        coalesce(p_order ->> 'notes', ''),
+        v_key,
+        now(),
+        now()
+      );
+
+      -- Dòng tiền (nếu caller đã biết seller_type/royalty). Không suy đoán:
+      -- thiếu seller_type hợp lệ ⇒ raise, caller phải gửi dữ liệu thật.
+      if p_items is not null and jsonb_array_length(p_items) > 0 then
+        if jsonb_array_length(p_items) > 200 then
+          raise exception 'Đơn hàng có quá nhiều dòng (tối đa 200).' using errcode = '22023';
+        end if;
+
+        for v_item in select * from jsonb_array_elements(p_items)
+        loop
+          if jsonb_typeof(v_item) <> 'object' then
+            raise exception 'Dòng đơn không hợp lệ (phải là object).' using errcode = '22023';
+          end if;
+          if nullif(btrim(coalesce(v_item ->> 'product_id', '')), '') is null then
+            raise exception 'Dòng đơn thiếu product_id.' using errcode = '22023';
+          end if;
+          if coalesce(v_item ->> 'seller_type', '') not in ('platform', 'designer') then
+            raise exception 'Dòng đơn thiếu seller_type hợp lệ (platform|designer).' using errcode = '22023';
+          end if;
+          if coalesce(v_item ->> 'fulfillment', '') not in ('print', 'digital') then
+            raise exception 'Dòng đơn thiếu fulfillment hợp lệ (print|digital).' using errcode = '22023';
+          end if;
+
+          v_item_id := null;
+          if nullif(btrim(coalesce(v_item ->> 'id', '')), '') is not null then
+            v_item_id := (v_item ->> 'id')::uuid;
+          else
+            v_item_id := gen_random_uuid();
+          end if;
+
+          insert into public.order_items (
+            id, order_id, product_id, seller_type, fulfillment, quantity,
+            unit_price, line_total, workshop_id, designer_id,
+            workshop_commission_percent_snapshot, royalty_percent_snapshot,
+            workshop_payout_amount, designer_payout_amount, platform_fee_amount
+          ) values (
+            v_item_id,
+            v_id,
+            v_item ->> 'product_id',
+            v_item ->> 'seller_type',
+            v_item ->> 'fulfillment',
+            coalesce(nullif(v_item ->> 'quantity', '')::int, 1),
+            coalesce(nullif(v_item ->> 'unit_price', '')::numeric, 0),
+            coalesce(nullif(v_item ->> 'line_total', '')::numeric, 0),
+            nullif(btrim(coalesce(v_item ->> 'workshop_id', '')), ''),
+            (nullif(btrim(coalesce(v_item ->> 'designer_id', '')), ''))::uuid,
+            (nullif(v_item ->> 'workshop_commission_percent_snapshot', ''))::numeric,
+            (nullif(v_item ->> 'royalty_percent_snapshot', ''))::numeric,
+            (nullif(v_item ->> 'workshop_payout_amount', ''))::numeric,
+            (nullif(v_item ->> 'designer_payout_amount', ''))::numeric,
+            (nullif(v_item ->> 'platform_fee_amount', ''))::numeric
+          );
+        end loop;
+      end if;
+
+      exit;
+    exception when unique_violation then
+      if v_attempt >= 3 then
+        raise;
+      end if;
+
+      -- Tranh chấp idempotency: một transaction khác vừa tạo đơn cùng khoá.
+      select * into v_existing
+        from public.orders o
+       where o.idempotency_key = v_key;
+      if found and v_existing.user_id is not distinct from v_uid then
+        return query select v_existing.id, v_existing.order_number,
+                            v_existing.secure_access_token, false;
+        return;
+      end if;
+
+      -- Tranh chấp id/order_number: sinh lại phần bị trùng rồi thử lại.
+      if exists (select 1 from public.orders o where o.id = v_id) then
+        v_id := 'ord-' || replace(gen_random_uuid()::text, '-', '');
+      end if;
+      if exists (select 1 from public.orders o where o.order_number = v_order_number) then
+        v_old_number := v_order_number;
+        v_order_number := '#LAYTR1X-' || lpad(floor(random() * 1000000000000)::bigint::text, 12, '0');
+        -- Hướng dẫn chuyển khoản lưu cùng đơn phải mang đúng mã mới.
+        if v_payment #>> '{transferInstructions,transferContent}' = v_old_number then
+          v_payment := jsonb_set(v_payment, '{transferInstructions,transferContent}', to_jsonb(v_order_number));
+          if jsonb_typeof(v_payment #> '{transferInstructions,lines}') = 'array' then
+            v_payment := jsonb_set(v_payment, '{transferInstructions,lines}',
+              (select coalesce(jsonb_agg(replace(l, v_old_number, v_order_number)), '[]'::jsonb)
+                 from jsonb_array_elements_text(v_payment #> '{transferInstructions,lines}') l));
+          end if;
+        end if;
+      end if;
+    end;
+  end loop;
+
+  return query select v_id, v_order_number, v_token, true;
+end;
+$fn$;
+
+revoke all on function public.create_order_atomic(jsonb, jsonb, text) from public;
+-- Guest checkout là luồng có thật ⇒ cho anon gọi; mọi điều kiện an toàn đã được
+-- kiểm tra lại BÊN TRONG hàm (xem khối chú thích đầu file).
+grant execute on function public.create_order_atomic(jsonb, jsonb, text) to anon, authenticated;
+
+-- Duyệt xưởng ⇒ cấp mã đối tác. `orders.assigned_workshop_id` và RLS của xưởng đều dựa trên
+-- `partner_id`; thiếu nó thì xưởng đã duyệt vẫn không nhận được đơn nào.
+create or replace function public.fn_workshop_assign_partner_id()
+returns trigger
+language plpgsql
+set search_path = public
+as $fn$
+begin
+  if new.verified_status = 'Verified' and nullif(btrim(coalesce(new.partner_id, '')), '') is null then
+    new.partner_id := 'ws-' || replace(new.id::text, '-', '');
+  end if;
+  return new;
+end
+$fn$;
+
+-- Tên bắt đầu bằng `trg_w...` để chạy SAU trigger chống chủ xưởng tự đổi cột đặc quyền.
+drop trigger if exists trg_workshop_assign_partner_id on public.workshop_profiles;
+create trigger trg_workshop_assign_partner_id
+  before insert or update on public.workshop_profiles
+  for each row execute function public.fn_workshop_assign_partner_id();
+
+comment on function public.create_order_atomic(jsonb, jsonb, text) is
+  'Tạo orders + order_items trong 1 transaction; idempotent theo orders.idempotency_key. Guest (anon) được gọi nhưng user_id/token/status/payment_status do server quyết định.';
+
+-- ---------------------------------------------------------------------------
+-- 2) XÁC NHẬN THANH TOÁN ATOMIC (admin / service_role)
+--
+--    - Cập nhật `orders.payment_status='paid'` + snapshot `payment` (isPaid/status/
+--      paidDate), chuyển đơn `pending_payment` ⇒ `processing` (nấc >= 1).
+--    - Ghi `payment_transactions` với `transaction_id = p_ref` (hoặc
+--      'manual_<order_id>' khi không có ref) — UNIQUE sẵn có ⇒ idempotent.
+--    - Nếu đơn có dòng `order_items.fulfillment='digital'` thì gọi
+--      `finalize_digital_delivery` trong CÙNG transaction.
+--
+--    KHÔNG tính lại tiền/phí (cần pricing config + order_items — việc của FL-7);
+--    RPC chỉ chốt trạng thái thanh toán và cấp file.
+-- ---------------------------------------------------------------------------
+create or replace function public.confirm_payment_atomic(
+  p_order_id  text,
+  p_ref       text default null
+)
+returns table (
+  already_paid            boolean,
+  payment_transaction_id  text,
+  finalized_files         int
+)
+language plpgsql
+security definer
+set search_path = public
+as $fn$
+declare
+  v_order        public.orders%rowtype;
+  v_tx           public.payment_transactions%rowtype;
+  v_ref          text := nullif(btrim(coalesce(p_ref, '')), '');
+  v_tx_id        text;
+  v_files        int := 0;
+  v_is_service   boolean := coalesce((select auth.jwt() ->> 'role'), '') = 'service_role';
+begin
+  -- Chỉ admin thật hoặc service_role (webhook/server). KHÔNG cho người dùng tự
+  -- đánh dấu đơn của mình là đã thanh toán.
+  if not v_is_service and not public.is_admin() then
+    raise exception 'Chỉ quản trị viên được xác nhận thanh toán.' using errcode = '42501';
+  end if;
+
+  if p_order_id is null or btrim(p_order_id) = '' then
+    raise exception 'Thiếu mã đơn hàng.' using errcode = '22023';
+  end if;
+
+  select * into v_order from public.orders o where o.id = p_order_id;
+  if not found then
+    raise exception 'Không tìm thấy đơn hàng.' using errcode = '22023';
+  end if;
+
+  -- (1) Idempotency theo mã giao dịch (nếu caller cung cấp ref).
+  if v_ref is not null then
+    select * into v_tx
+      from public.payment_transactions pt
+     where pt.transaction_id = v_ref;
+    if found then
+      if v_tx.order_id is distinct from p_order_id then
+        raise exception 'Mã giao dịch đã dùng cho đơn khác.' using errcode = '23505';
+      end if;
+      return query select true, v_tx.id, 0;
+      return;
+    end if;
+  end if;
+
+  -- (2) Đơn đã paid ⇒ không ghi thêm giao dịch.
+  if v_order.payment_status = 'paid' then
+    select * into v_tx
+      from public.payment_transactions pt
+     where pt.order_id = p_order_id
+     order by pt.created_at desc
+     limit 1;
+    return query select true, v_tx.id, 0;
+    return;
+  end if;
+
+  -- (3) Ghi giao dịch — transaction_id UNIQUE chống ghi trùng khi 2 admin bấm cùng lúc.
+  v_tx_id := 'pt_' || replace(gen_random_uuid()::text, '-', '');
+  v_ref := coalesce(v_ref, 'manual_' || p_order_id);
+
+  begin
+    insert into public.payment_transactions (
+      id, order_id, transaction_id, amount, payment_gateway, payload, status, created_at
+    ) values (
+      v_tx_id,
+      p_order_id,
+      v_ref,
+      coalesce(v_order.total_amount, 0),
+      'manual',
+      jsonb_build_object(
+        'source', 'confirm_payment_atomic',
+        'ref', v_ref,
+        'confirmed_at', now()
+      ),
+      'paid',
+      now()
+    );
+  exception when unique_violation then
+    select * into v_tx
+      from public.payment_transactions pt
+     where pt.transaction_id = v_ref;
+    if found and v_tx.order_id = p_order_id then
+      return query select true, v_tx.id, 0;
+      return;
+    end if;
+    raise;
+  end;
+
+  -- (4) Chốt trạng thái đơn (giữ status khác pending_payment nếu đơn đã đi xa hơn).
+  update public.orders o
+     set payment_status = 'paid',
+         payment = jsonb_set(
+                     jsonb_set(
+                       jsonb_set(
+                         coalesce(o.payment, '{}'::jsonb),
+                         '{isPaid}', 'true'::jsonb, true
+                       ),
+                       '{status}', '"paid"'::jsonb, true
+                     ),
+                     '{paidDate}', to_jsonb(now()), true
+                   ),
+         status = case
+                    when o.status = 'pending_payment' then 'processing'
+                    else o.status
+                  end,
+         status_stage_index = greatest(coalesce(o.status_stage_index, 0), 1),
+         updated_at = now()
+   where o.id = p_order_id;
+
+  -- (5) Giao file số trong cùng transaction (idempotent nhờ ux_order_files_order_path).
+  if exists (
+    select 1
+      from public.order_items oi
+     where oi.order_id = p_order_id
+       and oi.fulfillment = 'digital'
+  ) then
+    select count(*) into v_files
+      from public.finalize_digital_delivery(p_order_id, null);
+  end if;
+
+  return query select false, v_tx_id, v_files;
+end;
+$fn$;
+
+revoke all on function public.confirm_payment_atomic(text, text) from public;
+revoke all on function public.confirm_payment_atomic(text, text) from anon;
+grant execute on function public.confirm_payment_atomic(text, text) to authenticated;
+
+comment on function public.confirm_payment_atomic(text, text) is
+  'Admin/service_role xác nhận đã nhận tiền: orders.payment_status=paid + payment_transactions + finalize_digital_delivery trong 1 transaction; idempotent theo transaction_id/trạng thái paid.';
+
+-- ===== from scripts/sql/2026-11-09-digital-delivery.sql =====
+-- ============================================================================
+-- #14 — DIGITAL DELIVERY: cấp file CAD sau khi mua (idempotent, server-side)
+-- Chưa áp production. Chạy sau 20261024090000_designer_publish.sql.
+-- ============================================================================
+
+-- ---------------------------------------------------------------------------
+-- 0) Khoá idempotency cho ON CONFLICT (order_id, storage_path)
+--    Bảng hiện chưa có writer thường xuyên; vẫn kiểm trùng trước khi tạo index
+--    để migration không làm sập môi trường đang có dữ liệu bẩn.
+-- ---------------------------------------------------------------------------
+do $do$
+begin
+  if exists (
+    select 1
+      from public.order_files
+     group by order_id, storage_path
+    having count(*) > 1
+  ) then
+    raise exception 'order_files có cặp (order_id, storage_path) trùng — dọn tay trước khi tạo unique index';
+  end if;
+
+  if not exists (
+    select 1 from pg_indexes
+     where schemaname = 'public' and indexname = 'ux_order_files_order_path'
+  ) then
+    execute 'create unique index ux_order_files_order_path
+               on public.order_files (order_id, storage_path)';
+  end if;
+end
+$do$;
+
+-- ---------------------------------------------------------------------------
+-- 1) Cấp file cho đơn đã thanh toán / đã được admin xác nhận
+--    - Nguồn cấp quyền: order_items.fulfillment = 'digital' (admin ghi khi xác
+--      nhận tiền) HOẶC orders.payment_status = 'paid'. KHÔNG dùng orders.items
+--      vì cột đó do client gửi lên.
+--    - Idempotent nhờ unique index ở bước 0.
+--    - Trả 0 dòng khi đơn chưa đủ điều kiện (không phải lỗi).
+-- ---------------------------------------------------------------------------
+create or replace function public.finalize_digital_delivery(
+  p_order_id text,
+  p_token    text default null
+)
+returns table (
+  id                 uuid,
+  order_id           text,
+  product_id         text,
+  product_name       text,
+  storage_path       text,
+  license            text,
+  file_format        text,
+  file_size_bytes    bigint,
+  watermark_required boolean,
+  created_at         timestamptz
+)
+language plpgsql
+security definer
+set search_path = public
+as $fn$
+#variable_conflict use_column
+declare
+  v_uid   uuid := (select auth.uid());
+  v_order public.orders%rowtype;
+  v_ready boolean;
+begin
+  if p_order_id is null or btrim(p_order_id) = '' then
+    raise exception 'Thiếu mã đơn hàng.' using errcode = '22023';
+  end if;
+
+  select * into v_order from public.orders where id = p_order_id;
+  if not found then
+    -- Không phân biệt "không tồn tại" với "không có quyền" để tránh dò mã đơn.
+    raise exception 'Không có quyền với đơn hàng này.' using errcode = '42501';
+  end if;
+
+  -- Chủ đơn / admin-lab / khách có token (token >= 12 ký tự, so khớp tuyệt đối).
+  if not (
+       public.is_admin_or_lab()
+       or (v_uid is not null and v_order.user_id = v_uid)
+       or (v_order.user_id is null
+           and p_token is not null
+           and length(btrim(p_token)) >= 12
+           and v_order.secure_access_token = btrim(p_token))
+     ) then
+    raise exception 'Không có quyền với đơn hàng này.' using errcode = '42501';
+  end if;
+
+  select (v_order.payment_status = 'paid')
+         or exists (
+              select 1
+                from public.order_items oi
+               where oi.order_id = v_order.id
+                 and oi.fulfillment = 'digital'
+            )
+    into v_ready;
+
+  if not v_ready then
+    return;   -- 0 dòng: chưa thanh toán / chưa được admin xác nhận
+  end if;
+
+  insert into public.order_files (order_id, product_id, storage_path, license)
+  select distinct
+         v_order.id,
+         da.product_id,
+         da.storage_path,
+         coalesce(nullif(btrim(da.license_type), ''), 'personal')
+    from public.order_items oi
+    join public.digital_assets da
+      on da.product_id = oi.product_id
+     and (oi.designer_id is null or da.designer_id = oi.designer_id)
+   where oi.order_id = v_order.id
+     and oi.fulfillment = 'digital'
+     and da.storage_path is not null
+     and btrim(da.storage_path) <> ''
+  on conflict (order_id, storage_path) do nothing;
+
+  return query
+  select f.id, f.order_id, f.product_id, p.name, f.storage_path, f.license,
+         coalesce(da.file_format, ''), da.file_size_bytes,
+         coalesce(da.watermark_required, true), f.created_at
+    from public.order_files f
+    left join public.products p on p.id = f.product_id
+    left join public.digital_assets da
+           on da.product_id = f.product_id
+          and da.storage_path = f.storage_path
+   where f.order_id = v_order.id
+   order by f.created_at;
+end;
+$fn$;
+
+revoke all on function public.finalize_digital_delivery(text, text) from public;
+revoke all on function public.finalize_digital_delivery(text, text) from anon;
+grant execute on function public.finalize_digital_delivery(text, text) to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- 2) Đọc file của chính mình (kèm metadata buyer không đọc trực tiếp được)
+--    p_order_id = null  => trả tất cả đơn của người gọi (dùng cho /assets).
+--    Vẫn lọc ownership thủ công vì SECURITY DEFINER bỏ qua RLS.
+-- ---------------------------------------------------------------------------
+create or replace function public.get_my_order_files(p_order_id text default null)
+returns table (
+  id                 uuid,
+  order_id           text,
+  product_id         text,
+  product_name       text,
+  storage_path       text,
+  license            text,
+  file_format        text,
+  file_size_bytes    bigint,
+  watermark_required boolean,
+  download_limit     int,
+  created_at         timestamptz
+)
+language sql
+stable
+security definer
+set search_path = public
+as $fn$
+  select f.id, f.order_id, f.product_id, p.name, f.storage_path, f.license,
+         coalesce(da.file_format, ''), da.file_size_bytes,
+         coalesce(da.watermark_required, true), da.download_limit, f.created_at
+    from public.order_files f
+    join public.orders o on o.id = f.order_id
+    left join public.products p on p.id = f.product_id
+    left join public.digital_assets da
+           on da.product_id = f.product_id
+          and da.storage_path = f.storage_path
+   where (public.is_admin_or_lab() or o.user_id = (select auth.uid()))
+     and (p_order_id is null or f.order_id = p_order_id)
+   order by f.created_at desc;
+$fn$;
+
+revoke all on function public.get_my_order_files(text) from public;
+revoke all on function public.get_my_order_files(text) from anon;
+grant execute on function public.get_my_order_files(text) to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- 3) Gắn đơn khách vào tài khoản đang đăng nhập (điều kiện để tải file)
+--    Chỉ gắn khi đơn CHƯA có chủ (user_id is null) hoặc đã là chính mình.
+--    Token phải >= 12 ký tự và khớp tuyệt đối secure_access_token.
+-- ---------------------------------------------------------------------------
+create or replace function public.claim_guest_order(p_order_id text, p_token text)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $fn$
+declare
+  v_uid uuid := (select auth.uid());
+begin
+  if v_uid is null then
+    raise exception 'Cần đăng nhập để gắn đơn.' using errcode = '42501';
+  end if;
+
+  if p_order_id is null or btrim(p_order_id) = ''
+     or p_token is null or length(btrim(p_token)) < 12 then
+    raise exception 'Thiếu mã đơn hoặc mã truy cập không hợp lệ.' using errcode = '22023';
+  end if;
+
+  update public.orders
+     set user_id = v_uid,
+         updated_at = now()
+   where id = p_order_id
+     and secure_access_token = btrim(p_token)
+     and (user_id is null or user_id = v_uid);
+
+  return found;
+end;
+$fn$;
+
+revoke all on function public.claim_guest_order(text, text) from public;
+revoke all on function public.claim_guest_order(text, text) from anon;
+grant execute on function public.claim_guest_order(text, text) to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- 4) KHÔNG tạo policy storage mới.
+--    Buyer authenticated đã có `vcube_cad_files_order_files_read` (20261010 §8.3):
+--      bucket_id = 'cad-files'
+--      and exists (order_files f join orders o
+--                  where f.storage_path = storage.objects.name
+--                    and (o.user_id = auth.uid() or is_admin_or_lab()))
+--    Anon KHÔNG có quyền — khách phải claim_guest_order trước.
+--    Chỉ kiểm tra policy tồn tại để migration fail sớm nếu môi trường thiếu.
+-- ---------------------------------------------------------------------------
+do $do$
+begin
+  if not exists (
+    select 1 from pg_policies
+     where schemaname = 'storage'
+       and tablename = 'objects'
+       and policyname = 'vcube_cad_files_order_files_read'
+  ) then
+    raise exception 'Thiếu policy storage vcube_cad_files_order_files_read — áp lại 20261010 §8.3';
+  end if;
+end
+$do$;
+
+comment on function public.finalize_digital_delivery(text, text) is
+  'Cấp file CAD của đơn đã thanh toán/xác nhận vào order_files (idempotent). Chỉ authenticated; nguồn quyền là order_items digital + digital_assets, không dùng orders.items.';
+comment on function public.get_my_order_files(text) is
+  'Danh sách file của chính người gọi (admin/lab xem tất cả). Trả metadata từ digital_assets để buyer không cần đọc bảng đó.';
+comment on function public.claim_guest_order(text, text) is
+  'Gắn đơn khách (user_id null) vào tài khoản hiện tại khi secure_access_token khớp. Không đổi dữ liệu khác của đơn.';
+
+-- ===== from docs/security/migration-reconciliation/20261112_baseline_reconciliation.sql =====
+-- =============================================================================
+-- VCUBE — RECONCILIATION DRAFT 2026-11-12 (chưa đưa vào supabase/migrations)
+-- Mục tiêu: tái lập các thay đổi ĐÃ ÁP + function drift trên một DB trắng.
+-- ĐIỀU KIỆN TIÊN QUYẾT (chạy trước file này):
+--   1) 13 file trong supabase/migrations/ theo thứ tự tên.
+--   2) scripts/sql/2026-11-09-order-atomic.sql  (create/confirm/claim RPC + order_items)
+--   3) scripts/sql/2026-11-09-digital-delivery.sql (finalize/get_my_order_files gốc)
+-- Sau đó chạy file này để áp containment P0-6/P0-2/P0-1/P0-3.
+-- KHÔNG áp production khi chưa có DB owner review + staging.
+-- Rollback: xem banner #14 ở đầu file (không có script riêng; mọi object idempotent).
+-- =============================================================================
+
+-- from docs/security/applied/2026-11-12-w1-containment.sql
+create or replace function public.finalize_digital_delivery(
+  p_order_id text,
+  p_token text default null
+)
+returns table (
+  id uuid, order_id text, product_id text, product_name text,
+  storage_path text, license text, file_format text, file_size_bytes bigint,
+  watermark_required boolean, created_at timestamptz
+)
+language plpgsql security definer set search_path = public, pg_temp
+as $function$
+#variable_conflict use_column
+declare
+  v_uid uuid := (select auth.uid());
+  v_order public.orders%rowtype;
+  v_ready boolean;
+  v_is_service boolean := coalesce((select auth.jwt() ->> 'role'), '') = 'service_role';
+begin
+  if p_order_id is null or btrim(p_order_id) = '' then
+    raise exception 'Thiếu mã đơn hàng.' using errcode = '22023';
+  end if;
+
+  select * into v_order from public.orders where id = p_order_id;
+  if not found then
+    raise exception 'Không có quyền với đơn hàng này.' using errcode = '42501';
+  end if;
+
+  -- Owner | admin | service_role | guest token. KHÔNG dùng is_admin_or_lab().
+  if not (
+       v_is_service
+       or public.is_admin()
+       or (v_uid is not null and v_order.user_id = v_uid)
+       or (v_order.user_id is null
+           and p_token is not null
+           and length(btrim(p_token)) >= 12
+           and v_order.secure_access_token = btrim(p_token))
+     ) then
+    raise exception 'Không có quyền với đơn hàng này.' using errcode = '42501';
+  end if;
+
+  -- P0-6: CHỈ đơn paid (server xác nhận) và chưa cancelled.
+  v_ready := (v_order.payment_status = 'paid' and v_order.status <> 'cancelled');
+
+  if not v_ready then
+    return;
+  end if;
+
+  insert into public.order_files (order_id, product_id, storage_path, license)
+  select distinct v_order.id, da.product_id, da.storage_path,
+         coalesce(nullif(btrim(da.license_type), ''), 'personal')
+    from public.order_items oi
+    join public.digital_assets da
+      on da.product_id = oi.product_id
+     and (oi.designer_id is null or da.designer_id = oi.designer_id)
+   where oi.order_id = v_order.id
+     and oi.fulfillment = 'digital'
+     and da.storage_path is not null
+     and btrim(da.storage_path) <> ''
+  on conflict (order_id, storage_path) do nothing;
+
+  return query
+  select f.id, f.order_id, f.product_id, p.name, f.storage_path, f.license,
+         coalesce(da.file_format, ''), da.file_size_bytes,
+         coalesce(da.watermark_required, true), f.created_at
+    from public.order_files f
+    left join public.products p on p.id = f.product_id
+    left join public.digital_assets da
+           on da.product_id = f.product_id and da.storage_path = f.storage_path
+   where f.order_id = v_order.id
+   order by f.created_at;
+end;
+$function$;
+
+drop policy if exists vcube_orders_guest_insert on public.orders;
+create policy vcube_orders_guest_insert on public.orders
+  for insert to anon, authenticated
+  with check (
+    secure_access_token is not null
+    and length(btrim(secure_access_token)) >= 12
+    and coalesce(btrim(customer_email), '') <> ''
+    and items is not null
+    and (user_id is null or user_id = (select auth.uid()))
+    and status = 'pending_payment'
+    and coalesce(status_stage_index, 0) = 0
+    and coalesce(layer_progress, 0) = 0
+    and assigned_workshop_id is null
+    and payment_status in ('awaiting_payment', 'cod')
+    and coalesce(payment->>'isPaid', 'false') <> 'true'
+    and coalesce(payment->>'status', '') <> 'paid'
+  );
+
+-- from docs/security/applied/2026-11-12-p0-1-p0-3.sql
+-- P0-3: bỏ lab khỏi order_files (giữ tên policy cho allowlist harden)
+drop policy if exists vcube_order_files_buyer_read on public.order_files;
+create policy vcube_order_files_buyer_read on public.order_files
+  for select to authenticated
+  using (public.is_admin() or exists (
+    select 1 from public.orders o
+    where o.id = order_files.order_id and o.user_id::text = (select auth.uid())::text
+  ));
+
+drop policy if exists vcube_order_files_staff_insert on public.order_files;
+create policy vcube_order_files_staff_insert on public.order_files
+  for insert to authenticated with check (public.is_admin());
+
+drop policy if exists vcube_order_files_staff_update on public.order_files;
+create policy vcube_order_files_staff_update on public.order_files
+  for update to authenticated using (public.is_admin()) with check (public.is_admin());
+
+-- P0-3: storage cad-files read qua order_files: bỏ lab
+drop policy if exists vcube_cad_files_order_files_read on storage.objects;
+create policy vcube_cad_files_order_files_read on storage.objects
+  for select to authenticated
+  using (bucket_id = 'cad-files' and exists (
+    select 1 from public.order_files of join public.orders o on o.id = of.order_id
+    where of.storage_path = objects.name
+      and (o.user_id::text = (select auth.uid())::text or public.is_admin())
+  ));
+
+-- P0-3: RPC definer không bị policy che
+create or replace function public.get_my_order_files(p_order_id text default null)
+returns table(id uuid, order_id text, product_id text, product_name text, storage_path text,
+  license text, file_format text, file_size_bytes bigint, watermark_required boolean,
+  download_limit integer, created_at timestamptz)
+language sql stable security definer set search_path = public
+as $function$
+  select f.id, f.order_id, f.product_id, p.name, f.storage_path, f.license,
+         coalesce(da.file_format, ''), da.file_size_bytes,
+         coalesce(da.watermark_required, true), da.download_limit, f.created_at
+    from public.order_files f
+    join public.orders o on o.id = f.order_id
+    left join public.products p on p.id = f.product_id
+    left join public.digital_assets da on da.product_id = f.product_id and da.storage_path = f.storage_path
+   where (public.is_admin() or o.user_id = (select auth.uid()))
+     and (p_order_id is null or f.order_id = p_order_id)
+   order by f.created_at desc;
+$function$;
+
+-- P0-1: chặn lab vào nấc sản xuất bằng PATCH trực tiếp (fail-closed vì chưa có verifier)
+create or replace function public.fn_orders_stage_gate()
+returns trigger language plpgsql security definer set search_path = public
+as $fn$
+begin
+  if public.is_admin() or coalesce((select auth.jwt() ->> 'role'), '') = 'service_role' then
+    return new;
+  end if;
+  if coalesce(old.status_stage_index, 0) < 3 and coalesce(new.status_stage_index, 0) >= 3 then
+    raise exception 'VCUBE: chưa đủ hồ sơ tệp in để vào nấc sản xuất.'
+      using errcode = '42501';
+  end if;
+  return new;
+end
+$fn$;
+
+drop trigger if exists trg_orders_stage_gate on public.orders;
+create trigger trg_orders_stage_gate
+  before update on public.orders
+  for each row execute function public.fn_orders_stage_gate();
+
+-- from docs/security/applied/2026-11-12-warranty-scope.sql
+drop policy if exists vcube_warranty_claims_staff_read on public.warranty_claims;
+create policy vcube_warranty_claims_staff_read on public.warranty_claims
+  for select to authenticated
+  using (
+    public.is_admin()
+    or exists (
+      select 1 from public.orders o
+      where o.id = warranty_claims.order_id
+        and o.assigned_workshop_id is not null
+        and o.assigned_workshop_id = public.current_workshop_partner_id()
+    )
+  );
+
+drop policy if exists vcube_warranty_claims_staff_update on public.warranty_claims;
+create policy vcube_warranty_claims_staff_update on public.warranty_claims
+  for update to authenticated
+  using (
+    public.is_admin()
+    or exists (
+      select 1 from public.orders o
+      where o.id = warranty_claims.order_id
+        and o.assigned_workshop_id is not null
+        and o.assigned_workshop_id = public.current_workshop_partner_id()
+    )
+  )
+  with check (
+    public.is_admin()
+    or exists (
+      select 1 from public.orders o
+      where o.id = warranty_claims.order_id
+        and o.assigned_workshop_id is not null
+        and o.assigned_workshop_id = public.current_workshop_partner_id()
+    )
+  );
+
+drop policy if exists vcube_warranty_claims_customer_insert on public.warranty_claims;
+create policy vcube_warranty_claims_customer_insert on public.warranty_claims
+  for insert to authenticated
+  with check (
+    user_id::text = (select auth.uid())::text
+    and exists (
+      select 1 from public.orders o
+      where o.id = warranty_claims.order_id
+        and o.user_id::text = (select auth.uid())::text
+    )
+  );
+
+-- =============================================================================
+-- POST-CHECK (chạy sau commit, SELECT-only):
+--   select policyname, with_check from pg_policies
+--    where schemaname='public' and tablename='orders' and policyname='vcube_orders_guest_insert';
+--   select pg_get_functiondef('public.finalize_digital_delivery(text,text)'::regprocedure);
+--   select tgname from pg_trigger where tgrelid='public.orders'::regclass and tgname='trg_orders_stage_gate';
+--   -- kỳ vọng: guest_insert có 7 điều kiện; finalize paid-only; trigger tồn tại.
+-- =============================================================================
+
+-- ===== from docs/security/applied/2026-11-12-b5-product-images.sql =====
+-- =============================================================================
+-- VCUBE — APPLIED 2026-11-12: B-5 designer upload ảnh listing
+-- Bucket: product-images (public read, admin write sẵn có)
+-- Rollback: drop policy vcube_product_images_designer_rw
+-- =============================================================================
+
+drop policy if exists vcube_product_images_designer_rw on storage.objects;
+create policy vcube_product_images_designer_rw on storage.objects
+  for all to authenticated
+  using (
+    bucket_id = 'product-images'
+    and (storage.foldername(name))[1] = (select auth.uid())::text
+  )
+  with check (
+    bucket_id = 'product-images'
+    and (storage.foldername(name))[1] = (select auth.uid())::text
+  );
+
+-- ===== from docs/security/applied/2026-11-12-b6-refund.sql =====
+-- =============================================================================
+-- VCUBE — APPLIED 2026-11-12: B-6 refund/revoke
+-- RPC refund_order + order_files.revoked_at + order_refunds + policy filters
+-- Rollback: ~/vcube-db-backups/20261112/b6-refund.old.sql
+-- =============================================================================
+
+alter table public.orders drop constraint if exists orders_payment_status_chk;
+alter table public.orders add constraint orders_payment_status_chk
+  check (payment_status in ('awaiting_payment','paid','cod','cancelled','unpaid','refunded')) not valid;
+alter table public.orders validate constraint orders_payment_status_chk;
+
+alter table public.order_files add column if not exists revoked_at timestamptz;
+alter table public.order_files add column if not exists revoked_reason text;
+
+create table if not exists public.order_refunds (
+  id uuid primary key default gen_random_uuid(),
+  order_id text not null references public.orders(id) on delete cascade,
+  amount numeric not null check (amount >= 0),
+  reason text not null,
+  actor uuid references auth.users(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+alter table public.order_refunds enable row level security;
+revoke all on public.order_refunds from anon, authenticated;
+grant select on public.order_refunds to authenticated;
+drop policy if exists vcube_order_refunds_admin_read on public.order_refunds;
+create policy vcube_order_refunds_admin_read on public.order_refunds
+  for select to authenticated using (public.is_admin());
+
+drop policy if exists vcube_order_files_buyer_read on public.order_files;
+create policy vcube_order_files_buyer_read on public.order_files
+  for select to authenticated
+  using (public.is_admin() or (revoked_at is null and exists (
+    select 1 from public.orders o where o.id = order_files.order_id
+      and o.user_id::text = (select auth.uid())::text)));
+
+drop policy if exists vcube_cad_files_order_files_read on storage.objects;
+create policy vcube_cad_files_order_files_read on storage.objects
+  for select to authenticated
+  using (bucket_id = 'cad-files' and exists (
+    select 1 from public.order_files of join public.orders o on o.id = of.order_id
+    where of.storage_path = objects.name
+      and (o.user_id::text = (select auth.uid())::text or public.is_admin())
+      and (of.revoked_at is null or public.is_admin())));
+
+create or replace function public.refund_order(p_order_id text, p_amount numeric default null, p_reason text default null)
+returns table(refund_id uuid, order_id text, amount numeric, revoked_files integer)
+language plpgsql security definer set search_path = public, pg_temp
+as $fn$
+declare
+  v_order public.orders%rowtype; v_amount numeric; v_reason text := nullif(btrim(coalesce(p_reason,'')),'');
+  v_id uuid; v_files int := 0; v_is_service boolean := coalesce((select auth.jwt()->>'role'),'')='service_role';
+begin
+  if not (v_is_service or public.is_admin()) then raise exception 'Chỉ quản trị viên được hoàn tiền.' using errcode='42501'; end if;
+  if p_order_id is null or btrim(p_order_id)='' then raise exception 'Thiếu mã đơn hàng.' using errcode='22023'; end if;
+  select * into v_order from public.orders where id=p_order_id;
+  if not found then raise exception 'Không tìm thấy đơn hàng.' using errcode='22023'; end if;
+  if v_order.payment_status='refunded' then raise exception 'Đơn đã được hoàn tiền trước đó.' using errcode='23505'; end if;
+  if v_order.payment_status<>'paid' then raise exception 'Chỉ hoàn tiền đơn đã thanh toán.' using errcode='22023'; end if;
+  v_amount := coalesce(p_amount, v_order.total_amount, 0);
+  if v_amount < 0 or v_amount > coalesce(v_order.total_amount,0) then raise exception 'Số tiền hoàn không hợp lệ.' using errcode='22023'; end if;
+  if v_reason is null then raise exception 'Cần ghi lý do hoàn tiền.' using errcode='22023'; end if;
+  update public.orders o set payment_status='refunded',
+    payment=jsonb_set(jsonb_set(coalesce(o.payment,'{}'::jsonb),'{status}','"refunded"'::jsonb,true),'{refundedDate}',to_jsonb(now()),true),
+    updated_at=now() where o.id=p_order_id;
+  update public.order_files f set revoked_at=now(), revoked_reason=v_reason
+   where f.order_id=p_order_id and f.revoked_at is null;
+  get diagnostics v_files = row_count;
+  insert into public.order_refunds(order_id,amount,reason,actor) values (p_order_id,v_amount,v_reason,(select auth.uid())) returning id into v_id;
+  return query select v_id,p_order_id,v_amount,v_files;
+end $fn$;
+revoke all on function public.refund_order(text,numeric,text) from public, anon;
+grant execute on function public.refund_order(text,numeric,text) to authenticated;
+
+create or replace function public.get_my_order_files(p_order_id text default null)
+returns table(id uuid, order_id text, product_id text, product_name text, storage_path text,
+  license text, file_format text, file_size_bytes bigint, watermark_required boolean,
+  download_limit integer, created_at timestamptz)
+language sql stable security definer set search_path = public
+as $function$
+  select f.id,f.order_id,f.product_id,p.name,f.storage_path,f.license,
+         coalesce(da.file_format,''),da.file_size_bytes,coalesce(da.watermark_required,true),da.download_limit,f.created_at
+    from public.order_files f join public.orders o on o.id=f.order_id
+    left join public.products p on p.id=f.product_id
+    left join public.digital_assets da on da.product_id=f.product_id and da.storage_path=f.storage_path
+   where (public.is_admin() or (o.user_id=(select auth.uid()) and f.revoked_at is null))
+     and (p_order_id is null or f.order_id=p_order_id)
+   order by f.created_at desc;
+$function$;
+
+-- ===== B-6: refunded => isPaid=false =====
+create or replace function public.fn_orders_refund_payment_flag()
+returns trigger language plpgsql security definer set search_path = public
+as $fn$
+begin
+  if new.payment_status = 'refunded' then
+    new.payment := jsonb_set(coalesce(new.payment, '{}'::jsonb), '{isPaid}', 'false'::jsonb, true);
+  end if;
+  return new;
+end
+$fn$;
+drop trigger if exists trg_orders_refund_payment on public.orders;
+create trigger trg_orders_refund_payment
+  before update on public.orders
+  for each row execute function public.fn_orders_refund_payment_flag();
+
+
+-- ===== F0 (2026-11-12): chặn client tự khai giá kênh TỆP SỐ =====
+-- Nguồn: docs/security/applied/2026-11-12-f0-digital-price.sql (đã áp DB).
+-- Kênh in giữ nguyên hành vi (F3 vì cần quote).
+alter table public.orders add column if not exists pricing_source text not null default 'legacy';
+comment on column public.orders.pricing_source is
+  'server = mọi dòng là tệp số và giá khớp products.price_digital; legacy = kênh in/thiếu dữ liệu (chưa ép giá).';
+
+create or replace function public.fn_orders_digital_price()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $fn$
+declare
+  v_item jsonb;
+  v_pd   numeric;
+begin
+  new.pricing_source := 'legacy';
+  if jsonb_array_length(coalesce(new.items, '[]'::jsonb)) = 0 then
+    return new;
+  end if;
+  if exists (select 1 from jsonb_array_elements(new.items) e
+              where coalesce(e ->> 'type', '') <> 'digital') then
+    return new;
+  end if;
+  for v_item in select * from jsonb_array_elements(new.items) loop
+    select p.price_digital into v_pd from public.products p where p.id = v_item ->> 'productId';
+    if v_pd is null or v_pd <= 0 then
+      return new;
+    end if;
+    if abs(coalesce((v_item ->> 'price')::numeric, 0) - v_pd) > 0.5 then
+      raise exception 'Giá tệp số không khớp giá máy chủ.' using errcode = '22023';
+    end if;
+  end loop;
+  new.pricing_source := 'server';
+  return new;
+end $fn$;
+
+drop trigger if exists trg_orders_digital_price on public.orders;
+create trigger trg_orders_digital_price
+  before insert or update of items on public.orders
+  for each row execute function public.fn_orders_digital_price();
+
+create or replace function public.fn_order_items_digital_price()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $fn$
+declare
+  v_pd numeric;
+begin
+  if new.fulfillment = 'digital' then
+    select p.price_digital into v_pd from public.products p where p.id = new.product_id;
+    if v_pd is not null and v_pd > 0 then
+      new.unit_price := v_pd;
+      new.line_total := v_pd * new.quantity;
+    end if;
+  end if;
+  return new;
+end $fn$;
+
+drop trigger if exists trg_order_items_digital_price on public.order_items;
+create trigger trg_order_items_digital_price
+  before insert or update on public.order_items
+  for each row execute function public.fn_order_items_digital_price();
+
+-- ##############################################################################
+-- PHẦN 14/16 — supabase/migrations/20261113_admin_containment.sql
+-- Refund full-only + stage gate.
+-- ##############################################################################
+
+-- =============================================================================
+-- VCUBE — 20261113: admin containment (D1 refund full-only, D3/D4 stage gate, D7 transitions)
+-- Nguồn: docs/po/marketplace/W1-SECURITY-REVIEW.md (P0-1/P0-2/P0-6)
+-- Idempotent: create or replace only. Không đụng #14, không đụng policy khác.
+-- Rollback: xem cuối file.
+-- =============================================================================
+
+-- -----------------------------------------------------------------------------
+-- D1 — refund_order: chỉ hoàn TOÀN PHẦN, retry idempotent
+-- -----------------------------------------------------------------------------
+create or replace function public.refund_order(p_order_id text, p_amount numeric default null, p_reason text default null)
+returns table(refund_id uuid, order_id text, amount numeric, revoked_files integer)
+language plpgsql security definer set search_path = public, pg_temp
+as $fn$
+declare
+  v_order public.orders%rowtype; v_amount numeric; v_reason text := nullif(btrim(coalesce(p_reason,'')),'');
+  v_id uuid; v_files int := 0; v_is_service boolean := coalesce((select auth.jwt()->>'role'),'')='service_role';
+begin
+  if not (v_is_service or public.is_admin()) then raise exception 'Chỉ quản trị viên được hoàn tiền.' using errcode='42501'; end if;
+  if p_order_id is null or btrim(p_order_id)='' then raise exception 'Thiếu mã đơn hàng.' using errcode='22023'; end if;
+  select * into v_order from public.orders where id=p_order_id;
+  if not found then raise exception 'Không tìm thấy đơn hàng.' using errcode='22023'; end if;
+
+  -- D1: đơn đã refunded ⇒ trả bản ghi cũ (retry idempotent), không raise 23505.
+  if v_order.payment_status='refunded' then
+    select r.id, r.amount into v_id, v_amount
+      from public.order_refunds r where r.order_id=p_order_id
+     order by r.created_at desc, r.id desc limit 1;
+    if v_id is null then raise exception 'Đơn đã hoàn tiền nhưng thiếu bản ghi hoàn tiền.' using errcode='23505'; end if;
+    return query select v_id, p_order_id, v_amount,
+      (select count(*)::int from public.order_files f where f.order_id=p_order_id and f.revoked_at is not null);
+    return;
+  end if;
+
+  if v_order.payment_status<>'paid' then raise exception 'Chỉ hoàn tiền đơn đã thanh toán.' using errcode='22023'; end if;
+
+  -- D1: hoàn một phần chưa hỗ trợ — lệch quá 0.5đ (làm tròn VND) là sai.
+  if p_amount is not null and abs(p_amount - coalesce(v_order.total_amount,0)) > 0.5 then
+    raise exception 'Chỉ hỗ trợ hoàn toàn phần (tổng đơn %).', coalesce(v_order.total_amount,0) using errcode='22023';
+  end if;
+  v_amount := coalesce(p_amount, v_order.total_amount, 0);
+  if v_amount <= 0 then raise exception 'Số tiền hoàn không hợp lệ.' using errcode='22023'; end if;
+  if v_reason is null then raise exception 'Cần ghi lý do hoàn tiền.' using errcode='22023'; end if;
+
+  update public.orders o set payment_status='refunded',
+    payment=jsonb_set(jsonb_set(coalesce(o.payment,'{}'::jsonb),'{status}','"refunded"'::jsonb,true),'{refundedDate}',to_jsonb(now()),true),
+    updated_at=now() where o.id=p_order_id;
+  update public.order_files f set revoked_at=now(), revoked_reason=v_reason
+   where f.order_id=p_order_id and f.revoked_at is null;
+  get diagnostics v_files = row_count;
+  insert into public.order_refunds(order_id,amount,reason,actor) values (p_order_id,v_amount,v_reason,(select auth.uid())) returning id into v_id;
+  return query select v_id,p_order_id,v_amount,v_files;
+end $fn$;
+
+revoke all on function public.refund_order(text,numeric,text) from public, anon;
+grant execute on function public.refund_order(text,numeric,text) to authenticated;
+-- service_role cần quyền này để nhánh v_is_service ở trên có nghĩa (migration/script server-side).
+grant execute on function public.refund_order(text,numeric,text) to service_role;
+
+-- -----------------------------------------------------------------------------
+-- D3 + D4 — fn_orders_stage_gate: bỏ bypass admin, cấm nhảy cóc, chặn nấc >=3
+-- service_role VẪN bypass (migration/seed chạy bằng khoá server).
+-- -----------------------------------------------------------------------------
+create or replace function public.fn_orders_stage_gate()
+returns trigger language plpgsql security definer set search_path = public
+as $fn$
+declare
+  v_old int := coalesce(old.status_stage_index,0);
+  v_new int := coalesce(new.status_stage_index,0);
+begin
+  if coalesce((select auth.jwt() ->> 'role'), '') = 'service_role' then
+    return new;
+  end if;
+  -- Cấm nhảy bước tuyệt đối: chỉ cho new = old + 1 (lùi nấc/giữ nguyên không chặn).
+  if v_new > v_old + 1 then
+    raise exception 'VCUBE: không được nhảy cóc nấc sản xuất (% → %).', v_old, v_new
+      using errcode = '42501';
+  end if;
+  -- D4: tiến vào nấc sản xuất phải đã thanh toán và không phải COD.
+  if v_new > v_old and v_new >= 3 then
+    if coalesce(new.payment_status,'') <> 'paid' then
+      raise exception 'Chưa xác nhận thanh toán — không vào nấc sản xuất.' using errcode = '42501';
+    end if;
+    if coalesce(new.payment_method,'') = 'cod' then
+      raise exception 'COD chưa bật.' using errcode = '42501';
+    end if;
+  end if;
+  return new;
+end
+$fn$;
+
+-- -----------------------------------------------------------------------------
+-- D7 — allowed_order_transitions: read-only, 1 dòng cho nấc kế tiếp
+-- -----------------------------------------------------------------------------
+create or replace function public.allowed_order_transitions(p_order_id text)
+returns table(next_stage int, allowed boolean, reason text)
+language plpgsql stable security definer set search_path = public, pg_temp
+as $fn$
+declare
+  v_order public.orders%rowtype; v_next int;
+begin
+  if not (coalesce((select auth.jwt()->>'role'),'')='service_role' or public.is_admin()) then
+    raise exception 'Chỉ quản trị viên được xem luồng chuyển nấc.' using errcode='42501';
+  end if;
+  if p_order_id is null or btrim(p_order_id)='' then raise exception 'Thiếu mã đơn hàng.' using errcode='22023'; end if;
+  select * into v_order from public.orders where id=p_order_id;
+  if not found then raise exception 'Không tìm thấy đơn hàng.' using errcode='22023'; end if;
+
+  v_next := coalesce(v_order.status_stage_index,0) + 1;
+  if v_next > 7 then
+    return query select 7, false, 'Đơn đã ở nấc cuối.'::text;
+    return;
+  end if;
+  if v_order.status in ('completed','cancelled') then
+    return query select v_next, false, 'Đơn đã kết thúc — không chuyển nấc.'::text;
+    return;
+  end if;
+  if v_order.payment_status = 'refunded' then
+    return query select v_next, false, 'Đơn đã hoàn tiền — không chuyển nấc.'::text;
+    return;
+  end if;
+  if v_next >= 3 and coalesce(v_order.payment_status,'') <> 'paid' then
+    return query select v_next, false, 'Chưa xác nhận thanh toán — không vào nấc sản xuất.'::text;
+    return;
+  end if;
+  if v_next >= 3 and coalesce(v_order.payment_method,'') = 'cod' then
+    return query select v_next, false, 'COD chưa bật.'::text;
+    return;
+  end if;
+  return query select v_next, true, null::text;
+end $fn$;
+
+revoke all on function public.allowed_order_transitions(text) from public, anon;
+grant execute on function public.allowed_order_transitions(text) to authenticated;
+grant execute on function public.allowed_order_transitions(text) to service_role;
+
+-- =============================================================================
+-- ROLLBACK (chạy tay, ngoài migration; KHÔNG tự chạy)
+--   1) Bản gốc 2 function: ~/vcube-db-backups/20261113-admin/{refund_order,fn_orders_stage_gate}.old.sql
+--      (tương đương supabase/migrations/20261112_runtime_reconciliation.sql:844 và :986)
+--   2) drop function if exists public.allowed_order_transitions(text);
+--   Giữ nguyên grant hiện có của refund_order sau khi khôi phục.
+-- =============================================================================
+
+-- ##############################################################################
+-- PHẦN 15/16 — supabase/migrations/20261114_w21_containment.sql
+-- W2.1 containment + tệp in + giá sàn + xác nhận thanh toán.
+-- ##############################################################################
+
+-- =============================================================================
+-- VCUBE — 20261114: W2.1 containment (P0-A mixed price, P0-B sold asset, P0-C column surface, P0-D insert, refund conflict)
+-- Nguồn: docs/po/marketplace/W1-SECURITY-REVIEW.md. Idempotent: create or replace / drop if exists.
+-- Không sửa #14/#15. Rollback: xem cuối file (chạy tay).
+-- =============================================================================
+
+-- -----------------------------------------------------------------------------
+-- A1 — fn_orders_digital_price: duyệt MỌI dòng digital kể cả đơn mixed
+-- server = toàn bộ là digital & khớp giá; mixed = có digital + dòng khác; legacy = thiếu dữ liệu.
+-- -----------------------------------------------------------------------------
+create or replace function public.fn_orders_digital_price()
+returns trigger
+language plpgsql security definer set search_path = public
+as $fn$
+declare
+  v_item jsonb; v_pd numeric; v_has_digital boolean := false; v_has_other boolean := false;
+begin
+  new.pricing_source := 'legacy';
+  if jsonb_array_length(coalesce(new.items, '[]'::jsonb)) = 0 then
+    return new;
+  end if;
+  for v_item in select * from jsonb_array_elements(new.items) loop
+    if coalesce(v_item ->> 'type', '') <> 'digital' then
+      v_has_other := true;   -- kênh in: chưa ép giá (F3)
+      continue;
+    end if;
+    v_has_digital := true;
+    select p.price_digital into v_pd from public.products p where p.id = v_item ->> 'productId';
+    if v_pd is null or v_pd <= 0 then
+      return new;            -- thiếu product/giá ⇒ để legacy, không đoán
+    end if;
+    if abs(coalesce((v_item ->> 'price')::numeric, 0) - v_pd) > 0.5 then
+      raise exception 'Giá tệp số không khớp giá máy chủ.' using errcode = '22023';
+    end if;
+  end loop;
+  if v_has_digital then
+    new.pricing_source := case when v_has_other then 'mixed' else 'server' end;
+  end if;
+  return new;
+end $fn$;
+
+comment on column public.orders.pricing_source is
+  'server = toàn bộ dòng là tệp số và giá khớp products.price_digital; mixed = có tệp số khớp giá + dòng kênh in; legacy = thiếu dữ liệu (chưa cấp file số).';
+
+-- -----------------------------------------------------------------------------
+-- A2 — finalize_digital_delivery: chỉ cấp file khi pricing_source ∈ (server, mixed)
+-- Giữ nguyên chữ ký + điều kiện paid/không cancelled; legacy ⇒ 0 dòng (không raise).
+-- Chủ tệp: dòng không có designer ⇒ chỉ tệp của admin; dòng có designer ⇒ designer đó phải là
+-- chủ thật của sản phẩm và tệp nằm trong thư mục của họ (`oi.designer_id` do client gửi được).
+-- -----------------------------------------------------------------------------
+create or replace function public.finalize_digital_delivery(
+  p_order_id text,
+  p_token text default null
+)
+returns table (
+  id uuid, order_id text, product_id text, product_name text,
+  storage_path text, license text, file_format text, file_size_bytes bigint,
+  watermark_required boolean, created_at timestamptz
+)
+language plpgsql security definer set search_path = public, pg_temp
+as $function$
+#variable_conflict use_column
+declare
+  v_uid uuid := (select auth.uid());
+  v_order public.orders%rowtype;
+  v_ready boolean;
+  v_is_service boolean := coalesce((select auth.jwt() ->> 'role'), '') = 'service_role';
+begin
+  if p_order_id is null or btrim(p_order_id) = '' then
+    raise exception 'Thiếu mã đơn hàng.' using errcode = '22023';
+  end if;
+
+  select * into v_order from public.orders where id = p_order_id;
+  if not found then
+    raise exception 'Không có quyền với đơn hàng này.' using errcode = '42501';
+  end if;
+
+  -- Owner | admin | service_role | guest token. KHÔNG dùng is_admin_or_lab().
+  if not (
+       v_is_service
+       or public.is_admin()
+       or (v_uid is not null and v_order.user_id = v_uid)
+       or (v_order.user_id is null
+           and p_token is not null
+           and length(btrim(p_token)) >= 12
+           and v_order.secure_access_token = btrim(p_token))
+     ) then
+    raise exception 'Không có quyền với đơn hàng này.' using errcode = '42501';
+  end if;
+
+  -- P0-6: CHỈ đơn paid (server xác nhận) và chưa cancelled.
+  v_ready := (v_order.payment_status = 'paid' and v_order.status <> 'cancelled');
+
+  -- P0-A: giá chưa do server chốt thì không cấp file (trả 0 dòng để checkout không gãy).
+  if v_ready and v_order.pricing_source not in ('server', 'mixed') then
+    v_ready := false;
+  end if;
+
+  if not v_ready then
+    return;
+  end if;
+
+  insert into public.order_files (order_id, product_id, storage_path, license)
+  select distinct v_order.id, da.product_id, da.storage_path,
+         coalesce(nullif(btrim(da.license_type), ''), 'personal')
+    from public.order_items oi
+    join public.digital_assets da
+      on da.product_id = oi.product_id
+     and case
+           when oi.designer_id is null then
+             exists (select 1 from public.user_profiles up
+                      where up.id = da.designer_id and up.role = 'admin')
+           else
+             da.designer_id = oi.designer_id
+             and exists (select 1 from public.products p
+                          where p.id = oi.product_id and p.designer_id = da.designer_id)
+             and (da.storage_path like 'cad/' || da.designer_id || '/%'
+                  or da.storage_path like 'digital/' || da.designer_id || '/%')
+             and position('..' in da.storage_path) = 0
+         end
+   where oi.order_id = v_order.id
+     and oi.fulfillment = 'digital'
+     and da.storage_path is not null
+     and btrim(da.storage_path) <> ''
+  on conflict (order_id, storage_path) do nothing;
+
+  return query
+  select f.id, f.order_id, f.product_id, p.name, f.storage_path, f.license,
+         coalesce(da.file_format, ''), da.file_size_bytes,
+         coalesce(da.watermark_required, true), f.created_at
+    from public.order_files f
+    left join public.products p on p.id = f.product_id
+    left join public.digital_assets da
+           on da.product_id = f.product_id and da.storage_path = f.storage_path
+   where f.order_id = v_order.id
+   order by f.created_at;
+end;
+$function$;
+
+revoke all on function public.finalize_digital_delivery(text, text) from public;
+revoke all on function public.finalize_digital_delivery(text, text) from anon;
+grant execute on function public.finalize_digital_delivery(text, text) to authenticated;
+
+-- -----------------------------------------------------------------------------
+-- B — Storage: tách ALL thành select/insert/update/delete; asset đã bán là BẤT BIẾN
+-- Scheme upload HIỆN TẠI của chủ file (`src/backend/integrations/fileStorage.ts`):
+-- cad/<uid>/<uuid>/<file> ⇒ 4 policy `vcube_cad_files_cad_owner_*` (bên dưới, sau fn_asset_sold).
+-- `digital/<uid>/...` chỉ còn là LEGACY/back-compat cho tệp cũ — giữ 4 policy `*_digital_owner_*`
+-- để chủ tệp cũ vẫn đọc/ghi được, nhưng đừng dùng cho upload mới.
+-- -----------------------------------------------------------------------------
+drop policy if exists vcube_cad_files_digital_owner_rw on storage.objects;
+drop policy if exists vcube_cad_files_digital_owner_select on storage.objects;
+create policy vcube_cad_files_digital_owner_select on storage.objects
+  for select to authenticated
+  using (bucket_id = 'cad-files'
+         and (storage.foldername(name))[1] = 'digital'
+         and (storage.foldername(name))[2] = (select auth.uid())::text);
+
+drop policy if exists vcube_cad_files_digital_owner_insert on storage.objects;
+create policy vcube_cad_files_digital_owner_insert on storage.objects
+  for insert to authenticated
+  with check (bucket_id = 'cad-files'
+              and (storage.foldername(name))[1] = 'digital'
+              and (storage.foldername(name))[2] = (select auth.uid())::text);
+
+-- RLS trên order_files che designer ⇒ NOT EXISTS inline luôn TRUE; phải hỏi qua SECURITY DEFINER.
+create or replace function public.fn_asset_sold(p_path text)
+returns boolean language sql stable security definer set search_path = public
+as $fn$
+  select exists (select 1 from public.order_files f where f.storage_path = p_path);
+$fn$;
+revoke all on function public.fn_asset_sold(text) from public;
+grant execute on function public.fn_asset_sold(text) to authenticated;
+
+-- Chủ file CAD THẬT: cad/<uid>/<uuid>/<file> (guard `..` + đủ ≥3 cấp như #12). Tách `ALL`
+-- (`vcube_cad_files_cad_owner_rw`) thành 4 policy để UPDATE/DELETE mang guard "tệp đã bán".
+drop policy if exists vcube_cad_files_cad_owner_rw on storage.objects;
+drop policy if exists vcube_cad_files_cad_owner_select on storage.objects;
+create policy vcube_cad_files_cad_owner_select on storage.objects
+  for select to authenticated
+  using (bucket_id = 'cad-files'
+         and (storage.foldername(name))[1] = 'cad'
+         and (storage.foldername(name))[2] = (select auth.uid())::text
+         and position('..' in name) = 0
+         and coalesce(array_length(storage.foldername(name), 1), 0) >= 3);
+
+drop policy if exists vcube_cad_files_cad_owner_insert on storage.objects;
+create policy vcube_cad_files_cad_owner_insert on storage.objects
+  for insert to authenticated
+  with check (bucket_id = 'cad-files'
+              and (storage.foldername(name))[1] = 'cad'
+              and (storage.foldername(name))[2] = (select auth.uid())::text
+              and position('..' in name) = 0
+              and coalesce(array_length(storage.foldername(name), 1), 0) >= 3);
+
+-- Có dòng order_files = tệp đã bán ⇒ chủ file không sửa/xoá được nữa.
+drop policy if exists vcube_cad_files_cad_owner_update on storage.objects;
+create policy vcube_cad_files_cad_owner_update on storage.objects
+  for update to authenticated
+  using (bucket_id = 'cad-files'
+         and (storage.foldername(name))[1] = 'cad'
+         and (storage.foldername(name))[2] = (select auth.uid())::text
+         and position('..' in name) = 0
+         and coalesce(array_length(storage.foldername(name), 1), 0) >= 3
+         and not public.fn_asset_sold(name))
+  with check (bucket_id = 'cad-files'
+              and (storage.foldername(name))[1] = 'cad'
+              and (storage.foldername(name))[2] = (select auth.uid())::text
+              and position('..' in name) = 0
+              and coalesce(array_length(storage.foldername(name), 1), 0) >= 3
+              and not public.fn_asset_sold(name));
+
+drop policy if exists vcube_cad_files_cad_owner_delete on storage.objects;
+create policy vcube_cad_files_cad_owner_delete on storage.objects
+  for delete to authenticated
+  using (bucket_id = 'cad-files'
+         and (storage.foldername(name))[1] = 'cad'
+         and (storage.foldername(name))[2] = (select auth.uid())::text
+         and position('..' in name) = 0
+         and coalesce(array_length(storage.foldername(name), 1), 0) >= 3
+         and not public.fn_asset_sold(name));
+
+-- LEGACY/back-compat: tệp số cũ nằm dưới digital/<uid>/... — vẫn cho chủ tệp quản, cùng guard.
+-- Có dòng order_files = tệp đã bán ⇒ chủ file không sửa/xoá được nữa.
+drop policy if exists vcube_cad_files_digital_owner_update on storage.objects;
+create policy vcube_cad_files_digital_owner_update on storage.objects
+  for update to authenticated
+  using (bucket_id = 'cad-files'
+         and (storage.foldername(name))[1] = 'digital'
+         and (storage.foldername(name))[2] = (select auth.uid())::text
+         and not public.fn_asset_sold(name))
+  with check (bucket_id = 'cad-files'
+              and (storage.foldername(name))[1] = 'digital'
+              and (storage.foldername(name))[2] = (select auth.uid())::text
+              and not public.fn_asset_sold(name));
+
+drop policy if exists vcube_cad_files_digital_owner_delete on storage.objects;
+create policy vcube_cad_files_digital_owner_delete on storage.objects
+  for delete to authenticated
+  using (bucket_id = 'cad-files'
+         and (storage.foldername(name))[1] = 'digital'
+         and (storage.foldername(name))[2] = (select auth.uid())::text
+         and not public.fn_asset_sold(name));
+
+-- -----------------------------------------------------------------------------
+-- C — Giảm bề mặt cột: anon KHÔNG đọc/sửa/xoá orders; vẫn INSERT cho guest.
+-- authenticated GIỮ column privilege (tracking/owner cần) — chặn theo DÒNG bằng RLS,
+-- chưa test JWT nào trong lần này nên KHÔNG tuyên bố "hết leak".
+-- -----------------------------------------------------------------------------
+revoke select, update, delete, references on public.orders from anon;
+grant insert on public.orders to anon;
+
+-- -----------------------------------------------------------------------------
+-- D — Chặn INSERT đơn ở trạng thái đặc quyền (kể cả service_role; seed dùng stage 0/awaiting rồi UPDATE)
+-- service_role vẫn bypass UPDATE gate (fn_orders_stage_gate) cho job hợp lệ.
+-- -----------------------------------------------------------------------------
+create or replace function public.fn_orders_insert_guard()
+returns trigger
+language plpgsql security definer set search_path = public
+as $fn$
+begin
+  if coalesce(new.payment_status, '') = 'paid' then
+    raise exception 'Không được tạo đơn ở trạng thái đã thanh toán.' using errcode = '42501';
+  end if;
+  if coalesce(new.status_stage_index, 0) > 0 then
+    raise exception 'Không được tạo đơn đã qua nấc sản xuất.' using errcode = '42501';
+  end if;
+  return new;
+end $fn$;
+
+drop trigger if exists trg_orders_insert_guard on public.orders;
+create trigger trg_orders_insert_guard
+  before insert on public.orders
+  for each row execute function public.fn_orders_insert_guard();
+
+-- -----------------------------------------------------------------------------
+-- F — DB-3 (C-01): GIÁ SÀN cho đơn do khách khai (chặn đơn 1đ). Không tính lại giá.
+-- Chỉ kiểm lúc TẠO đơn (đổi giá niêm yết không làm kẹt đơn cũ); admin/service_role/SQL trực
+-- tiếp được miễn. Sàn mỗi dòng có sản phẩm:
+--   in  : price_physical × (1 − chiết khấu số lượng lớn nhất) × (1 − giảm gói economy)
+--         (khắc/logo/express chỉ làm giá TĂNG; số lượng sửa được trong giỏ nên không theo bậc)
+--   số  : price_digital
+-- Dòng không khớp sản phẩm nào (báo giá tệp khách tải lên) KHÔNG có nguồn giá phía server ⇒
+-- không có sàn theo dòng; chỉ buộc tổng đơn không thấp hơn tổng các dòng đã khai.
+-- Ship: 30000 / 300000 là DEFAULT_SALES_RULES của client (dùng khi client chưa tải được cấu hình)
+-- ⇒ lấy phương án có lợi cho khách giữa mặc định và cấu hình. Chưa có khuyến mãi nào ⇒ giảm giá
+-- hợp lệ = 0. VAT chỉ làm tổng tăng nên không tính vào sàn.
+-- -----------------------------------------------------------------------------
+create or replace function public.fn_jsonb_num(p jsonb)
+returns numeric language sql immutable set search_path = public as $fn$
+  select case
+    when jsonb_typeof(p) = 'number' then (p #>> '{}')::numeric
+    when jsonb_typeof(p) = 'string' and btrim(p #>> '{}') ~ '^[0-9]+(\.[0-9]+)?$' then btrim(p #>> '{}')::numeric
+  end
+$fn$;
+
+create or replace function public.fn_orders_price_floor()
+returns trigger
+language plpgsql security definer set search_path = public
+as $fn$
+declare
+  v_jwt_role text := coalesce((select auth.jwt() ->> 'role'), '');
+  v_item jsonb; v_field jsonb; v_price numeric; v_qty numeric; v_list numeric; v_digital boolean;
+  v_volume numeric; v_economy numeric; v_fee numeric; v_threshold numeric;
+  v_lines numeric := 0; v_print numeric := 0; v_has_print boolean := false; v_min numeric;
+begin
+  if v_jwt_role = 'service_role' or public.is_admin()
+     or (v_jwt_role = '' and coalesce(current_setting('role', true), '') not in ('anon', 'authenticated')) then
+    return new;
+  end if;
+
+  if jsonb_typeof(new.items) is distinct from 'array' or new.items = '[]'::jsonb then
+    raise exception 'Đơn hàng không có dòng sản phẩm.' using errcode = '22023';
+  end if;
+
+  select least(100, greatest(0, coalesce(max(public.fn_jsonb_num(tier -> 'discountPercent')), 0)))
+    into v_volume
+    from public.pricing_configs c
+   cross join lateral jsonb_array_elements(
+           case when jsonb_typeof(c.config -> 'volumeDiscounts') = 'array'
+                then c.config -> 'volumeDiscounts' else '[]'::jsonb end) tier
+   where c.is_active;
+  select least(100, greatest(0, coalesce(max(public.fn_jsonb_num(c.config -> 'economyDiscountPercent')), 0)))
+    into v_economy
+    from public.pricing_configs c
+   where c.is_active;
+  select greatest(0, least(coalesce(min(public.fn_jsonb_num(s.settings -> 'standardShippingFee')), 30000), 30000)),
+         least(coalesce(min(public.fn_jsonb_num(s.settings -> 'freeShippingThreshold')), 300000), 300000)
+    into v_fee, v_threshold
+    from public.site_content s;
+
+  for v_item in select * from jsonb_array_elements(new.items) loop
+    if jsonb_typeof(v_item) <> 'object'
+       or jsonb_typeof(v_item -> 'price') is distinct from 'number'
+       or jsonb_typeof(v_item -> 'quantity') is distinct from 'number' then
+      raise exception 'Dòng đơn thiếu giá hoặc số lượng.' using errcode = '22023';
+    end if;
+    v_price := (v_item ->> 'price')::numeric;
+    v_qty := (v_item ->> 'quantity')::numeric;
+    if v_price < 0 or v_qty < 1 or v_qty <> trunc(v_qty) then
+      raise exception 'Dòng đơn có giá hoặc số lượng không hợp lệ.' using errcode = '22023';
+    end if;
+    v_digital := coalesce(v_item ->> 'type', '') = 'digital';
+
+    select case when v_digital then p.price_digital else p.price_physical end
+      into v_list
+      from public.products p
+     where p.id = coalesce(nullif(v_item ->> 'productId', ''), v_item ->> 'id');
+    if found then
+      if coalesce(v_list, 0) <= 0 then
+        raise exception 'Sản phẩm không mở bán kênh này. Vui lòng xoá khỏi giỏ.' using errcode = '22023';
+      end if;
+      if not v_digital then
+        v_list := round(v_list * (1 - v_volume / 100) * (1 - v_economy / 100));
+      end if;
+      if v_price < v_list - 1 then
+        raise exception 'Đơn giá thấp hơn giá bán hiện tại. Vui lòng xoá sản phẩm khỏi giỏ rồi thêm lại.'
+          using errcode = '22023';
+      end if;
+    end if;
+
+    v_lines := v_lines + v_price * v_qty;
+    if not v_digital then
+      v_has_print := true;
+      v_print := v_print + v_price * v_qty;
+    end if;
+  end loop;
+
+  -- Phí ship/giảm giá/thuế khai trên đơn không được âm; chưa có khuyến mãi nên không trừ gì.
+  foreach v_field in array array[new.payment -> 'shippingFee', new.payment -> 'discount', new.payment -> 'tax'] loop
+    if v_field is not null and jsonb_typeof(v_field) <> 'null'
+       and (jsonb_typeof(v_field) <> 'number' or (v_field #>> '{}')::numeric < 0) then
+      raise exception 'Phí vận chuyển, giảm giá hoặc thuế không hợp lệ.' using errcode = '22023';
+    end if;
+  end loop;
+
+  v_min := v_lines + case when v_has_print and v_print < v_threshold then v_fee else 0 end - 1;
+  if coalesce(new.shipping_fee, 0) < 0 or new.total_amount < v_min then
+    raise exception 'Tổng tiền đơn thấp hơn tiền hàng và phí vận chuyển.' using errcode = '22023';
+  end if;
+  -- `payment.total` là số admin/khách nhìn thấy (mappers ưu tiên nó hơn total_amount).
+  foreach v_field in array array[new.payment -> 'total', new.payment #> '{transferInstructions,amount}'] loop
+    if v_field is not null and jsonb_typeof(v_field) <> 'null'
+       and (jsonb_typeof(v_field) <> 'number' or (v_field #>> '{}')::numeric < v_min) then
+      raise exception 'Số tiền thanh toán thấp hơn tiền hàng và phí vận chuyển.' using errcode = '22023';
+    end if;
+  end loop;
+  return new;
+end $fn$;
+
+drop trigger if exists trg_orders_price_floor on public.orders;
+create trigger trg_orders_price_floor
+  before insert on public.orders
+  for each row execute function public.fn_orders_price_floor();
+
+-- -----------------------------------------------------------------------------
+-- G — DB-4: xác nhận tiền thủ công trong MỘT transaction (chỉ admin).
+-- Công thức chia tiền vẫn ở client (`orderMoney.computeOrderMoney`) và truyền vào `p_items` /
+-- `p_snapshot`; hàm này lo tính nguyên tử: khoá dòng đơn, thay dòng tiền, đúng một giao dịch,
+-- cấp tệp qua `finalize_digital_delivery` (cùng luật chủ tệp + pricing_source).
+-- -----------------------------------------------------------------------------
+create or replace function public.confirm_manual_payment(
+  p_order_id text,
+  p_amount numeric,
+  p_method text default null,
+  p_note text default null,
+  p_items jsonb default '[]'::jsonb,
+  p_snapshot jsonb default '{}'::jsonb
+)
+returns jsonb
+language plpgsql security definer set search_path = public, pg_temp
+as $fn$
+declare
+  v_order public.orders%rowtype;
+  v_now timestamptz := now();
+begin
+  if not public.is_admin() then
+    raise exception 'Chỉ quản trị viên được xác nhận thanh toán.' using errcode = '42501';
+  end if;
+  if p_amount is null or p_amount <= 0 then
+    raise exception 'Số tiền xác nhận phải lớn hơn 0.' using errcode = '22023';
+  end if;
+
+  -- Khoá dòng đơn: phiên thứ hai chờ ở đây rồi thấy `paid`.
+  select * into v_order from public.orders where id = p_order_id for update;
+  if not found then
+    raise exception 'Không tìm thấy đơn hàng.' using errcode = '22023';
+  end if;
+  if v_order.payment_status = 'paid' then
+    return jsonb_build_object('status', 'already_confirmed');
+  end if;
+  if v_order.status = 'cancelled' or v_order.payment_status = 'refunded' then
+    raise exception 'Đơn đã huỷ hoặc đã hoàn tiền — không xác nhận thanh toán.' using errcode = '22023';
+  end if;
+  if jsonb_typeof(p_items) is distinct from 'array'
+     or jsonb_typeof(v_order.items) is distinct from 'array'
+     or jsonb_array_length(p_items) <> jsonb_array_length(v_order.items) then
+    raise exception 'Dòng tiền không khớp số dòng của đơn — tải lại đơn rồi thử lại.' using errcode = '22023';
+  end if;
+
+  -- Đơn chưa paid ⇒ mọi dòng tiền đang có là rác (xác nhận dở, hoặc client gửi lúc tạo đơn).
+  delete from public.order_items where order_id = p_order_id;
+  insert into public.order_items (
+    order_id, product_id, seller_type, fulfillment, quantity, unit_price, line_total,
+    workshop_id, designer_id, workshop_commission_percent_snapshot, royalty_percent_snapshot,
+    workshop_payout_amount, designer_payout_amount, platform_fee_amount)
+  select p_order_id, r.product_id, r.seller_type, r.fulfillment, r.quantity, r.unit_price, r.line_total,
+         r.workshop_id, r.designer_id, r.workshop_commission_percent_snapshot, r.royalty_percent_snapshot,
+         r.workshop_payout_amount, r.designer_payout_amount, r.platform_fee_amount
+    from jsonb_populate_recordset(null::public.order_items, p_items) r;
+
+  -- Lần xác nhận cũ (client nhiều bước) có thể đã ghi giao dịch paid ⇒ không ghi thêm.
+  if not exists (select 1 from public.payment_transactions t where t.order_id = p_order_id and t.status = 'paid') then
+    insert into public.payment_transactions (id, order_id, transaction_id, amount, payment_gateway, payload, status)
+    values (
+      'pay_' || p_order_id, p_order_id, 'manual_' || p_order_id, p_amount,
+      coalesce(nullif(btrim(p_method), ''), 'manual'),
+      jsonb_build_object('source', 'manual_confirmation', 'note', p_note,
+                         'actor_id', (select auth.uid()), 'confirmed_at', v_now),
+      'paid')
+    on conflict (transaction_id) do update
+      set amount = excluded.amount, payment_gateway = excluded.payment_gateway,
+          payload = excluded.payload, status = 'paid';
+  end if;
+
+  update public.orders o set
+    payment_status = 'paid',
+    payment = coalesce(o.payment, '{}'::jsonb)
+              || jsonb_build_object('isPaid', true, 'status', 'paid', 'paidDate', v_now),
+    status = case when o.status = 'pending_payment' then 'processing' else o.status end,
+    status_stage_index = greatest(coalesce(o.status_stage_index, 0), 1),
+    subtotal_amount               = (p_snapshot ->> 'subtotal_amount')::numeric,
+    vat_percent_snapshot          = (p_snapshot ->> 'vat_percent_snapshot')::numeric,
+    vat_amount                    = (p_snapshot ->> 'vat_amount')::numeric,
+    platform_fee_percent_snapshot = (p_snapshot ->> 'platform_fee_percent_snapshot')::numeric,
+    platform_fixed_fee_snapshot   = (p_snapshot ->> 'platform_fixed_fee_snapshot')::numeric,
+    platform_fee_amount           = (p_snapshot ->> 'platform_fee_amount')::numeric,
+    workshop_payout_amount        = (p_snapshot ->> 'workshop_payout_amount')::numeric,
+    designer_payout_amount        = (p_snapshot ->> 'designer_payout_amount')::numeric,
+    workshop_payout_status = 'unpaid',
+    designer_payout_status = 'unpaid',
+    updated_at = v_now
+   where o.id = p_order_id;
+
+  if exists (select 1 from public.order_items oi where oi.order_id = p_order_id and oi.fulfillment = 'digital') then
+    perform public.finalize_digital_delivery(p_order_id, null);
+  end if;
+
+  return jsonb_build_object('status', 'confirmed');
+end $fn$;
+
+revoke all on function public.confirm_manual_payment(text, numeric, text, text, jsonb, jsonb) from public, anon;
+grant execute on function public.confirm_manual_payment(text, numeric, text, text, jsonb, jsonb) to authenticated;
+
+-- -----------------------------------------------------------------------------
+-- E — refund_order: retry idempotent, nhưng amount khác bản ghi cũ ⇒ 23505 (không âm thầm trả)
+-- Giữ validate full-only + bắt buộc lý do như #15.
+-- -----------------------------------------------------------------------------
+create or replace function public.refund_order(p_order_id text, p_amount numeric default null, p_reason text default null)
+returns table(refund_id uuid, order_id text, amount numeric, revoked_files integer)
+language plpgsql security definer set search_path = public, pg_temp
+as $fn$
+declare
+  v_order public.orders%rowtype; v_amount numeric; v_reason text := nullif(btrim(coalesce(p_reason,'')),'');
+  v_id uuid; v_files int := 0; v_is_service boolean := coalesce((select auth.jwt()->>'role'),'')='service_role';
+begin
+  if not (v_is_service or public.is_admin()) then raise exception 'Chỉ quản trị viên được hoàn tiền.' using errcode='42501'; end if;
+  if p_order_id is null or btrim(p_order_id)='' then raise exception 'Thiếu mã đơn hàng.' using errcode='22023'; end if;
+  select * into v_order from public.orders where id=p_order_id;
+  if not found then raise exception 'Không tìm thấy đơn hàng.' using errcode='22023'; end if;
+
+  if v_order.payment_status='refunded' then
+    select r.id, r.amount into v_id, v_amount
+      from public.order_refunds r where r.order_id=p_order_id
+     order by r.created_at desc, r.id desc limit 1;
+    if v_id is null then raise exception 'Đơn đã hoàn tiền nhưng thiếu bản ghi hoàn tiền.' using errcode='23505'; end if;
+    if p_amount is not null and abs(p_amount - v_amount) > 0.5 then
+      raise exception 'Yêu cầu hoàn tiền xung đột với bản ghi đã có.' using errcode='23505';
+    end if;
+    return query select v_id, p_order_id, v_amount,
+      (select count(*)::int from public.order_files f where f.order_id=p_order_id and f.revoked_at is not null);
+    return;
+  end if;
+
+  if v_order.payment_status<>'paid' then raise exception 'Chỉ hoàn tiền đơn đã thanh toán.' using errcode='22023'; end if;
+
+  -- Hoàn một phần chưa hỗ trợ — lệch quá 0.5đ (làm tròn VND) là sai.
+  if p_amount is not null and abs(p_amount - coalesce(v_order.total_amount,0)) > 0.5 then
+    raise exception 'Chỉ hỗ trợ hoàn toàn phần (tổng đơn %).', coalesce(v_order.total_amount,0) using errcode='22023';
+  end if;
+  v_amount := coalesce(p_amount, v_order.total_amount, 0);
+  if v_amount <= 0 then raise exception 'Số tiền hoàn không hợp lệ.' using errcode='22023'; end if;
+  if v_reason is null then raise exception 'Cần ghi lý do hoàn tiền.' using errcode='22023'; end if;
+
+  update public.orders o set payment_status='refunded',
+    payment=jsonb_set(jsonb_set(coalesce(o.payment,'{}'::jsonb),'{status}','"refunded"'::jsonb,true),'{refundedDate}',to_jsonb(now()),true),
+    updated_at=now() where o.id=p_order_id;
+  update public.order_files f set revoked_at=now(), revoked_reason=v_reason
+   where f.order_id=p_order_id and f.revoked_at is null;
+  get diagnostics v_files = row_count;
+  insert into public.order_refunds(order_id,amount,reason,actor) values (p_order_id,v_amount,v_reason,(select auth.uid())) returning id into v_id;
+  return query select v_id,p_order_id,v_amount,v_files;
+end $fn$;
+
+revoke all on function public.refund_order(text,numeric,text) from public, anon;
+grant execute on function public.refund_order(text,numeric,text) to authenticated;
+grant execute on function public.refund_order(text,numeric,text) to service_role;
+
+-- =============================================================================
+-- ROLLBACK (chạy tay, KHÔNG tự chạy) — backup definitions:
+--   ~/vcube-db-backups/20261114-w21/{fn_orders_digital_price,finalize_digital_delivery,refund_order}.old.sql
+--   ~/vcube-db-backups/20261114-w21/{storage_digital_owner_rw.old.sql,orders_grants.old.txt}
+--   1) drop policy if exists vcube_cad_files_digital_owner_select on storage.objects;
+--      drop policy if exists vcube_cad_files_digital_owner_insert on storage.objects;
+--      drop policy if exists vcube_cad_files_digital_owner_update on storage.objects;
+--      drop policy if exists vcube_cad_files_digital_owner_delete on storage.objects;
+--      \i ~/vcube-db-backups/20261114-w21/storage_digital_owner_rw.old.sql
+--      drop policy if exists vcube_cad_files_cad_owner_select on storage.objects;
+--      drop policy if exists vcube_cad_files_cad_owner_insert on storage.objects;
+--      drop policy if exists vcube_cad_files_cad_owner_update on storage.objects;
+--      drop policy if exists vcube_cad_files_cad_owner_delete on storage.objects;
+--      \i supabase/migrations/20261013110000_storage_scheme.sql   -- tái tạo cad_owner_rw (FOR ALL)
+--   2) \i ~/vcube-db-backups/20261114-w21/fn_orders_digital_price.old.sql
+--      \i ~/vcube-db-backups/20261114-w21/finalize_digital_delivery.old.sql
+--      \i ~/vcube-db-backups/20261114-w21/refund_order.old.sql
+--   3) drop trigger if exists trg_orders_insert_guard on public.orders;
+--      drop function if exists public.fn_orders_insert_guard();
+--      drop function if exists public.fn_asset_sold(text);
+--   4) grant select, update, delete, references on public.orders to anon;   -- khôi phục ACL cũ
+--   5) comment on column public.orders.pricing_source is
+--        'server = mọi dòng là tệp số và giá khớp products.price_digital; legacy = kênh in/thiếu dữ liệu (chưa ép giá).';
+-- =============================================================================
+
+-- =============================================================================
+-- 2026-12-14 (UP-1): tệp in khách tải lên — bucket private `print-files`.
+-- Path: print/<auth.uid()>/<draft_id>/<uuid>.<ext>, tối đa 50 MB. Không có policy UPDATE
+-- (không ghi đè được), không có policy nào cho anon.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('print-files', 'print-files', false, 52428800, null)
+on conflict (id) do update set public = false, file_size_limit = 52428800, allowed_mime_types = null;
+
+-- uid chủ thư mục nếu path đúng quy ước, ngược lại null.
+create or replace function public.fn_print_path_owner(p_path text)
+returns text language sql immutable set search_path = public as $fn$
+  select case
+    when p_path like 'print/%'
+     and p_path ~* '^print/[0-9a-f-]{36}/[a-z0-9_-]+/[a-z0-9_-]+\.(stl|step|stp|3mf|obj|zip)$'
+    then split_part(p_path, '/', 2)
+  end
+$fn$;
+
+-- Tệp đang được một đơn CHƯA KẾT THÚC của chính người gọi tham chiếu ⇒ không được xoá.
+create or replace function public.fn_print_file_in_use(p_path text)
+returns boolean language sql stable security definer set search_path = public as $fn$
+  select exists (
+    select 1 from public.orders o
+     where o.user_id = (select auth.uid())
+       and o.status not in ('completed', 'cancelled')
+       and o.items @> jsonb_build_array(jsonb_build_object('printFile', jsonb_build_object('path', p_path))))
+$fn$;
+
+-- Xưởng Verified được giao đơn đã trả tiền, chưa huỷ. Path phải nằm dưới thư mục của CHỦ ĐƠN:
+-- `orders.items` do client gửi nên không được tin path trỏ sang người khác.
+create or replace function public.fn_workshop_can_read_upload(p_path text)
+returns boolean language sql stable security definer set search_path = public as $fn$
+  select exists (
+    select 1 from public.orders o
+      join public.workshop_profiles wp
+        on wp.partner_id = o.assigned_workshop_id
+       and wp.verified_status = 'Verified'
+       and wp.user_id::text = (select auth.uid())::text
+     where o.payment_status = 'paid'
+       and o.status <> 'cancelled'
+       and o.user_id::text = public.fn_print_path_owner(p_path)
+       and o.items @> jsonb_build_array(jsonb_build_object('printFile',
+             jsonb_build_object('source', 'custom_upload', 'path', p_path))))
+$fn$;
+
+-- Xác minh tệp in phía máy chủ. Chỉ đơn đã trả tiền, chưa kết thúc; admin hoặc xưởng được giao.
+--   * Dòng catalog: (order_id, product_id, path trong `cad-files`). Tệp phải thuộc đúng chủ sản
+--     phẩm: policy digital_assets cho designer tự gắn tệp nên KHÔNG tin riêng product_id.
+--   * Dòng khách tải lên: (order_id, NULL, path trong `print-files`). Object phải tồn tại và nằm
+--     dưới thư mục của chủ đơn (đơn khách vãng lai không bao giờ xác minh được).
+create or replace function public.fn_order_print_files(p_order_ids text[])
+returns table (order_id text, product_id text, storage_path text)
+language sql stable security definer set search_path = public as $fn$
+  with allowed as (
+    select o.id, o.user_id,
+           case when jsonb_typeof(o.items) = 'array' then o.items else '[]'::jsonb end as items
+      from public.orders o
+     where o.id = any (p_order_ids)
+       and o.payment_status = 'paid'
+       and o.status not in ('completed', 'cancelled')
+       and (public.is_admin() or exists (
+             select 1 from public.workshop_profiles wp
+              where wp.user_id::text = (select auth.uid())::text
+                and wp.partner_id = o.assigned_workshop_id
+                and wp.verified_status = 'Verified'))
+  )
+  select a.id, da.product_id, da.storage_path
+    from allowed a
+   cross join lateral jsonb_array_elements(a.items) it
+    join public.products p on p.id = it ->> 'productId'
+    join public.digital_assets da on da.product_id = p.id
+    join storage.objects so on so.bucket_id = 'cad-files' and so.name = da.storage_path
+   where coalesce(it ->> 'type', '') <> 'digital'
+     and case
+           when p.designer_id is not null then
+             da.designer_id = p.designer_id
+             and (da.storage_path like 'cad/' || p.designer_id || '/%'
+                  or da.storage_path like 'digital/' || p.designer_id || '/%')
+           else exists (select 1 from public.user_profiles up
+                         where up.id = da.designer_id and up.role = 'admin')
+         end
+  union
+  select a.id, null::text, so.name
+    from allowed a
+   cross join lateral jsonb_array_elements(a.items) it
+    join storage.objects so on so.bucket_id = 'print-files' and so.name = it -> 'printFile' ->> 'path'
+   where coalesce(it ->> 'type', '') <> 'digital'
+     and it -> 'printFile' ->> 'source' = 'custom_upload'
+     and public.fn_print_path_owner(so.name) = a.user_id::text
+$fn$;
+
+create or replace function public.fn_workshop_can_read_print_file(p_path text)
+returns boolean
+language sql stable security definer set search_path = public as $fn$
+  select exists (
+    select 1 from public.orders o
+     cross join lateral public.fn_order_print_files(array[o.id]) f
+     where o.assigned_workshop_id = public.current_workshop_partner_id()
+       and f.product_id is not null
+       and f.storage_path = p_path)
+$fn$;
+
+revoke all on function public.fn_order_print_files(text[]) from public, anon;
+revoke all on function public.fn_workshop_can_read_print_file(text) from public, anon;
+revoke all on function public.fn_print_file_in_use(text) from public, anon;
+revoke all on function public.fn_workshop_can_read_upload(text) from public, anon;
+grant execute on function public.fn_order_print_files(text[]) to authenticated;
+grant execute on function public.fn_workshop_can_read_print_file(text) to authenticated;
+grant execute on function public.fn_print_file_in_use(text) to authenticated;
+grant execute on function public.fn_workshop_can_read_upload(text) to authenticated;
+
+drop policy if exists vcube_cad_files_workshop_print_read on storage.objects;
+create policy vcube_cad_files_workshop_print_read on storage.objects
+  for select to authenticated
+  using (bucket_id = 'cad-files' and public.fn_workshop_can_read_print_file(name));
+
+drop policy if exists vcube_print_files_owner_insert on storage.objects;
+create policy vcube_print_files_owner_insert on storage.objects
+  for insert to authenticated
+  with check (bucket_id = 'print-files' and public.fn_print_path_owner(name) = (select auth.uid())::text);
+
+drop policy if exists vcube_print_files_owner_select on storage.objects;
+create policy vcube_print_files_owner_select on storage.objects
+  for select to authenticated
+  using (bucket_id = 'print-files' and public.fn_print_path_owner(name) = (select auth.uid())::text);
+
+drop policy if exists vcube_print_files_owner_delete on storage.objects;
+create policy vcube_print_files_owner_delete on storage.objects
+  for delete to authenticated
+  using (bucket_id = 'print-files'
+         and public.fn_print_path_owner(name) = (select auth.uid())::text
+         and not public.fn_print_file_in_use(name));
+
+drop policy if exists vcube_print_files_workshop_read on storage.objects;
+create policy vcube_print_files_workshop_read on storage.objects
+  for select to authenticated
+  using (bucket_id = 'print-files' and public.fn_workshop_can_read_upload(name));
+
+drop policy if exists vcube_print_files_admin_read on storage.objects;
+create policy vcube_print_files_admin_read on storage.objects
+  for select to authenticated
+  using (bucket_id = 'print-files' and public.is_admin());
+
+-- ##############################################################################
+-- PHẦN 16/16 — supabase/scripts/bootstrap_admin.sql
 -- CẤP QUYỀN ADMIN — SỬA `v_email` (sentinel CHANGE_ME@example.com) thành email thật trước khi chạy, nếu không script sẽ raise exception.
 -- ##############################################################################
 
@@ -4393,17 +6486,17 @@ select id, email, role, kyc_status
 --  where lower(email) = lower('email-can-thu-hoi@example.com');
 
 -- ##############################################################################
--- PHẦN 13 — KIỂM CHỨNG SAU KHI CHẠY (chỉ đọc, không thay đổi gì)
+-- PHẦN 17 — KIỂM CHỨNG SAU KHI CHẠY (chỉ đọc, không thay đổi gì)
 -- ##############################################################################
 -- Mỗi truy vấn in ra cột `ket_qua` = 'OK' hoặc 'THIEU'/'SAI'. Không có dòng 'SAI'/'THIEU'
 -- nghĩa là migration đã áp đủ. Script này CHỈ ĐỌC: chỉ select trên catalog + đếm.
 -- ⚠️ Các con số "kỳ vọng" bên dưới được TÍNH ĐỘNG lúc sinh file (đếm lệnh create table
 -- if not exists trong 20260901 + đọc allowlist v_keep/v_ok của 20261010), KHÔNG hardcode:
--- tại thời điểm W2b là 32 bảng · 94 policy bảng ·
--- 16 policy storage. Nếu số khi bạn dán KHÁC "kỳ vọng" ở đây thì
+-- tại thời điểm W2b là 33 bảng · 97 policy bảng ·
+-- 19 policy storage. Nếu số khi bạn dán KHÁC "kỳ vọng" ở đây thì
 -- migration CHƯA được áp đủ (hoặc còn policy lạ), KHÔNG phải lỗi của file này.
 
--- 5.1 — Tổng số bảng thật trong schema public (kỳ vọng 32)
+-- 5.1 — Tổng số bảng thật trong schema public (kỳ vọng 33)
 select count(*) as so_bang_public
   from information_schema.tables
  where table_schema = 'public' and table_type = 'BASE TABLE';
@@ -4458,7 +6551,7 @@ select c.relname as bang_chua_bat_rls
   join pg_namespace n on n.oid = c.relnamespace
  where n.nspname = 'public' and c.relkind = 'r' and not c.relrowsecurity;
 
--- 5.8 — Số policy đang có (kỳ vọng 94 policy bảng + 16 policy storage)
+-- 5.8 — Số policy đang có (kỳ vọng 97 policy bảng + 19 policy storage)
 select count(*) as so_policy_bang from pg_policies where schemaname = 'public';
 select count(*) as so_policy_storage from pg_policies where schemaname = 'storage';
 
@@ -4575,11 +6668,11 @@ select 'setting_audit.store: dung 1 CHECK + co order_payouts' as muc,
    and pg_get_constraintdef(oid) ilike '%store%';
 
 -- 5.22 — Đợt 25 / A: storage policy cho designer tự quản file số (digital/<uid>/...)
-select 'storage policy vcube_cad_files_digital_owner_rw' as muc,
-       case when count(*) = 1 then 'OK' else 'THIEU' end as ket_qua
+select 'storage policy vcube_cad_files_digital_owner_*' as muc,
+       case when count(*) = 4 then 'OK' else 'THIEU' end as ket_qua
   from pg_policies
  where schemaname = 'storage' and tablename = 'objects'
-   and policyname = 'vcube_cad_files_digital_owner_rw';
+   and policyname like 'vcube_cad_files_digital_owner_%';
 
 -- 5.18 — D8(a): các cột BỊA đã được gỡ default (kỳ vọng 0 dòng)
 select t.tbl || '.' || t.col as cot_con_default_bia
@@ -4706,9 +6799,9 @@ select 'function upsert_my_payout_info' as muc,
   from pg_proc p join pg_namespace n on n.oid = p.pronamespace
  where n.nspname = 'public' and p.proname = 'upsert_my_payout_info';
 
--- 5.34 — W2b / T25: storage policy chủ file CAD tự quản trong cad/<uid>/ phải tồn tại
-select 'storage policy vcube_cad_files_cad_owner_rw' as muc,
-       case when count(*) = 1 then 'OK' else 'THIEU' end as ket_qua
+-- 5.34 — chủ file CAD tự quản trong cad/<uid>/ (4 policy tách ở #16)
+select 'storage policy vcube_cad_files_cad_owner_*' as muc,
+       case when count(*) = 4 then 'OK' else 'THIEU' end as ket_qua
   from pg_policies
  where schemaname = 'storage' and tablename = 'objects'
-   and policyname = 'vcube_cad_files_cad_owner_rw';
+   and policyname like 'vcube_cad_files_cad_owner_%';

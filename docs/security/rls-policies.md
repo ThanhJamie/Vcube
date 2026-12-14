@@ -246,7 +246,7 @@ Dưới đây là catalog **90 tên** trong allowlist `v_keep` của `supabase/m
 | `vcube_orders_owner_read` | `SELECT` | `authenticated` | `USING (user_id::text = (select auth.uid())::text OR customer_email = (select auth.jwt() ->> 'email'))` |
 | `vcube_orders_admin_all` | `ALL` | `authenticated` | `USING (public.is_admin()) WITH CHECK (public.is_admin())` |
 | `vcube_orders_guest_insert` | `INSERT` | `anon`, `authenticated` | `WITH CHECK (secure_access_token is not null AND length(btrim(secure_access_token)) >= 12 AND coalesce(btrim(customer_email), '') <> '' AND items is not null AND (user_id is null OR user_id::text = (select auth.uid())::text))` |
-| `vcube_orders_workshop_read` | `SELECT` | `authenticated` | `USING (assigned_workshop_id is not null AND assigned_workshop_id = public.current_workshop_partner_id())` |
+| `vcube_orders_workshop_read` | `SELECT` | `authenticated` | `USING (assigned_workshop_id is not null AND assigned_workshop_id = public.current_workshop_partner_id() AND` xưởng của `auth.uid()` có `verified_status = 'Verified')` |
 | `vcube_orders_workshop_update_progress` | `UPDATE` | `authenticated` | `USING (assigned_workshop_id is not null AND assigned_workshop_id = public.current_workshop_partner_id()) WITH CHECK (assigned_workshop_id = public.current_workshop_partner_id())` |
 
 ### 6.3 User Profiles (3 Policies)
@@ -450,4 +450,31 @@ node scripts/verify-rls.mjs --writes
 - Storage policy `vcube_cad_files_workshop_print_read`: xưởng được giao đọc đúng các tệp đó.
 - Đã vá và áp DB thật 2026-12-14: designer chỉ gắn tệp vào sản phẩm của mình; `finalize_digital_delivery` chỉ cấp cho dòng không designer những tệp của admin, dòng có designer những tệp của đúng chủ sản phẩm. Kiểm chủ tệp đang sai: `supabase/diagnostics/audit_digital_asset_owner.sql`.
 - Còn hở: bước admin xác nhận tiền (`orderService`) ghi `order_files` theo `product_id`, không kiểm chủ tệp.
-- Xưởng được giao nhưng không `Verified` (Pending/Suspended) bị `fn_protect_order_privileged_columns` từ chối mọi UPDATE đơn (`42501`); quyền đọc đơn chưa siết.
+- Xưởng được giao nhưng không `Verified` (Pending/Suspended) bị `fn_protect_order_privileged_columns` từ chối mọi UPDATE đơn (`42501`). Đọc đơn cũng đã siết về `Verified` (`vcube_orders_workshop_read`, CHƯA ÁP DB thật), nên UPDATE có `WHERE` của họ chạm 0 dòng.
+
+## Tệp in khách tải lên — bucket `print-files` (UP-1, 2026-12-14, CHƯA ÁP DB thật)
+
+Private, tối đa 50 MB/object, không giới hạn MIME (trình duyệt gửi MIME không ổn định cho STL/STEP); đuôi bị chặn ở policy: `stl|step|stp|3mf|obj|zip`. Path: `print/<auth.uid()>/<draft_id>/<uuid>.<ext>`. Đơn lưu `orders.items[].printFile = {source:'custom_upload', path, name, sizeBytes, contentType, checksum}`, không lưu signed URL.
+
+| Policy | Ai | Điều kiện |
+|---|---|---|
+| `vcube_print_files_owner_insert` / `_select` | chủ | thư mục của chính mình |
+| `vcube_print_files_owner_delete` | chủ | thư mục của mình và không đơn chưa kết thúc nào của mình tham chiếu |
+| `vcube_print_files_workshop_read` | xưởng `Verified` | đơn được giao, đã trả tiền, chưa huỷ, path dưới thư mục của chủ đơn |
+| `vcube_print_files_admin_read` | admin | đọc toàn bucket |
+
+Không có policy `UPDATE` (không ghi đè được, client phải upload `upsert: false`), không có policy cho `anon`. `fn_order_print_files` trả thêm dòng `(order_id, NULL, path)` cho tệp tải lên có object thật dưới tiền tố của chủ đơn. Tổng policy storage sau UP-1: **19**.
+
+## Giá sàn khi tạo đơn — `trg_orders_price_floor` (DB-3 / C-01, CHƯA ÁP DB thật)
+
+`BEFORE INSERT` trên `orders`, áp cho khách và người dùng thường (miễn: admin, `service_role`, SQL trực tiếp). Lỗi `22023`.
+
+- Dòng in có sản phẩm: giá ≥ `price_physical` × (1 − chiết khấu số lượng lớn nhất) × (1 − giảm economy). Sản phẩm `price_physical` = 0 không đặt in được. Dòng số: ≥ `price_digital`.
+- Dòng không khớp sản phẩm (báo giá tệp khách tải lên): **không có nguồn giá phía server, không có sàn theo dòng**.
+- `total_amount`, `payment.total`, số tiền chuyển khoản ≥ tổng dòng đã khai + ship sàn (ship: phương án có lợi cho khách giữa cấu hình và mặc định 30000/300000). Giảm giá hợp lệ = 0 (chưa có khuyến mãi). VAT không nằm trong sàn.
+- Còn lọt: khai thấp nhưng vẫn trên sàn; dòng báo giá tải lên khai giá tuỳ ý (kể cả đổi `productId` của hàng catalog thành mã lạ — khi đó đơn không có tệp catalog để in); bỏ VAT. Admin vẫn phải soát số tiền trước khi xác nhận.
+- Giá niêm yết tăng sau khi khách bỏ vào giỏ ⇒ đơn bị từ chối, khách phải thêm lại.
+
+## Xác nhận tiền thủ công — RPC `confirm_manual_payment` (DB-4, CHƯA ÁP DB thật)
+
+Chỉ `is_admin()`. Một transaction: khoá dòng `orders` → thay `order_items` → đúng một `payment_transactions` (`manual_<order_id>`) → cập nhật `orders` → `finalize_digital_delivery` (cùng luật chủ tệp; đơn `pricing_source='legacy'` không được cấp tệp số). Gọi lại hoặc đồng thời ⇒ `already_confirmed`. Số tiền chia 3 bên do client admin tính (`orderMoney`), máy chủ không tính lại. **Client mới cần SQL này có trước.**
