@@ -31,10 +31,44 @@ export interface PrintFileRef {
   verifiedAt?: string | null;
 }
 
-/** Bucket private dự kiến — chưa áp migration (draft: `docs/security/print-files-storage-policy.draft.sql`). */
+/** Bucket private cho tệp khách tải lên. */
 export const PRINT_FILE_BUCKET = 'print-files';
 /** Tiền tố path bắt buộc: `print/<owner_uid>/<draft_id>/<uuid>.<ext>`. */
 export const PRINT_FILE_PATH_PREFIX = 'print/';
+
+/** Đuôi tệp và giới hạn của bucket `print-files` (hợp đồng V1a). */
+export const PRINT_UPLOAD_EXTENSIONS = ['stl', 'step', 'stp', '3mf', 'obj', 'zip'] as const;
+export const MAX_PRINT_UPLOAD_BYTES = 50 * 1024 * 1024;
+
+/** Đuôi chữ thường; `''` nếu tên không có đuôi. */
+export const printFileExtension = (name: string): string => /\.([a-z0-9]+)$/i.exec(name)?.[1].toLowerCase() ?? '';
+
+/** Lý do tiếng Việt khiến tệp không tải lên được; `null` = được. Kiểm TRƯỚC khi đọc byte nào. */
+export function checkPrintUploadFile(file: { name: string; size: number }): string | null {
+  if (!(PRINT_UPLOAD_EXTENSIONS as readonly string[]).includes(printFileExtension(file.name))) {
+    return `Chưa đặt in được định dạng này. Hãy dùng tệp ${PRINT_UPLOAD_EXTENSIONS.join(', ').toUpperCase()}.`;
+  }
+  if (file.size <= 0) return 'Tệp rỗng nên không thể gửi đi in.';
+  if (file.size > MAX_PRINT_UPLOAD_BYTES) {
+    return `Tệp lớn hơn ${MAX_PRINT_UPLOAD_BYTES / 1024 / 1024} MB nên chưa đặt in được. Hãy giảm số tam giác hoặc nén thành ZIP rồi chọn lại.`;
+  }
+  return null;
+}
+
+/**
+ * Path được hiện nút tải cho một dòng: tệp khách tải lên ⇒ path của chính dòng đó (quyền đọc do
+ * Storage quyết định khi bấm); còn lại ⇒ chỉ tệp máy chủ đã xác minh. Không mở cổng in.
+ */
+export function printFileDownloadPaths(
+  item: PrintFileItemLike,
+  serverFiles: readonly { productId: string; path: string }[] = [],
+): string[] {
+  if (item.printFile?.source === 'custom_upload') {
+    const path = normalizePrintFilePath(item.printFile.path ?? null);
+    return path ? [path] : [];
+  }
+  return serverFiles.filter((f) => f.productId === item.productId).map((f) => f.path);
+}
 
 /** Nấc bắt đầu sản xuất trong pipeline 8 nấc (0 = chờ thanh toán … 3 = đang in). */
 export const PRINTING_STAGE_INDEX = 3;

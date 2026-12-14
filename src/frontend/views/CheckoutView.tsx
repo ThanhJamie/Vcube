@@ -12,6 +12,7 @@ import { CheckoutVatRow, useCheckoutVat } from '../components/checkout/CheckoutV
 import { createCheckoutAttempt, type CheckoutAttempt } from '../lib/checkoutAttempt';
 import { Icon, Button, Card, Field, Input, Money, Select } from '@frontend/ui';
 import { PrintFileNotice } from '../components/checkout/PrintFileNotice';
+import { checkoutPrintFileProblem } from '../lib/printFileCart';
 import { settingsAccessors, subscribeSettings, getAppSettings, getPricingGlobalSettings } from '../../backend/services/settingsService';
 import { CheckoutEmptyState } from '../components/checkout/CheckoutEmptyState';
 import { getOrderGateway } from '../../backend/services/orderGateway';
@@ -149,6 +150,8 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
   const handleCompleteOrder = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isProcessing || !vatReady) return; // chống gửi 2 lần (S10); VAT chưa chốt ⇒ không gửi
+    const fileProblem = mockMode ? null : checkoutPrintFileProblem(cart, user?.id);
+    if (fileProblem) return setOrderError(fileProblem);
     setIsProcessing(true);
     setOrderError(null);
 
@@ -193,10 +196,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
     //   * `displayDate` chỉ để RENDER (OrderSuccessView/InvoiceModal in thẳng `order.date`).
     const createdAt = new Date();
     const createdAtIso = createdAt.toISOString();
-    const displayDate =
-      createdAt.toLocaleDateString('vi-VN') +
-      ' ' +
-      createdAt.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+    const displayDate = `${createdAt.toLocaleDateString('vi-VN')} ${createdAt.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}`;
 
     // P0 (PC-03 / data-honesty §5): đơn mới KHÔNG bao giờ tự nhận đã thanh toán.
     // VietQR chỉ được chuyển sang `paid` bởi người vận hành đã đối soát.
@@ -243,7 +243,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
         note: item.note,
         license: item.licenseType,
         customText: item.customText,
-        weightGrams: item.weightGrams ?? null,
+        weightGrams: item.weightGrams ?? null, printFile: item.printFile,
         version: 'v2.1'
       })),
       shippingAddress: {
@@ -350,9 +350,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
     } catch (err: any) {
       // Ghi DB hỏng ⇒ KHÔNG có màn hình thành công, KHÔNG đơn "trên RAM".
       // Hiện nguyên văn lỗi thật để người dùng/người vận hành biết chuyện gì xảy ra.
-      setOrderError(
-        err?.message || ('Không lưu được đơn hàng vào cơ sở dữ liệu.')
-      );
+      setOrderError(err?.message || 'Không lưu được đơn hàng vào cơ sở dữ liệu.');
     } finally {
       setIsProcessing(false);
     }
@@ -1004,7 +1002,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
               )}
 
               {/* Submit Button */}
-              <PrintFileNotice items={cart} />
+              <PrintFileNotice items={cart} userId={mockMode ? undefined : user?.id ?? null} />
               <Button
                 type="submit"
                 variant="primary"
