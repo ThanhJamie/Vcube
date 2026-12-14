@@ -32,7 +32,11 @@ for f in "$here"/test_*.sql "$here"/concurrency_*.sh; do
   i=$((i + 1)); db="case$i"
   docker exec "$PG_CONTAINER" createdb -U postgres -T template_chain "$db"
   if [[ "$f" == *.sh ]]; then out=$(PG_DB="$db" bash "$f" 2>&1) && ok=1 || ok=0
-  else out=$(run "$db" < "$f" 2>&1) && ok=1 || ok=0; fi
+  else
+    # `-- @seed <file>` ở dòng đầu: nạp file đó trước (psql đọc stdin nên không dùng \ir được).
+    seed=$(sed -n '1s/^-- @seed //p' "$f")
+    out=$({ [ -z "$seed" ] || cat "$here/$seed"; cat "$f"; } | run "$db" 2>&1) && ok=1 || ok=0
+  fi
   if [ "$ok" = 1 ]; then echo "PASS $(basename "$f")"; else echo "FAIL $(basename "$f")"; echo "$out" | grep -v '^NOTICE' | grep -v '^$' | head -15; fail=1; fi
 done
 [ "$i" -gt 0 ] || { echo "Không có test nào khớp '$filter'"; exit 1; }

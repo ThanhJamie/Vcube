@@ -325,3 +325,17 @@ export function buildOrderItemRows(
     platform_fee_amount: item.platformFeeAmount,
   }));
 }
+
+/** Snapshot cấp đơn cho RPC `confirm_manual_payment` (đúng tên cột §3b trên `orders`). */
+export function buildMoneySnapshot(money: ComputedOrderMoney): Record<string, number | null> {
+  return {
+    subtotal_amount: money.subtotalAmount,
+    vat_percent_snapshot: money.vatPercentSnapshot,
+    vat_amount: money.vatAmount,
+    platform_fee_percent_snapshot: money.platformFeePercentSnapshot,
+    platform_fixed_fee_snapshot: money.platformFixedFeeSnapshot,
+    platform_fee_amount: money.platformFeeAmount,
+    workshop_payout_amount: money.workshopPayoutAmount,
+    designer_payout_amount: money.designerPayoutAmount,
+  };
+}

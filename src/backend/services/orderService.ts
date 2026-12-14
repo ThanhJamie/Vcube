@@ -11,9 +11,8 @@ import { supabase } from '../supabase/client';
 import { dbService } from '../supabase/database';
 import { classifyOrderDetailError } from './orderDetailError';
 import { mapRefundRpcRow, type RefundOrderResult } from './orderRefundResult';
-import { computeOrderMoney, buildOrderItemRows, isOrderAlreadyConfirmed, orderItemProductId } from './orderMoney';
+import { computeOrderMoney, buildOrderItemRows, buildMoneySnapshot, orderItemProductId } from './orderMoney';
 import type { OrderMoneyConfig } from './orderMoney';
-import { buildManualPaymentRow } from '../integrations/paymentProvider';
 import { inAppNotificationProvider } from '../integrations/notificationProvider';
 
 export type OrderStatus = Order['status'];
@@ -328,16 +327,12 @@ export class OrderService {
   /**
    * ADMIN xác nhận "đã nhận tiền" cho một đơn (thủ công — không gateway).
    *
-   * THỨ TỰ AN TOÀN (client-side, **KHÔNG atomic** — server-side atomic là FL-7):
-   *   1) đọc đơn + kiểm idempotency (đã paid / đã có payment paid ⇒ `already_confirmed`);
-   *   2) đọc cấu hình ⇒ tính snapshot tiền + dòng `order_items`;
-   *   3) dọn `order_items` dở dang (nếu có) → ghi `order_items` → `payment_transactions` → `order_files`;
-   *   4) CẬP NHẬT `orders` CUỐI CÙNG (điểm "commit" duy nhất nhìn thấy được);
-   *   5) lỗi ở bước 3–4 ⇒ compensation xoá những gì vừa ghi, trả `failed` + lỗi thật.
+   * Client đọc đơn + cấu hình và tính snapshot tiền (`orderMoney`); việc GHI nằm trọn trong RPC
+   * `confirm_manual_payment` (một transaction, khoá dòng đơn, gọi lại/đồng thời ⇒
+   * `already_confirmed`). ⚠️ RPC phải được áp lên DB TRƯỚC khi deploy bản client này —
+   * chưa áp thì mọi lần xác nhận trả `failed`.
    *
-   * RLS: bước 3–4 chỉ chạy được với phiên ADMIN (`payment_transactions` admin-only,
-   * `order_items` admin_all, `order_files` staff_insert, `orders` admin_all). Gọi bằng khách
-   * ⇒ DB từ chối và trả `failed` — KHÔNG fallback service key ở client.
+   * RLS: RPC tự kiểm `is_admin()`; gọi bằng khách ⇒ DB từ chối và trả `failed`.
    */
   static async confirmManualPayment(
     orderId: string,
@@ -380,45 +375,22 @@ export class OrderService {
       };
     }
 
-    // (1b) Idempotency — đã xác nhận ⇒ trả trạng thái hiện tại, KHÔNG ghi thêm.
-    try {
-      const [items, payments] = await Promise.all([
-        dbService.getOrderItems(orderId),
-        dbService.getPaymentTransactions(orderId),
-      ]);
-      if (
-        isOrderAlreadyConfirmed({
-          paymentStatus: order.payment?.status,
-          isPaid: order.payment?.isPaid,
-          paymentTransactions: payments,
-        })
-      ) {
-        push('already_confirmed', true, 'Đơn đã được xác nhận thanh toán trước đó — không ghi thêm.');
-        const detail = await OrderService.getOrderDetail(orderId).catch(() => null);
-        return {
-          status: 'already_confirmed',
-          order: detail?.order ?? order,
-          items: detail?.items ?? items,
-          payments: detail?.payments ?? payments,
-          files: detail?.files ?? [],
-          steps,
-          missingConfig: [],
-        };
-      }
-    } catch (err) {
-      // Không biết trạng thái cũ thì KHÔNG được đi tiếp tới bước xoá/ghi dòng tiền.
-      push('already_confirmed', false, describeError(err));
+    // (1b) Đã `paid` theo cột `payment_status` ⇒ khỏi tính tiền. Mọi trường hợp khác do RPC
+    // quyết định dưới khoá dòng đơn (`payment.isPaid` do client khai nên không dùng ở đây).
+    const alreadyConfirmed = async (): Promise<ConfirmManualPaymentResult> => {
+      push('already_confirmed', true, 'Đơn đã được xác nhận thanh toán trước đó — không ghi thêm.');
+      const detail = await OrderService.getOrderDetail(orderId).catch(() => null);
       return {
-        status: 'failed',
-        order,
-        items: [],
-        payments: [],
-        files: [],
+        status: 'already_confirmed',
+        order: detail?.order ?? order,
+        items: detail?.items ?? [],
+        payments: detail?.paymentTransactions ?? [],
+        files: detail?.files ?? [],
         steps,
         missingConfig: [],
-        error: `Không kiểm tra được trạng thái thanh toán cũ: ${describeError(err)}`,
       };
-    }
+    };
+    if (order.payment?.status === 'paid') return alreadyConfirmed();
 
     // (2) Cấu hình + tính tiền
     let moneyBundle: Awaited<ReturnType<typeof OrderService.loadMoneyConfig>>;
@@ -465,24 +437,26 @@ export class OrderService {
 
     const missingConfig = Array.from(new Set([...moneyBundle.notes, ...money.missingConfig]));
     const createdAtIso = new Date().toISOString();
-    const makeId = (): string =>
-      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-        ? crypto.randomUUID()
-        : `oi_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
 
-    // (3a) order_items. Đơn chưa paid mà còn dòng cũ = lần confirm trước chết giữa chừng;
-    // bảng không có unique nên phải dọn, nếu không royalty/payout bị nhân đôi.
+    // (3) Một RPC = một transaction: order_items + payment_transactions + orders + order_files.
+    // Lỗi (kể cả SQL chưa áp) ⇒ `failed`, KHÔNG có đường ghi nhiều bước dự phòng.
+    let outcome: string;
     try {
-      const stale = await dbService.getOrderItems(orderId);
-      if (stale.length > 0) {
-        const removed = await dbService.deleteOrderItemsByIds(stale.map((i) => i.id));
-        if (!removed.success) throw new Error(removed.error);
-        // RLS chặn DELETE không báo lỗi ⇒ đọc lại để chắc đã xoá thật.
-        if ((await dbService.getOrderItems(orderId)).length > 0) throw new Error('Dòng cũ vẫn còn sau khi xoá.');
-        push('compensate', true, `Đã dọn ${stale.length} dòng order_items dở dang`);
+      const { data, error } = await supabase.rpc('confirm_manual_payment', {
+        p_order_id: orderId,
+        p_amount: typeof amount === 'number' && Number.isFinite(amount) ? amount : money.subtotalAmount,
+        p_method: input.method ?? 'vietqr_manual',
+        p_note: input.note ?? null,
+        p_items: buildOrderItemRows(orderId, money, () => crypto.randomUUID()),
+        p_snapshot: buildMoneySnapshot(money),
+      });
+      if (error) throw new Error(error.message);
+      outcome = String((data as { status?: unknown } | null)?.status ?? '');
+      if (outcome !== 'confirmed' && outcome !== 'already_confirmed') {
+        throw new Error('Máy chủ không trả kết quả xác nhận.');
       }
     } catch (err) {
-      push('insert_order_items', false, describeError(err));
+      push('update_order', false, describeError(err));
       return {
         status: 'failed',
         order,
@@ -491,163 +465,37 @@ export class OrderService {
         files: [],
         steps,
         missingConfig,
-        error: `Không dọn được dòng tiền dở dang: ${describeError(err)}`,
+        error: `Không xác nhận được thanh toán: ${describeError(err)}`,
       };
     }
-
-    const itemRows = buildOrderItemRows(orderId, money, makeId);
-    const itemIds = itemRows.map((r) => String(r.id));
-    const itemWrite = await dbService.insertOrderItems(itemRows);
-    if (!itemWrite.success) {
-      push('insert_order_items', false, itemWrite.error);
-      return {
-        status: 'failed',
-        order,
-        items: [],
-        payments: [],
-        files: [],
-        steps,
-        missingConfig,
-        error: `Không ghi được dòng tiền order_items: ${itemWrite.error}`,
-      };
-    }
-    push('insert_order_items', true, `${itemRows.length} dòng`);
-
-    // (3b) payment_transactions — `transaction_id` UNIQUE theo đơn ⇒ idempotent.
-    const paymentRow = buildManualPaymentRow({
-      orderId,
-      amount: typeof amount === 'number' && Number.isFinite(amount) ? amount : money.subtotalAmount,
-      method: input.method ?? 'vietqr_manual',
-      note: input.note,
-      actorId: input.actorId,
-      paidAtIso: createdAtIso,
-    });
-    const paymentWrite = await dbService.insertPaymentTransaction(paymentRow);
-    if (!paymentWrite.success) {
-      await dbService.deleteOrderItemsByIds(itemIds);
-      push('compensate', true, 'Đã hoàn tác order_items sau khi ghi payment thất bại');
-      push('insert_payment_transaction', false, paymentWrite.error);
-      return {
-        status: 'failed',
-        order,
-        items: [],
-        payments: [],
-        files: [],
-        steps,
-        missingConfig,
-        error: `Không ghi được giao dịch thanh toán: ${paymentWrite.error}`,
-      };
-    }
+    if (outcome === 'already_confirmed') return alreadyConfirmed();
+    push('insert_order_items', true, `${money.items.length} dòng`);
     push('insert_payment_transaction', true);
-
-    // (3c) order_files cho dòng FILE SỐ — chỉ khi có storage_path THẬT trong digital_assets.
-    const digitalItems = order.items.filter((i) => i.type === 'digital');
-    const fileRows: Record<string, unknown>[] = [];
-    const fileNotes: string[] = [];
-    if (digitalItems.length > 0) {
-      const assets = await dbService.getDigitalAssetsByProductIds(digitalItems.map((i) => i.id));
-      for (const item of digitalItems) {
-        const asset = assets.find((a) => a.productId === item.id);
-        if (!asset) {
-          fileNotes.push(
-            `Sản phẩm "${item.name}" chưa có file số trong digital_assets — chưa ghi order_files (không bịa đường dẫn).`
-          );
-          continue;
-        }
-        fileRows.push({
-          id: makeId(),
-          order_id: orderId,
-          product_id: item.id,
-          storage_path: asset.storagePath,
-          license: item.license ?? asset.licenseType ?? 'personal',
-        });
-      }
-    }
-    let fileIds: string[] = [];
-    if (fileRows.length > 0) {
-      const fileWrite = await dbService.insertOrderFiles(fileRows);
-      if (!fileWrite.success) {
-        await dbService.deletePaymentTransactionById(String(paymentRow.id));
-        await dbService.deleteOrderItemsByIds(itemIds);
-        push('compensate', true, 'Đã hoàn tác payment + order_items sau khi ghi order_files thất bại');
-        push('insert_order_files', false, fileWrite.error);
-        return {
-          status: 'failed',
-          order,
-          items: [],
-          payments: [],
-          files: [],
-          steps,
-          missingConfig,
-          error: `Không ghi được order_files: ${fileWrite.error}`,
-        };
-      }
-      fileIds = fileRows.map((r) => String(r.id));
-      push('insert_order_files', true, `${fileRows.length} file`);
-    } else {
-      push('insert_order_files', true, 'Không có dòng file số nào cần ghi');
-    }
-
-    // (4) CẬP NHẬT ORDERS — điểm "commit" cuối cùng.
-    const updatedPayment = {
-      ...(order.payment ?? {}),
-      isPaid: true,
-      paidDate: createdAtIso,
-      status: 'paid' as const,
-    };
-    const updateRes = await dbService.updateOrderPaymentSnapshot(orderId, {
-      payment_status: 'paid',
-      payment: updatedPayment,
-      // Đơn đã thanh toán chuyển sang bước duyệt file/cắt lớp; nấc 1 = processing.
-      status: 'processing',
-      status_stage_index: Math.max(order.statusStageIndex ?? 0, 1),
-      subtotal_amount: money.subtotalAmount,
-      vat_percent_snapshot: money.vatPercentSnapshot,
-      vat_amount: money.vatAmount,
-      platform_fee_percent_snapshot: money.platformFeePercentSnapshot,
-      platform_fixed_fee_snapshot: money.platformFixedFeeSnapshot,
-      platform_fee_amount: money.platformFeeAmount,
-      workshop_payout_amount: money.workshopPayoutAmount,
-      designer_payout_amount: money.designerPayoutAmount,
-      // Payout mặc định chưa chi; FL-4 sẽ cập nhật paid/partial + audit.
-      workshop_payout_status: 'unpaid',
-      designer_payout_status: 'unpaid',
-    });
-    if (!updateRes.success) {
-      await dbService.deleteOrderFilesByIds(fileIds);
-      await dbService.deletePaymentTransactionById(String(paymentRow.id));
-      await dbService.deleteOrderItemsByIds(itemIds);
-      push('compensate', true, 'Đã hoàn tác order_files + payment + order_items sau khi cập nhật orders thất bại');
-      push('update_order', false, updateRes.error);
-      return {
-        status: 'failed',
-        order,
-        items: [],
-        payments: [],
-        files: [],
-        steps,
-        missingConfig,
-        error: `Không cập nhật được đơn hàng: ${updateRes.error}`,
-      };
-    }
+    push('insert_order_files', true);
     push('update_order', true);
 
-    // (5) Đọc lại từ DB (nguồn duy nhất) + thông báo in-app.
-    const detail = await OrderService.getOrderDetail(orderId);
+    // (4) Đọc lại từ DB + thông báo in-app. Đã commit rồi ⇒ đọc lỗi KHÔNG được báo thất bại.
+    const detail = await OrderService.getOrderDetail(orderId).catch(() => null);
+    const fileNotes: string[] = detail
+      ? order.items
+          .filter((i) => i.type === 'digital' && !detail.files.some((f) => f.productId === orderItemProductId(i)))
+          .map((i) => `Sản phẩm "${i.name}" chưa được cấp tệp số (chưa có tệp đúng chủ sản phẩm, hoặc giá tệp chưa được máy chủ chốt).`)
+      : ['Đã xác nhận nhưng chưa đọc lại được đơn — tải lại để xem dòng tiền và tệp.'];
+    const orderNumber = detail?.order.orderNumber ?? order.orderNumber;
     await inAppNotificationProvider.send({
       type: 'payment_confirmed',
       orderId,
-      title: `Đã xác nhận thanh toán đơn ${detail.order.orderNumber}`,
+      title: `Đã xác nhận thanh toán đơn ${orderNumber}`,
       data: { amount: amount ?? null, method: input.method ?? 'manual', actorId: input.actorId ?? null },
       createdAtIso,
     });
 
     return {
       status: 'confirmed',
-      order: detail.order,
-      items: detail.items,
-      payments: detail.paymentTransactions,
-      files: detail.files,
+      order: detail?.order ?? { ...order, payment: { ...order.payment, status: 'paid', isPaid: true, paidDate: createdAtIso } },
+      items: detail?.items ?? [],
+      payments: detail?.paymentTransactions ?? [],
+      files: detail?.files ?? [],
       steps,
       missingConfig: Array.from(new Set([...missingConfig, ...fileNotes])),
     };

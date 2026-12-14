@@ -474,3 +474,7 @@ Không có policy `UPDATE` (không ghi đè được, client phải upload `upse
 - `total_amount`, `payment.total`, số tiền chuyển khoản ≥ tổng dòng đã khai + ship sàn (ship: phương án có lợi cho khách giữa cấu hình và mặc định 30000/300000). Giảm giá hợp lệ = 0 (chưa có khuyến mãi). VAT không nằm trong sàn.
 - Còn lọt: khai thấp nhưng vẫn trên sàn; dòng báo giá tải lên khai giá tuỳ ý (kể cả đổi `productId` của hàng catalog thành mã lạ — khi đó đơn không có tệp catalog để in); bỏ VAT. Admin vẫn phải soát số tiền trước khi xác nhận.
 - Giá niêm yết tăng sau khi khách bỏ vào giỏ ⇒ đơn bị từ chối, khách phải thêm lại.
+
+## Xác nhận tiền thủ công — RPC `confirm_manual_payment` (DB-4, CHƯA ÁP DB thật)
+
+Chỉ `is_admin()`. Một transaction: khoá dòng `orders` → thay `order_items` → đúng một `payment_transactions` (`manual_<order_id>`) → cập nhật `orders` → `finalize_digital_delivery` (cùng luật chủ tệp; đơn `pricing_source='legacy'` không được cấp tệp số). Gọi lại hoặc đồng thời ⇒ `already_confirmed`. Số tiền chia 3 bên do client admin tính (`orderMoney`), máy chủ không tính lại. **Client mới cần SQL này có trước.**

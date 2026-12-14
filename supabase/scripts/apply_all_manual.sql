@@ -6042,6 +6042,105 @@ create trigger trg_orders_price_floor
   for each row execute function public.fn_orders_price_floor();
 
 -- -----------------------------------------------------------------------------
+-- G — DB-4: xác nhận tiền thủ công trong MỘT transaction (chỉ admin).
+-- Công thức chia tiền vẫn ở client (`orderMoney.computeOrderMoney`) và truyền vào `p_items` /
+-- `p_snapshot`; hàm này lo tính nguyên tử: khoá dòng đơn, thay dòng tiền, đúng một giao dịch,
+-- cấp tệp qua `finalize_digital_delivery` (cùng luật chủ tệp + pricing_source).
+-- -----------------------------------------------------------------------------
+create or replace function public.confirm_manual_payment(
+  p_order_id text,
+  p_amount numeric,
+  p_method text default null,
+  p_note text default null,
+  p_items jsonb default '[]'::jsonb,
+  p_snapshot jsonb default '{}'::jsonb
+)
+returns jsonb
+language plpgsql security definer set search_path = public, pg_temp
+as $fn$
+declare
+  v_order public.orders%rowtype;
+  v_now timestamptz := now();
+begin
+  if not public.is_admin() then
+    raise exception 'Chỉ quản trị viên được xác nhận thanh toán.' using errcode = '42501';
+  end if;
+  if p_amount is null or p_amount <= 0 then
+    raise exception 'Số tiền xác nhận phải lớn hơn 0.' using errcode = '22023';
+  end if;
+
+  -- Khoá dòng đơn: phiên thứ hai chờ ở đây rồi thấy `paid`.
+  select * into v_order from public.orders where id = p_order_id for update;
+  if not found then
+    raise exception 'Không tìm thấy đơn hàng.' using errcode = '22023';
+  end if;
+  if v_order.payment_status = 'paid' then
+    return jsonb_build_object('status', 'already_confirmed');
+  end if;
+  if v_order.status = 'cancelled' or v_order.payment_status = 'refunded' then
+    raise exception 'Đơn đã huỷ hoặc đã hoàn tiền — không xác nhận thanh toán.' using errcode = '22023';
+  end if;
+  if jsonb_typeof(p_items) is distinct from 'array'
+     or jsonb_typeof(v_order.items) is distinct from 'array'
+     or jsonb_array_length(p_items) <> jsonb_array_length(v_order.items) then
+    raise exception 'Dòng tiền không khớp số dòng của đơn — tải lại đơn rồi thử lại.' using errcode = '22023';
+  end if;
+
+  -- Đơn chưa paid ⇒ mọi dòng tiền đang có là rác (xác nhận dở, hoặc client gửi lúc tạo đơn).
+  delete from public.order_items where order_id = p_order_id;
+  insert into public.order_items (
+    order_id, product_id, seller_type, fulfillment, quantity, unit_price, line_total,
+    workshop_id, designer_id, workshop_commission_percent_snapshot, royalty_percent_snapshot,
+    workshop_payout_amount, designer_payout_amount, platform_fee_amount)
+  select p_order_id, r.product_id, r.seller_type, r.fulfillment, r.quantity, r.unit_price, r.line_total,
+         r.workshop_id, r.designer_id, r.workshop_commission_percent_snapshot, r.royalty_percent_snapshot,
+         r.workshop_payout_amount, r.designer_payout_amount, r.platform_fee_amount
+    from jsonb_populate_recordset(null::public.order_items, p_items) r;
+
+  -- Lần xác nhận cũ (client nhiều bước) có thể đã ghi giao dịch paid ⇒ không ghi thêm.
+  if not exists (select 1 from public.payment_transactions t where t.order_id = p_order_id and t.status = 'paid') then
+    insert into public.payment_transactions (id, order_id, transaction_id, amount, payment_gateway, payload, status)
+    values (
+      'pay_' || p_order_id, p_order_id, 'manual_' || p_order_id, p_amount,
+      coalesce(nullif(btrim(p_method), ''), 'manual'),
+      jsonb_build_object('source', 'manual_confirmation', 'note', p_note,
+                         'actor_id', (select auth.uid()), 'confirmed_at', v_now),
+      'paid')
+    on conflict (transaction_id) do update
+      set amount = excluded.amount, payment_gateway = excluded.payment_gateway,
+          payload = excluded.payload, status = 'paid';
+  end if;
+
+  update public.orders o set
+    payment_status = 'paid',
+    payment = coalesce(o.payment, '{}'::jsonb)
+              || jsonb_build_object('isPaid', true, 'status', 'paid', 'paidDate', v_now),
+    status = case when o.status = 'pending_payment' then 'processing' else o.status end,
+    status_stage_index = greatest(coalesce(o.status_stage_index, 0), 1),
+    subtotal_amount               = (p_snapshot ->> 'subtotal_amount')::numeric,
+    vat_percent_snapshot          = (p_snapshot ->> 'vat_percent_snapshot')::numeric,
+    vat_amount                    = (p_snapshot ->> 'vat_amount')::numeric,
+    platform_fee_percent_snapshot = (p_snapshot ->> 'platform_fee_percent_snapshot')::numeric,
+    platform_fixed_fee_snapshot   = (p_snapshot ->> 'platform_fixed_fee_snapshot')::numeric,
+    platform_fee_amount           = (p_snapshot ->> 'platform_fee_amount')::numeric,
+    workshop_payout_amount        = (p_snapshot ->> 'workshop_payout_amount')::numeric,
+    designer_payout_amount        = (p_snapshot ->> 'designer_payout_amount')::numeric,
+    workshop_payout_status = 'unpaid',
+    designer_payout_status = 'unpaid',
+    updated_at = v_now
+   where o.id = p_order_id;
+
+  if exists (select 1 from public.order_items oi where oi.order_id = p_order_id and oi.fulfillment = 'digital') then
+    perform public.finalize_digital_delivery(p_order_id, null);
+  end if;
+
+  return jsonb_build_object('status', 'confirmed');
+end $fn$;
+
+revoke all on function public.confirm_manual_payment(text, numeric, text, text, jsonb, jsonb) from public, anon;
+grant execute on function public.confirm_manual_payment(text, numeric, text, text, jsonb, jsonb) to authenticated;
+
+-- -----------------------------------------------------------------------------
 -- E — refund_order: retry idempotent, nhưng amount khác bản ghi cũ ⇒ 23505 (không âm thầm trả)
 -- Giữ validate full-only + bắt buộc lý do như #15.
 -- -----------------------------------------------------------------------------
