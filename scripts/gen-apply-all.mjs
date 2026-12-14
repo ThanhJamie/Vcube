@@ -20,7 +20,7 @@
  * KHÔNG gom `20261013100000_drop_designer_bank_columns.sql` (cổng H — chỉ áp sau khi client
  * mới deploy và đã kiểm chứng không còn writer/reader chạm 3 cột nhận tiền).
  *
- * (Số phần được suy động từ PARTS; thêm migration W2 vào PARTS là đủ.)
+ * PHẦN 12–15 là 20261024 → 20261114, bootstrap là PHẦN 16. (Số phần suy động từ PARTS.)
  *
  * Vì sao cần script: sau khi sửa baseline (thêm `alter table` idempotent cho bảng đã
  * tồn tại), bản gộp cũ KHÔNG còn khớp nguồn sự thật. Chủ dự án dán file gộp ⇒ file
@@ -63,6 +63,11 @@ const NEW_MIGRATION_FILES = [
    * KHÔNG gom 20261013100000_drop_designer_bank_columns.sql: cổng H, chưa bundle. */
   'supabase/migrations/20261013090000_sec01_payout_table.sql',
   'supabase/migrations/20261013110000_storage_scheme.sql',
+  /* 20261024 → 20261114: thiếu chúng thì bản gộp để lại DB cũ hơn chuỗi migration. */
+  'supabase/migrations/20261024090000_designer_publish.sql',
+  'supabase/migrations/20261112_runtime_reconciliation.sql',
+  'supabase/migrations/20261113_admin_containment.sql',
+  'supabase/migrations/20261114_w21_containment.sql',
 ];
 const NEW_MIGRATIONS_SRC = NEW_MIGRATION_FILES.map(R).join('\n');
 
@@ -107,9 +112,18 @@ const expectedTableTotal = new Set([...baselineTables, ...postHardenTables]).siz
 const postHardenPublicPolicies = new Set(
   [...NEW_MIGRATIONS_SRC.matchAll(/create policy\s+([a-z0-9_]+)\s+on\s+public\./gi)].map((m) => m[1]),
 );
-const publicPolicyCount = keepPolicies.size
+// 2 tên `vcube_pricing_config_*` không bao giờ được tạo vì `pricing_config` là VIEW.
+const publicPolicyCount = [...keepPolicies].filter((n) => !n.startsWith('vcube_pricing_config_')).length
   + [...postHardenPublicPolicies].filter((n) => !keepPolicies.has(n)).length;
-const storagePolicyCount = storagePolicies.size;
+/* Storage: allowlist `v_ok` giữ cả tên cũ lẫn tên mới ⇒ đếm kết quả cuối sau create/drop theo thứ tự. */
+const liveStorage = new Set();
+for (const m of (HARDEN_SRC + '\n' + NEW_MIGRATIONS_SRC).matchAll(
+  /^(?![ \t]*--).*?(create policy|drop policy if exists)\s+(vcube_[a-z0-9_]+)\s+on\s+storage\.objects/gim,
+)) {
+  if (m[1].toLowerCase() === 'create policy') liveStorage.add(m[2]);
+  else liveStorage.delete(m[2]);
+}
+const storagePolicyCount = liveStorage.size;
 
 // Số mục của `scripts/inspect-db.mjs` — SUY ĐỘNG từ chính script đó, không hardcode: comment
 // trong file gộp từng ghi "19/19 bảng" trong khi danh sách đã phủ 31 mục (bài học T3).
@@ -193,6 +207,30 @@ const PARTS = [
   },
   {
     n: 12,
+    title: 'supabase/migrations/20261024090000_designer_publish.sql',
+    note: 'Designer tự đăng sản phẩm của mình (chưa xuất bản).',
+    file: 'supabase/migrations/20261024090000_designer_publish.sql',
+  },
+  {
+    n: 13,
+    title: 'supabase/migrations/20261112_runtime_reconciliation.sql',
+    note: 'Gộp function drift + containment P0.',
+    file: 'supabase/migrations/20261112_runtime_reconciliation.sql',
+  },
+  {
+    n: 14,
+    title: 'supabase/migrations/20261113_admin_containment.sql',
+    note: 'Refund full-only + stage gate.',
+    file: 'supabase/migrations/20261113_admin_containment.sql',
+  },
+  {
+    n: 15,
+    title: 'supabase/migrations/20261114_w21_containment.sql',
+    note: 'W2.1 containment + tệp in + giá sàn + xác nhận thanh toán.',
+    file: 'supabase/migrations/20261114_w21_containment.sql',
+  },
+  {
+    n: 16,
     title: 'supabase/scripts/bootstrap_admin.sql',
     note: 'CẤP QUYỀN ADMIN — SỬA `v_email` (sentinel CHANGE_ME@example.com) thành email thật trước khi chạy, nếu không script sẽ raise exception.',
     file: 'supabase/scripts/bootstrap_admin.sql',
@@ -392,9 +430,11 @@ const EXPECTED_STORAGE = [
   'vcube_product_images_admin_write',
   'vcube_cad_files_admin_all',
   'vcube_cad_files_order_files_read',
-  'vcube_cad_files_digital_owner_rw',
-  /* W2b / T25 — tạo ở 20261013110000, harden cũng tạo lại để rebuild không dọn mất. */
-  'vcube_cad_files_cad_owner_rw',
+  /* #16 tách 2 policy `*_owner_rw` thành 4 + 4. */
+  'vcube_cad_files_digital_owner_select',
+  'vcube_cad_files_cad_owner_select',
+  'vcube_cad_files_cad_owner_insert',
+  'vcube_cad_files_workshop_print_read',
 ];
 /* W2 (20261012*) — vật thể mới do SEC-02 / check_constraints / orders_broadcast tạo. */
 const EXPECTED_REALTIME_POLICIES = ['orders_admin_realtime'];
@@ -497,11 +537,11 @@ select 'setting_audit.store: dung 1 CHECK + co order_payouts' as muc,
    and pg_get_constraintdef(oid) ilike '%store%';
 
 -- 5.22 — Đợt 25 / A: storage policy cho designer tự quản file số (digital/<uid>/...)
-select 'storage policy vcube_cad_files_digital_owner_rw' as muc,
-       case when count(*) = 1 then 'OK' else 'THIEU' end as ket_qua
+select 'storage policy vcube_cad_files_digital_owner_*' as muc,
+       case when count(*) = 4 then 'OK' else 'THIEU' end as ket_qua
   from pg_policies
  where schemaname = 'storage' and tablename = 'objects'
-   and policyname = 'vcube_cad_files_digital_owner_rw';
+   and policyname like 'vcube_cad_files_digital_owner_%';
 
 -- 5.18 — D8(a): các cột BỊA đã được gỡ default (kỳ vọng 0 dòng)
 select t.tbl || '.' || t.col as cot_con_default_bia
@@ -632,12 +672,12 @@ select 'function upsert_my_payout_info' as muc,
   from pg_proc p join pg_namespace n on n.oid = p.pronamespace
  where n.nspname = 'public' and p.proname = 'upsert_my_payout_info';
 
--- 5.34 — W2b / T25: storage policy chủ file CAD tự quản trong cad/<uid>/ phải tồn tại
-select 'storage policy vcube_cad_files_cad_owner_rw' as muc,
-       case when count(*) = 1 then 'OK' else 'THIEU' end as ket_qua
+-- 5.34 — chủ file CAD tự quản trong cad/<uid>/ (4 policy tách ở #16)
+select 'storage policy vcube_cad_files_cad_owner_*' as muc,
+       case when count(*) = 4 then 'OK' else 'THIEU' end as ket_qua
   from pg_policies
  where schemaname = 'storage' and tablename = 'objects'
-   and policyname = 'vcube_cad_files_cad_owner_rw';
+   and policyname like 'vcube_cad_files_cad_owner_%';
 `;
 
 const VERIFY_ALL = VERIFY + W8_VERIFY + W2B_VERIFY + W2C_VERIFY;
