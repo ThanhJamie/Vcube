@@ -25,7 +25,7 @@
 
 **Đợt 2 (một phần) đã code xong** và gộp vào `main` ngày 2026-12-15: UP-1, UP-2, UP-3, DB-3, DB-4, WEB-1 (bản dự thảo), COM-3, AD-3.
 
-- **SQL đợt 2 chưa áp lên DB thật** (`.loop/apply-wave2.sql`). Chưa áp thì tải tệp in và admin xác nhận tiền đều lỗi: không được deploy `main` trước khi áp.
+- SQL đợt 2 **đã áp lên DB thật** ngày 2026-12-15 và đã đi trọn bằng tài khoản mẫu: tải tệp in → đặt đơn → admin xác nhận tiền → xưởng tải đúng tệp; đơn khai giá 1đ bị từ chối; xác nhận lần hai không ghi trùng.
 - Còn lại của đợt 2: COM-4, AD-2, DS-3.
 - Lỗ hổng mới phát hiện, chưa làm:
   - Khách sửa được cả hàng yêu cầu thiết kế của mình qua API (đổi trạng thái, giả tin nhắn và báo giá).

@@ -463,9 +463,8 @@ export const AdminOrderDetailPanel: React.FC<AdminOrderDetailPanelProps> = ({
               <p className="text-xs text-warning">COD chưa bật — chờ chốt chính sách.</p>
             )}
             <p className="text-xs leading-relaxed text-fg-muted">
-              Thao tác này ghi <strong>order_items</strong>, <strong>payment_transactions</strong> (status=paid),
-              <strong> order_files</strong> cho file số có thật, rồi cập nhật snapshot tiền trên <strong>orders</strong>.
-              Không atomic ở client — nếu bước sau lỗi, hệ thống tự hoàn tác các bước trước (chi tiết server-side ở FL-7).
+              Thao tác này ghi nhận giao dịch, chốt tiền đơn và mở quyền tải tệp số (nếu có) trong một lần;
+              nếu lỗi thì không có gì được ghi.
             </p>
             <div className="flex flex-wrap items-center gap-2">
               <Button variant="primary" size="md" loading={submitting} loadingLabel="Đang ghi nhận…" onClick={() => void handleConfirmPayment()}>
