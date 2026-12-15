@@ -35,6 +35,8 @@ import {
 } from '@/lib/printFileReadiness';
 import { RefundOrderDialog } from './RefundOrderDialog';
 import { CustomPrintDownloads } from '../../workshop/CustomPrintDownloads';
+import { PrintFileDownload } from '../../workshop/PrintFileDownload';
+import { getOrderPrintFiles, type OrderPrintFile } from '../../../../backend/services/printFileService';
 
 interface AdminOrderDetailPanelProps {
   orderId: string;
@@ -86,6 +88,7 @@ export const AdminOrderDetailPanel: React.FC<AdminOrderDetailPanelProps> = ({
   const { user } = useAuth();
   const [detail, setDetail] = useState<OrderDetailResult | null>(null);
   const [loading, setLoading] = useState(true);
+  const [catalogFiles, setCatalogFiles] = useState<OrderPrintFile[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -106,6 +109,9 @@ export const AdminOrderDetailPanel: React.FC<AdminOrderDetailPanelProps> = ({
       const res = await OrderService.getOrderDetail(orderId);
       setDetail(res);
       setAmountInput(String(res.order.payment?.total ?? ''));
+      // Tệp in của sản phẩm danh mục (máy chủ chỉ trả cho đơn đã trả tiền); lỗi ⇒ không hiện nút.
+      const found = await getOrderPrintFiles([orderId]);
+      setCatalogFiles((found.get(orderId)?.files ?? []).filter((f) => f.productId !== null));
     } catch (err: any) {
       setDetail(null);
       setLoadError(err?.message || 'Không đọc được chi tiết đơn từ DB.');
@@ -538,6 +544,9 @@ export const AdminOrderDetailPanel: React.FC<AdminOrderDetailPanelProps> = ({
               </>
             )}
             <CustomPrintDownloads items={order.items} />
+            {catalogFiles.map((f) => (
+              <PrintFileDownload key={f.path} path={f.path} />
+            ))}
           </ConditionCard>
 
           <ConditionCard

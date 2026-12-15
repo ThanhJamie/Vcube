@@ -12,23 +12,9 @@
 
 import { supabase } from '../supabase/client';
 import { ok, fail, type WriteResult } from '../lib/result';
+import type { WarrantyClaim, WarrantyClaimStatus } from '../../types/warranty';
 
-export type WarrantyClaimStatus = 'submitted' | 'reviewing' | 'approved' | 'rejected' | 'resolved';
-
-export interface WarrantyClaim {
-  id: string;
-  orderId: string;
-  orderNumber: string | null;
-  userId: string | null;
-  reason: string;
-  description: string;
-  photoPaths: string[];
-  status: WarrantyClaimStatus;
-  resolution: string;
-  handledBy: string | null;
-  createdAt: string;
-  updatedAt: string;
-}
+export type { WarrantyClaim, WarrantyClaimStatus };
 
 export interface CreateWarrantyClaimInput {
   orderId: string;
@@ -204,6 +190,19 @@ export async function listWorkshopWarrantyClaims(partnerId: string): Promise<War
   return ((data ?? []) as unknown as WarrantyClaimRow[]).map((row) =>
     mapClaim(row, orderNumbers.get(row.order_id) ?? null),
   );
+}
+
+/** Admin: mọi yêu cầu bảo hành (RLS `staff_read` cho admin đọc tất cả), mới nhất trước. */
+export async function listAllWarrantyClaims(): Promise<WarrantyClaim[]> {
+  const { data, error } = await supabase
+    .from('warranty_claims')
+    .select(CLAIM_COLUMNS)
+    .order('created_at', { ascending: false })
+    .limit(500);
+  if (error) throw new Error(error.message);
+  const rows = (data ?? []) as unknown as WarrantyClaimRow[];
+  const orderNumbers = await fetchOrderNumbers(Array.from(new Set(rows.map((row) => row.order_id))));
+  return rows.map((row) => mapClaim(row, orderNumbers.get(row.order_id) ?? null));
 }
 
 /** Xưởng/admin cập nhật trạng thái + kết quả xử lý. `.select('id')` để phát hiện RLS chặn. */

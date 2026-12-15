@@ -170,13 +170,13 @@ describe('buildAdminQueueCards — 4 card, “—” vs 0', () => {
     const cards = buildAdminQueueCards([unpaid, cod, late, digitalOnly], NOW);
     const byId = Object.fromEntries(cards.map((card) => [card.id, card]));
     assert.deepEqual(byId['awaiting-payment'].orderIds, ['a']);
-    // `unpaid` cần in + nấc 1 + chưa xưởng; `cod` đã nấc 4 nên không xét hồ sơ/chưa gán.
-    assert.deepEqual(byId['missing-print-file'].orderIds, ['a', 'c']);
+    // Thiếu tệp in chỉ xét đơn ĐÃ trả tiền (`a` chưa trả ⇒ không tính); `cod` đã nấc 4 nên không xét.
+    assert.deepEqual(byId['missing-print-file'].orderIds, ['c']);
     assert.deepEqual(byId['unassigned-workshop'].orderIds, ['a']);
     // `cod` quá hạn nhưng đã completed? Không: cod đang stage 4 processing ⇒ vẫn tính quá hạn.
     assert.deepEqual(byId['overdue-delivery'].orderIds, ['b', 'c']);
     assert.equal(byId['awaiting-payment'].count, 1);
-    assert.equal(byId['missing-print-file'].count, 2);
+    assert.equal(byId['missing-print-file'].count, 1);
   });
 
   test('4 hàng đợi có nhãn ngắn + CTA về màn đơn canonical', () => {

@@ -12,7 +12,11 @@ import { stageIndexFromStatus } from '../../OrderProgress';
 import { Order, WorkshopProfile } from '@/types';
 import { dbService } from '../../../../backend/supabase/database';
 import { WorkshopService } from '../../../../backend/services/workshopService';
+import { listAllWarrantyClaims, updateWarrantyClaim } from '../../../../backend/services/warrantyService';
+import type { WarrantyClaim, WarrantyClaimStatus } from '@/types/warranty';
 import { AdminOrderDetailPanel } from '../orders/AdminOrderDetailPanel';
+import { AdminWarrantyPanel } from '../orders/AdminWarrantyPanel';
+import { DashboardTabNav } from '../../dashboard/DashboardTabs';
 import { EMPTY_VALUE, formatCurrency } from '../../../lib/format';
 import {
   adminQueueOrderIds,
@@ -77,6 +81,38 @@ export const Group5ProductionPanel: React.FC<Group5ProductionPanelProps> = ({
   const [stageFilter, setStageFilter] = useState('all');
   const [paymentFilter, setPaymentFilter] = useState('all');
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [section, setSection] = useState<'orders' | 'warranty'>('orders');
+
+  // Yêu cầu bảo hành của khách: đọc một lần khi mở mục; lưu xong cập nhật tại chỗ.
+  const [claims, setClaims] = useState<WarrantyClaim[]>([]);
+  const [claimsLoading, setClaimsLoading] = useState(false);
+  const [claimsError, setClaimsError] = useState<string | null>(null);
+  const loadClaims = useCallback(async () => {
+    setClaimsLoading(true);
+    setClaimsError(null);
+    try {
+      setClaims(await listAllWarrantyClaims());
+    } catch (err) {
+      setClaimsError(err instanceof Error ? err.message : 'lỗi không xác định');
+    } finally {
+      setClaimsLoading(false);
+    }
+  }, []);
+  useEffect(() => {
+    void loadClaims();
+  }, [loadClaims]);
+  const openClaimCount = claims.filter((c) => c.status === 'submitted' || c.status === 'reviewing').length;
+
+  const handleSaveClaim = async (claim: WarrantyClaim, status: WarrantyClaimStatus, resolution: string) => {
+    const res = await updateWarrantyClaim({ id: claim.id, status, resolution });
+    if (!res.success) {
+      onShowToast?.(`Không lưu được: ${res.error}`);
+      return false;
+    }
+    setClaims((prev) => prev.map((c) => (c.id === claim.id ? { ...c, status, resolution: resolution.trim() } : c)));
+    onShowToast?.('Đã cập nhật yêu cầu bảo hành.');
+    return true;
+  };
 
   // `dbService.getOrders()` NÉM lỗi thật nên mới dựng được 3 trạng thái loading / rỗng / lỗi.
   const [orders, setOrders] = useState<Order[] | null>(null);
@@ -337,6 +373,25 @@ export const Group5ProductionPanel: React.FC<Group5ProductionPanelProps> = ({
 
   return (
     <div className="space-y-4">
+      <DashboardTabNav
+        ariaLabel="Đơn hàng và bảo hành"
+        activeId={section}
+        onSelect={(id) => setSection(id as 'orders' | 'warranty')}
+        tabs={[
+          { id: 'orders', label: 'Đơn hàng' },
+          { id: 'warranty', label: openClaimCount > 0 ? `Bảo hành (${openClaimCount} chờ)` : 'Bảo hành' },
+        ]}
+      />
+      {section === 'warranty' ? (
+        <AdminWarrantyPanel
+          claims={claims}
+          loading={claimsLoading}
+          error={claimsError}
+          onRetry={() => void loadClaims()}
+          onSave={handleSaveClaim}
+        />
+      ) : (
+      <>
       <div className="bg-surface p-4 rounded-lg border border-line space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -533,6 +588,8 @@ export const Group5ProductionPanel: React.FC<Group5ProductionPanelProps> = ({
             )}
           </div>
         </Modal>
+      )}
+      </>
       )}
     </div>
   );

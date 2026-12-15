@@ -52,7 +52,7 @@ export const ADMIN_QUEUE_DEFINITIONS: readonly AdminQueueDefinition[] = [
   {
     id: 'missing-print-file',
     label: 'Chưa xác minh tệp in',
-    description: 'Đơn có dòng cần in nhưng chưa có xác minh máy chủ (path/productId không đủ).',
+    description: 'Đơn đã trả tiền, có dòng cần in nhưng máy chủ chưa xác minh được tệp in.',
     icon: 'upload_file',
     targetSection: 'orders',
     ctaLabel: 'Mở đơn hàng',
@@ -92,6 +92,13 @@ export function isOpenOrder(order: Pick<Order, 'status'>): boolean {
   return !isTerminalOrderStatus(order.status);
 }
 
+/** Đã ghi nhận thanh toán (không tính đã hoàn tiền). */
+function isPaidOrder(order: Pick<Order, 'payment'>): boolean {
+  const status = order.payment?.status ?? null;
+  if (status === 'refunded') return false;
+  return order.payment?.isPaid === true || status === 'paid';
+}
+
 function paymentStatusOf(order: Pick<Order, 'payment'>): string | null {
   return order.payment?.status ?? null;
 }
@@ -122,8 +129,11 @@ export function hasPrintWorkItem(order: Pick<Order, 'items'>): boolean {
  * kết quả xác minh) ⇒ fail-closed: dòng cần in được coi là CHƯA xác minh.
  */
 export function needsPrintFileVerification(
-  order: Pick<Order, 'items' | 'statusStageIndex' | 'printVerification'>,
+  order: Pick<Order, 'items' | 'statusStageIndex' | 'printVerification' | 'payment'>,
 ): boolean {
+  // Máy chủ chỉ xác minh tệp của đơn ĐÃ trả tiền; đơn chưa trả chưa thể có kết quả nên không phải
+  // "thiếu tệp" (đã nằm ở hàng đợi chờ thanh toán).
+  if (!isPaidOrder(order)) return false;
   const gate = evaluatePrintFileGate(order.items ?? [], order.printVerification);
   return gate.applicable && !gate.ready && printFileGateAppliesTo(order.statusStageIndex);
 }

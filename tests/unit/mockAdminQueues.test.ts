@@ -87,7 +87,7 @@ describe('adminOrders — list + 4 hàng đợi', () => {
     const state = createSeedState();
     assert.deepEqual(counts(state), {
       'awaiting-payment': 1,
-      'missing-print-file': 2,
+      'missing-print-file': 1,
       'unassigned-workshop': 1,
       'overdue-delivery': 0,
     });
