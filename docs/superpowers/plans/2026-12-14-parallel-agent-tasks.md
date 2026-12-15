@@ -28,11 +28,13 @@
 - SQL đợt 2 **đã áp lên DB thật** ngày 2026-12-15 và đã đi trọn bằng tài khoản mẫu: tải tệp in → đặt đơn → admin xác nhận tiền → xưởng tải đúng tệp; đơn khai giá 1đ bị từ chối; xác nhận lần hai không ghi trùng.
 - Còn lại của đợt 2: COM-4, AD-2, DS-3.
 - Lỗ hổng mới phát hiện, chưa làm:
-  - Khách sửa được cả hàng yêu cầu thiết kế qua API: **đã vá trong code 2026-12-15, SQL chưa áp** (`.loop/apply-wave3.sql`).
+  - Khách sửa được cả hàng yêu cầu thiết kế qua API: **đã vá và áp lên DB thật 2026-12-15** (`.loop/apply-wave3.sql`, thử bằng tài khoản mẫu 8/8 đạt).
   - Luật "không tự đổi vai, không gỡ admin cuối" mới chỉ chặn ở giao diện.
   - Giá sàn không áp cho dòng báo giá tệp tải lên (không có giá phía server); màn admin đã cảnh báo đối chiếu trước khi xác nhận tiền.
   - Tệp đã tải lên nhưng không thành đơn chưa được dọn.
   - `docs/database/*` và số đếm trong `AGENTS.md` chưa cập nhật.
+- **Quét UI 2026-12-15** (khách, người mua, thiết kế, xưởng, admin). Đã sửa: khung giá ghim đè khung cấu hình (trang sản phẩm, trang tuỳ biến); bảng hàng đợi xưởng cắt cột thao tác (dưới 1280px dùng thẻ); câu CTA ở Kho mẫu bị cắt trên di động; nút chat đè lên ngăn menu.
+  - Còn hở: khung 3D của trang sản phẩm và trang tuỳ biến hiện mô hình minh hoạ, không phải tệp của sản phẩm; trang admin lộ tên bảng/cột DB (Nhà thiết kế, Khách hàng).
 
 ## 1. Việc của chủ sở hữu (agent không làm thay được)
 

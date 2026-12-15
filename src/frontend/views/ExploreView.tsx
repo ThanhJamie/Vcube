@@ -982,7 +982,7 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
             {!isEmptyCatalog && (
             <div className="sticky top-20 z-panel">
               <Card variant="soft" padding="sm" className="flex items-center justify-between gap-3">
-                <span className="min-w-0 truncate text-xs text-fg-muted">
+                <span className="min-w-0 text-xs text-fg-muted">
                   Đã có tệp CAD riêng? Báo giá gia công ngay.
                 </span>
                 <Button

@@ -313,6 +313,7 @@ const queueColumns = useMemo<DataTableColumn<MyQueueOrder>[]>(
       },
       {
         key: 'items',
+        wrap: true,
         header: 'Mặt hàng',
         render: (row) =>
           row.items.length === 0 ? (
@@ -338,6 +339,7 @@ const queueColumns = useMemo<DataTableColumn<MyQueueOrder>[]>(
       },
       {
         key: 'stage',
+        wrap: true,
         header: 'Nấc gia công (8 nấc)',
         render: (row) => {
           const stageIndex = row.statusStageIndex;
@@ -355,6 +357,7 @@ const queueColumns = useMemo<DataTableColumn<MyQueueOrder>[]>(
       },
       {
         key: 'payment',
+        wrap: true,
         header: 'Thanh toán',
         render: (row) => (
           <div className="flex flex-col items-start gap-1">
@@ -378,6 +381,7 @@ const queueColumns = useMemo<DataTableColumn<MyQueueOrder>[]>(
       },
       {
         key: 'actions',
+        wrap: true,
         header: 'Cập nhật tiến độ',
         render: (row) => {
           const stageIndex = row.statusStageIndex;
@@ -604,7 +608,7 @@ const queueColumns = useMemo<DataTableColumn<MyQueueOrder>[]>(
                   {selectedOrder ? (
                     <PrintJobDetail order={selectedOrder} onClose={() => setSelectedOrderId(null)} />
                   ) : null}
-                  {/* >=lg: giữ nguyên DataTable (không hồi quy bảng desktop). */}
+                  {/* >=xl: giữ nguyên DataTable (không hồi quy bảng desktop). */}
                   <DataTable<MyQueueOrder>
                     columns={queueColumns}
                     rows={displayOrders}

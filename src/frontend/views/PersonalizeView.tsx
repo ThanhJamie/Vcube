@@ -429,7 +429,7 @@ const PersonalizeConfigurator: React.FC<PersonalizeViewProps & { product: Produc
             </p>
           </header>
 
-          {/* Template Detail §4.3: 7/5 — trái khung 3D + thông số, phải tổng kết sticky */}
+          {/* Template Detail §4.3: 7/5 — trái khung 3D + thông số, phải tổng kết */}
           <div className="grid grid-cols-1 items-start gap-6 sm:gap-8 lg:grid-cols-12">
             {/* LEFT 7 — khung xem trước 3D + thông số kỹ thuật thật */}
             <div className="space-y-6 lg:col-span-7">
@@ -622,91 +622,89 @@ const PersonalizeConfigurator: React.FC<PersonalizeViewProps & { product: Produc
               </Card>
             </div>
 
-            {/* RIGHT 5 — tổng kết sticky + các card cấu hình */}
+            {/* RIGHT 5 — tổng kết + các card cấu hình. Không sticky: card ghim sẽ đè card cùng cột. */}
             <div className="space-y-5 lg:col-span-5">
-              <div className="z-sticky lg:sticky lg:top-24">
-                <Card variant="soft" padding="lg" className="space-y-5">
-                  <div className="space-y-1.5">
-                    <span className="font-mono text-xs uppercase tracking-wider text-fg-muted">
-                      Tổng chi phí gia công · {quantity} cái
+              <Card variant="soft" padding="lg" className="space-y-5">
+                <div className="space-y-1.5">
+                  <span className="font-mono text-xs uppercase tracking-wider text-fg-muted">
+                    Tổng chi phí gia công · {quantity} cái
+                  </span>
+                  <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                    <span className="font-mono text-3xl font-bold tabular-nums text-fg">
+                      {money(totalCost)}
                     </span>
-                    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                      <span className="font-mono text-3xl font-bold tabular-nums text-fg">
-                        {money(totalCost)}
-                      </span>
-                      <span className="font-mono text-xs text-fg-muted tabular-nums">
-                        Đơn giá {money(unitBasePrice)}{unitBasePrice !== null ? ' / cái' : ''}
-                      </span>
-                    </div>
-                    {volumeDiscountPercent !== null && volumeDiscountPercent > 0 && (
-                      <Badge variant="success" size="sm">Giảm {volumeDiscountPercent}% theo cấu hình</Badge>
-                    )}
+                    <span className="font-mono text-xs text-fg-muted tabular-nums">
+                      Đơn giá {money(unitBasePrice)}{unitBasePrice !== null ? ' / cái' : ''}
+                    </span>
                   </div>
-
-                  {priceUnavailable && (
-                    <div role="alert" className="space-y-1 rounded-lg border border-danger/20 bg-danger-tint p-3 text-xs">
-                      <p className="inline-flex items-center gap-1.5 font-bold uppercase text-danger">
-                        <Icon name="warning" size={16} className="shrink-0" />
-                        Chưa ra được giá — thiếu thông số
-                      </p>
-                      <p className="text-fg">
-                        Hệ thống KHÔNG đoán hộ. Thiếu:{' '}
-                        <strong className="font-mono">{missingPricingParams.join(', ')}</strong>. Nút thêm vào giỏ /
-                        đặt in đang bị khoá.
-                      </p>
-                    </div>
+                  {volumeDiscountPercent !== null && volumeDiscountPercent > 0 && (
+                    <Badge variant="success" size="sm">Giảm {volumeDiscountPercent}% theo cấu hình</Badge>
                   )}
+                </div>
 
-                  {/* Cấu hình đang chọn — tóm tắt thật từ state */}
-                  <dl className="space-y-1.5 border-t border-line-subtle pt-4 text-xs">
-                    {summaryRows.map((row) => (
-                      <div key={row.label} className="flex items-baseline justify-between gap-3">
-                        <dt className="text-fg-muted">{row.label}</dt>
-                        <dd className="min-w-0 truncate text-right font-medium text-fg">{row.value}</dd>
-                      </div>
-                    ))}
-                    <div className="flex items-baseline justify-between gap-3">
-                      <dt className="text-fg-muted">Số lượng</dt>
-                      <dd className="font-mono font-bold tabular-nums text-fg">{quantity} cái</dd>
+                {priceUnavailable && (
+                  <div role="alert" className="space-y-1 rounded-lg border border-danger/20 bg-danger-tint p-3 text-xs">
+                    <p className="inline-flex items-center gap-1.5 font-bold uppercase text-danger">
+                      <Icon name="warning" size={16} className="shrink-0" />
+                      Chưa ra được giá — thiếu thông số
+                    </p>
+                    <p className="text-fg">
+                      Hệ thống KHÔNG đoán hộ. Thiếu:{' '}
+                      <strong className="font-mono">{missingPricingParams.join(', ')}</strong>. Nút thêm vào giỏ /
+                      đặt in đang bị khoá.
+                    </p>
+                  </div>
+                )}
+
+                {/* Cấu hình đang chọn — tóm tắt thật từ state */}
+                <dl className="space-y-1.5 border-t border-line-subtle pt-4 text-xs">
+                  {summaryRows.map((row) => (
+                    <div key={row.label} className="flex items-baseline justify-between gap-3">
+                      <dt className="text-fg-muted">{row.label}</dt>
+                      <dd className="min-w-0 truncate text-right font-medium text-fg">{row.value}</dd>
                     </div>
-                  </dl>
-
-                  {/* CTA — CHỈ desktop. Dưới lg, thanh đặt hàng cố định thay thế (một CTA / viewport). */}
-                  <div className="hidden gap-2.5 lg:flex lg:flex-col">
-                    <Button
-                      variant="primary"
-                      size="lg"
-                      fullWidth
-                      leadingIcon={<Icon name="precision_manufacturing" size={18} />}
-                      disabled={priceUnavailable}
-                      onClick={handleOrderNow}
-                    >
-                      Đặt in ngay
-                    </Button>
-                    <Button
-                      variant="secondary"
-                      size="md"
-                      fullWidth
-                      leadingIcon={<Icon name="add_shopping_cart" size={18} />}
-                      disabled={priceUnavailable}
-                      onClick={handleAddToCart}
-                    >
-                      Thêm vào giỏ hàng
-                    </Button>
+                  ))}
+                  <div className="flex items-baseline justify-between gap-3">
+                    <dt className="text-fg-muted">Số lượng</dt>
+                    <dd className="font-mono font-bold tabular-nums text-fg">{quantity} cái</dd>
                   </div>
+                </dl>
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-fg-muted">
-                    <span className="flex items-center gap-1">
-                      <Icon name="schedule" size={14} className="text-primary" />
-                      Xuất xưởng: {selectedPackageTier === 'express' ? '24 giờ hỏa tốc' : selectedPackageTier === 'economy' ? '5–7 ngày' : '48 giờ kiểm định'}
-                    </span>
-                    <span className="flex items-center gap-1">
-                      <Icon name="verified" size={14} className="text-primary" />
-                      Bảo hành cơ khí 12 tháng
-                    </span>
-                  </div>
-                </Card>
-              </div>
+                {/* CTA — CHỈ desktop. Dưới lg, thanh đặt hàng cố định thay thế (một CTA / viewport). */}
+                <div className="hidden gap-2.5 lg:flex lg:flex-col">
+                  <Button
+                    variant="primary"
+                    size="lg"
+                    fullWidth
+                    leadingIcon={<Icon name="precision_manufacturing" size={18} />}
+                    disabled={priceUnavailable}
+                    onClick={handleOrderNow}
+                  >
+                    Đặt in ngay
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="md"
+                    fullWidth
+                    leadingIcon={<Icon name="add_shopping_cart" size={18} />}
+                    disabled={priceUnavailable}
+                    onClick={handleAddToCart}
+                  >
+                    Thêm vào giỏ hàng
+                  </Button>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-fg-muted">
+                  <span className="flex items-center gap-1">
+                    <Icon name="schedule" size={14} className="text-primary" />
+                    Xuất xưởng: {selectedPackageTier === 'express' ? '24 giờ hỏa tốc' : selectedPackageTier === 'economy' ? '5–7 ngày' : '48 giờ kiểm định'}
+                  </span>
+                  <span className="flex items-center gap-1">
+                    <Icon name="verified" size={14} className="text-primary" />
+                    Bảo hành cơ khí 12 tháng
+                  </span>
+                </div>
+              </Card>
 
               {/* 3. Khắc tên / số hiệu / logo */}
               <Card variant="soft" padding="lg" className="space-y-4">

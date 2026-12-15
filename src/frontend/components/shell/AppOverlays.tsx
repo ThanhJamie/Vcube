@@ -87,7 +87,7 @@ export function AppOverlays({
         onClick={() => setIsChatOpen(true)}
         aria-hidden={isFabHidden || undefined}
         tabIndex={isFabHidden ? -1 : undefined}
-        className={`fixed bottom-6 right-6 z-drawer flex items-center gap-2.5 rounded-md bg-primary hover:bg-primary-hover px-4 py-3 font-sans text-xs text-primary-fg shadow-e2 border border-transparent transition-all duration-200 motion-reduce:transition-none active:scale-[0.97] touch-target-btn cursor-pointer ${
+        className={`fixed bottom-6 right-6 z-panel flex items-center gap-2.5 rounded-md bg-primary hover:bg-primary-hover px-4 py-3 font-sans text-xs text-primary-fg shadow-e2 border border-transparent transition-all duration-200 motion-reduce:transition-none active:scale-[0.97] touch-target-btn cursor-pointer ${
           isFabHidden ? 'opacity-0 pointer-events-none invisible' : 'opacity-100'
         }`}
         aria-label={t('liveSupportAria', 'Tư vấn kỹ thuật trực tuyến')}

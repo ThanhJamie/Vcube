@@ -505,7 +505,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
             </p>
           </header>
 
-          {/* Template Detail §4.3: 7/5 — trái 3D/thư viện, phải báo giá sticky */}
+          {/* Template Detail §4.3: 7/5 — trái 3D/thư viện, phải báo giá */}
           <div className="grid grid-cols-1 items-start gap-6 sm:gap-8 lg:grid-cols-12">
             {/* LEFT 7 — 3D viewport / gallery (hàng 1) */}
             <div className="space-y-6 lg:col-span-7 lg:col-start-1 lg:row-start-1">
@@ -649,136 +649,134 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
               )}
             </div>
 
-            {/* RIGHT 5 — báo giá sticky + cấu hình (span 2 hàng để sticky chạy hết cột) */}
+            {/* RIGHT 5 — báo giá + cấu hình. Không sticky: card ghim sẽ đè card cấu hình cùng cột. */}
             <div className="space-y-5 lg:col-span-5 lg:col-start-8 lg:row-span-2 lg:row-start-1">
-              <div className="z-sticky lg:sticky lg:top-24">
-                <Card variant="soft" padding="lg" className="space-y-5">
-                  {/* Tổng tiền — phân cấp lớn nhất trong card */}
-                  <div className="space-y-1.5">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-mono text-xs uppercase tracking-wider text-fg-muted">
-                        Tổng đặt in · {quantity} cái
-                      </span>
-                      {volumeDiscountPercent > 0 && (
-                        <Badge variant="success" size="sm">Giảm {volumeDiscountPercent}%</Badge>
-                      )}
-                    </div>
-                    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                      <span className="font-mono text-3xl font-bold tabular-nums text-fg">
-                        {vnd(orderTotal, locale)}
-                      </span>
-                      <span className="font-mono text-xs text-fg-muted tabular-nums">
-                        Đơn giá {vnd(dynamicPricePhysical, locale)} / cái
-                      </span>
-                    </div>
-                    {volumeDiscountPercent > 0 && applicableDiscountTier?.label && (
-                      <p className="font-mono text-xs font-bold text-positive">
-                        {applicableDiscountTier.label}
-                      </p>
+              <Card variant="soft" padding="lg" className="space-y-5">
+                {/* Tổng tiền — phân cấp lớn nhất trong card */}
+                <div className="space-y-1.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-mono text-xs uppercase tracking-wider text-fg-muted">
+                      Tổng đặt in · {quantity} cái
+                    </span>
+                    {volumeDiscountPercent > 0 && (
+                      <Badge variant="success" size="sm">Giảm {volumeDiscountPercent}%</Badge>
                     )}
                   </div>
-
-                  {/* Số lượng — dùng chung cho cả đặt in và kênh tệp CAD */}
-                  <div className="flex items-center justify-between gap-3 border-t border-line-subtle pt-4">
-                    <span className="text-sm font-medium text-fg">Số lượng đặt in</span>
-                    <div className="flex items-center overflow-hidden rounded-md border border-line-control bg-surface">
-                      <Button
-                        iconOnly
-                        size="sm"
-                        variant="ghost"
-                        aria-label="Giảm số lượng"
-                        onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                        leadingIcon={<Icon name="remove" size={16} aria-hidden="true" />}
-                      />
-                      <span className="min-w-10 border-x border-line-subtle px-3 text-center font-mono text-sm font-bold tabular-nums text-fg">
-                        {quantity}
-                      </span>
-                      <Button
-                        iconOnly
-                        size="sm"
-                        variant="ghost"
-                        aria-label="Tăng số lượng"
-                        onClick={() => setQuantity(quantity + 1)}
-                        leadingIcon={<Icon name="add" size={16} />}
-                      />
-                    </div>
+                  <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                    <span className="font-mono text-3xl font-bold tabular-nums text-fg">
+                      {vnd(orderTotal, locale)}
+                    </span>
+                    <span className="font-mono text-xs text-fg-muted tabular-nums">
+                      Đơn giá {vnd(dynamicPricePhysical, locale)} / cái
+                    </span>
                   </div>
+                  {volumeDiscountPercent > 0 && applicableDiscountTier?.label && (
+                    <p className="font-mono text-xs font-bold text-positive">
+                      {applicableDiscountTier.label}
+                    </p>
+                  )}
+                </div>
 
-                  {/* CTA mua — CHỈ desktop. Dưới lg, thanh đặt hàng cố định thay thế
-                      để mỗi viewport chỉ có một CTA chính (UI-008). */}
-                  <div className="hidden space-y-2.5 lg:block">
+                {/* Số lượng — dùng chung cho cả đặt in và kênh tệp CAD */}
+                <div className="flex items-center justify-between gap-3 border-t border-line-subtle pt-4">
+                  <span className="text-sm font-medium text-fg">Số lượng đặt in</span>
+                  <div className="flex items-center overflow-hidden rounded-md border border-line-control bg-surface">
                     <Button
-                      size="lg"
-                      fullWidth
-                      onClick={handleAddPhysical}
-                      disabled={isAdding || purchaseBlocked}
-                      leadingIcon={<Icon name="shopping_bag" size={16} />}
-                    >
-                      <span>{isAdding ? 'Đang xử lý…' : 'Đặt in 3D'}</span>
-                      <span className="font-mono tabular-nums">— {vnd(orderTotal, locale)}</span>
-                    </Button>
-
+                      iconOnly
+                      size="sm"
+                      variant="ghost"
+                      aria-label="Giảm số lượng"
+                      onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                      leadingIcon={<Icon name="remove" size={16} aria-hidden="true" />}
+                    />
+                    <span className="min-w-10 border-x border-line-subtle px-3 text-center font-mono text-sm font-bold tabular-nums text-fg">
+                      {quantity}
+                    </span>
                     <Button
-                      size="md"
-                      variant="secondary"
-                      fullWidth
-                      onClick={handleAddDigital}
-                      disabled={digitalPrice === null}
-                      leadingIcon={<Icon name="download" size={16} />}
-                    >
-                      <span>Mua tệp CAD</span>
-                      {digitalPrice !== null && (
-                        <span className="font-mono tabular-nums text-fg-muted">— {vnd(digitalPrice, locale)}</span>
-                      )}
-                    </Button>
+                      iconOnly
+                      size="sm"
+                      variant="ghost"
+                      aria-label="Tăng số lượng"
+                      onClick={() => setQuantity(quantity + 1)}
+                      leadingIcon={<Icon name="add" size={16} />}
+                    />
                   </div>
+                </div>
 
-                  {/* Lý do kênh bị khoá — luôn hiển thị (kể cả mobile, nơi CTA nằm ở thanh dưới) */}
-                  {digitalPrice === null && (
-                    <p className="text-xs leading-relaxed text-danger">
-                      Người bán không mở bán kênh tệp số cho sản phẩm này (price_digital không lớn hơn 0) nên chưa thể mua.
-                    </p>
-                  )}
-                  {physicalPrice === null && (
-                    <p className="text-xs leading-relaxed text-danger">
-                      Người bán không mở bán kênh in vật lý cho sản phẩm này (price_physical không lớn hơn 0) nên chưa thể đặt in.
-                    </p>
-                  )}
-                  {materialBlocked && physicalPrice !== null && (
-                    <p className="text-xs leading-relaxed text-danger">
-                      Chưa chọn được vật liệu vì người bán chưa khai vật liệu hỗ trợ nên chưa thể đặt in.
-                    </p>
-                  )}
-
-                  <p className="text-xs leading-relaxed text-fg-muted">
-                    Đơn giá in theo giá niêm yết của sản phẩm — chưa gồm chênh lệch vật liệu (xưởng xác nhận khi báo giá).
-                  </p>
+                {/* CTA mua — CHỈ desktop. Dưới lg, thanh đặt hàng cố định thay thế
+                    để mỗi viewport chỉ có một CTA chính (UI-008). */}
+                <div className="hidden space-y-2.5 lg:block">
+                  <Button
+                    size="lg"
+                    fullWidth
+                    onClick={handleAddPhysical}
+                    disabled={isAdding || purchaseBlocked}
+                    leadingIcon={<Icon name="shopping_bag" size={16} />}
+                  >
+                    <span>{isAdding ? 'Đang xử lý…' : 'Đặt in 3D'}</span>
+                    <span className="font-mono tabular-nums">— {vnd(orderTotal, locale)}</span>
+                  </Button>
 
                   <Button
                     size="md"
-                    variant="ghost"
+                    variant="secondary"
                     fullWidth
-                    onClick={() => onNavigate('personalize', { product })}
-                    leadingIcon={<Icon name="draw" size={16} className="text-primary" />}
+                    onClick={handleAddDigital}
+                    disabled={digitalPrice === null}
+                    leadingIcon={<Icon name="download" size={16} />}
                   >
-                    Tuỳ biến 3D & khắc laser
+                    <span>Mua tệp CAD</span>
+                    {digitalPrice !== null && (
+                      <span className="font-mono tabular-nums text-fg-muted">— {vnd(digitalPrice, locale)}</span>
+                    )}
                   </Button>
+                </div>
 
-                  {/* Guarantees Badges — mức cam kết hiện có, không phải số đo bịa */}
-                  <div className="grid grid-cols-2 gap-2 border-t border-line-subtle pt-4 font-mono text-xs text-fg-muted">
-                    <div className="flex items-center gap-1.5">
-                      <Icon name="verified" size={16} className="shrink-0 text-primary" />
-                      <span>Dung sai theo thoả thuận</span>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <Icon name="local_shipping" size={16} className="shrink-0 text-primary" />
-                      <span>Giao toàn quốc</span>
-                    </div>
+                {/* Lý do kênh bị khoá — luôn hiển thị (kể cả mobile, nơi CTA nằm ở thanh dưới) */}
+                {digitalPrice === null && (
+                  <p className="text-xs leading-relaxed text-danger">
+                    Người bán không mở bán kênh tệp số cho sản phẩm này (price_digital không lớn hơn 0) nên chưa thể mua.
+                  </p>
+                )}
+                {physicalPrice === null && (
+                  <p className="text-xs leading-relaxed text-danger">
+                    Người bán không mở bán kênh in vật lý cho sản phẩm này (price_physical không lớn hơn 0) nên chưa thể đặt in.
+                  </p>
+                )}
+                {materialBlocked && physicalPrice !== null && (
+                  <p className="text-xs leading-relaxed text-danger">
+                    Chưa chọn được vật liệu vì người bán chưa khai vật liệu hỗ trợ nên chưa thể đặt in.
+                  </p>
+                )}
+
+                <p className="text-xs leading-relaxed text-fg-muted">
+                  Đơn giá in theo giá niêm yết của sản phẩm — chưa gồm chênh lệch vật liệu (xưởng xác nhận khi báo giá).
+                </p>
+
+                <Button
+                  size="md"
+                  variant="ghost"
+                  fullWidth
+                  onClick={() => onNavigate('personalize', { product })}
+                  leadingIcon={<Icon name="draw" size={16} className="text-primary" />}
+                >
+                  Tuỳ biến 3D & khắc laser
+                </Button>
+
+                {/* Guarantees Badges — mức cam kết hiện có, không phải số đo bịa */}
+                <div className="grid grid-cols-2 gap-2 border-t border-line-subtle pt-4 font-mono text-xs text-fg-muted">
+                  <div className="flex items-center gap-1.5">
+                    <Icon name="verified" size={16} className="shrink-0 text-primary" />
+                    <span>Dung sai theo thoả thuận</span>
                   </div>
-                </Card>
-              </div>
+                  <div className="flex items-center gap-1.5">
+                    <Icon name="local_shipping" size={16} className="shrink-0 text-primary" />
+                    <span>Giao toàn quốc</span>
+                  </div>
+                </div>
+              </Card>
 
-              {/* Card cấu hình — nội dung dài, không sticky */}
+              {/* Card cấu hình */}
               <Card variant="soft" padding="lg" className="space-y-6">
                 {/* Kênh tệp CAD gốc: chỉ NÊU thông tin thật, CTA mua ở khung báo giá phía trên */}
                 <section className="space-y-2.5" aria-labelledby="pdp-cad-license">

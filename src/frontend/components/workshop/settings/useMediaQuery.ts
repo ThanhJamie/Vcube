@@ -3,8 +3,8 @@
 // (không có bước hydration như SSR); sau đó theo dõi sự kiện `change` để resize 390↔1440 cập nhật đúng.
 import { useEffect, useState } from 'react';
 
-/** Mốc `lg` của Tailwind — trùng với seam bảng desktop (DataTable) / card mobile. */
-export const DESKTOP_MEDIA_QUERY = '(min-width: 1024px)';
+/** Mốc `xl`: dưới 1280px (còn trừ sidebar) bảng 6 cột bị bóp/cắt cột thao tác ⇒ dùng card. */
+export const DESKTOP_MEDIA_QUERY = '(min-width: 1280px)';
 
 /** `true` khi viewport khớp `query`; an toàn khi `matchMedia` không tồn tại (test/SSR). */
 export function useMediaQuery(query: string): boolean {
@@ -31,7 +31,7 @@ export function useMediaQuery(query: string): boolean {
   return matches;
 }
 
-/** Đang ở breakpoint desktop (`>=lg`, 1024px) — nơi chỉ được mount bảng + phiếu việc desktop. */
+/** Đang ở breakpoint desktop (`>=xl`, 1280px) — nơi chỉ được mount bảng + phiếu việc desktop. */
 export function useIsDesktop(): boolean {
   return useMediaQuery(DESKTOP_MEDIA_QUERY);
 }
