@@ -12,7 +12,7 @@ The project is developed inside WSL2 (Ubuntu-24.04) and is also reachable from W
 - Dev: `npm run dev` -> http://localhost:3000
 - Typecheck: `npm run lint`
 - Build: `npm run build`
-- Unit test: `npm run test:unit` (`tsx --test tests/unit/*.test.ts`; **690 test / 207 suite / 57 file**, đo 2026-12-14)
+- Unit test: `npm run test:unit` (`tsx --test tests/unit/*.test.ts`; **798 test / 222 suite / 74 file**, đo 2026-12-15)
 - Gate tổng (offline + live, so baseline): `npm run check`
 - Integration test (cần Supabase sống): `npx tsx scripts/test-catalog-sync.ts`
 
@@ -29,13 +29,13 @@ UI: **light-only** (v3 "Soft Studio", `docs/tasks/ui-redesign-v3/DESIGN-LANGUAGE
 ## Layout
 
 - `src/App.tsx` — provider stack + shell chrome (FAB/toast/footer/overlays), **354 dòng** (Phase 4 tách từ 2.153). **Route table KHÔNG còn ở đây.**
-- `src/frontend/routes/` — `AppRoutes.tsx` (toàn bộ `<Routes>`: **32 route = 24 màn + 8 redirect**) + `routeWrappers.tsx` (`ProtectedRoute`, `ExploreRoute`, `ProductDetailRoute`, `PersonalizeRoute`, `OrderSuccessRoute`, `OrderTrackingRoute`).
+- `src/frontend/routes/` — `AppRoutes.tsx` (toàn bộ `<Routes>`: **35 route** (đo 2026-12-15; admin còn 7 mục menu, route cũ chuyển hướng)) + `routeWrappers.tsx` (`ProtectedRoute`, `ExploreRoute`, `ProductDetailRoute`, `PersonalizeRoute`, `OrderSuccessRoute`, `OrderTrackingRoute`).
 - `src/frontend/hooks/` — data + realtime: `useCatalogData`, `useSiteSettings`, `useOrdersData`, `useAppNavigation`, `useInViewport`, `useSettings`.
 - `src/frontend/components/shell/` — `AppOverlays`, `DashboardShell`, `DesignerDashboardShell`, `LabDashboardShell`, `LabRoute`, `navConfig`, `screens`.
-- `src/frontend/views` / `components` / `context` / `ui` (**23 primitive** `.tsx`) / `stores` / `lib` / `theme` — UI; types ở `src/types` (không có thư mục `types` dưới `src/frontend`); **thư mục `stores` cũ ở `src/` đã xoá ở Phase 3** (store chỉ còn ở `src/frontend/stores`).
-- `src/frontend/stores` — 6 store Zustand: `useCartStore`, `useUIStore`, `useCustomerAdminStore`, `useDesignerAdminStore`, `useProductionStore`, `useWorkshopAdminStore`.
+- `src/frontend/views` / `components` / `context` / `ui` (**24 primitive** `.tsx`) / `stores` / `lib` / `theme` — UI; types ở `src/types` (không có thư mục `types` dưới `src/frontend`); **thư mục `stores` cũ ở `src/` đã xoá ở Phase 3** (store chỉ còn ở `src/frontend/stores`).
+- `src/frontend/stores` — 5 store Zustand: `useCartStore`, `useUIStore`, `useCustomerAdminStore`, `useDesignerAdminStore`, `useWorkshopAdminStore` (`useProductionStore` đã xoá khi refactor admin 2026-12-15).
 - `src/backend/supabase` — client, database service, mappers, seed service.
-- `src/backend/services` — **17 module**: `orderService`, `orderGateway`, `orderMoney`, `orderDetailError`, `orderRefundResult`, `designerService`, `designerRoyalty`, `customDesignService`, `assetService`, `deliveryService`, `productImageService`, `reviewService`, `settingsService`, `customerProfileService`, `warrantyService`, `auditLogService`, `workshopService`. `workshopService.ts` là **façade 128 dòng** (Phase 4) trên 14 module `workshop/{profiles,machines,materials,accessories,inventory,queue,customers,designers,catalogs,seed,shared,storage,constants,types}.ts`. **Không có `pricingService`/`catalogService`**: giá ở `src/utils/pricingEngine.ts`, catalog qua `useCatalogData` + `src/backend/supabase/database.ts`.
+- `src/backend/services` — **20 module** (đo 2026-12-15; thêm `printFileService`, `printUploadService`, `userRoleService`): `orderService`, `orderGateway`, `orderMoney`, `orderDetailError`, `orderRefundResult`, `designerService`, `designerRoyalty`, `customDesignService`, `assetService`, `deliveryService`, `productImageService`, `reviewService`, `settingsService`, `customerProfileService`, `warrantyService`, `auditLogService`, `workshopService`. `workshopService.ts` là **façade 128 dòng** (Phase 4) trên 14 module `workshop/{profiles,machines,materials,accessories,inventory,queue,customers,designers,catalogs,seed,shared,storage,constants,types}.ts`. **Không có `pricingService`/`catalogService`**: giá ở `src/utils/pricingEngine.ts`, catalog qua `useCatalogData` + `src/backend/supabase/database.ts`.
 - `src/backend/marketplace/` — `MarketplacePort` + `MockMarketplaceAdapter` (14 module mock / 5.193 dòng). Chỉ hoạt động khi `VITE_MOCK_MARKETPLACE=true`; live mode `getMarketplace()` ném lỗi. **31 deep-import `marketplace/mock/*` ở 17 file** là nợ seam W0 Task 1 — UI mới phải gọi `getMarketplace()`, không import mock trực tiếp.
 - `src/data` (seed/default content), `src/types`, `src/utils`, `supabase/migrations` (**16 file**), `scripts`, `tests/unit`.
 
@@ -59,7 +59,7 @@ UI: **light-only** (v3 "Soft Studio", `docs/tasks/ui-redesign-v3/DESIGN-LANGUAGE
 
 1. `npm run lint` — PASS (0 lỗi TypeScript).
 2. `npm run build` — PASS.
-3. `npm run test:unit` — PASS (**690 test / 57 file** tại baseline 2026-12-14; số test tăng theo task).
+3. `npm run test:unit` — PASS (**798 test / 74 file** tại baseline 2026-12-15; số test tăng theo task).
 4. `npm run check` — không hồi quy baseline (offline gate). Live gate (`verify-rls`/`inspect-db`) có thể bỏ khi Supabase paused/DNS, nhưng phải ghi rõ trong báo cáo.
 5. Verify flow đã đổi trên browser tại http://localhost:3000 (viewport 390 + 1440; 0 tràn ngang, 0 `pageerror`).
 6. **Docs-as-code:** đổi route ⇒ chạy `node scripts/gen-routes-doc.mjs`; đổi schema/RLS ⇒ cập nhật `docs/database/*` + `docs/security/` (`rls-*`) theo số đo thực (xem bảng dưới).
@@ -177,7 +177,7 @@ kế hoạch thi công hiện hành là **W0 2026-12-07** (xem §Trạng thái h
 
 Điểm vào: `docs/README.md` → `docs/architecture/`, `docs/pages/`, `docs/database/`, `docs/security/`, `docs/tasks/`, `docs/SETUP_RUNBOOK.md`.
 
-- **Sinh tự động (đừng sửa tay):** `docs/pages/_routes.generated.md` — **32 route**, sinh từ `src/frontend/routes/AppRoutes.tsx` bằng `node scripts/gen-routes-doc.mjs` (có `source-sha256`).
+- **Sinh tự động (đừng sửa tay):** `docs/pages/_routes.generated.md` — **35 route**, sinh từ `src/frontend/routes/AppRoutes.tsx` bằng `node scripts/gen-routes-doc.mjs` (có `source-sha256`).
 - **QC & kế hoạch thi công hiện hành (2026-12-07):** `docs/review/2026-12-07-qc-qa/00-QC-REPORT.md` (72 defect; 5 P0) + `00-ESCALATION.md`; plan W0: `docs/superpowers/plans/2026-12-07-w0-money-stock-integrity.md`. Roadmap W0→W1→W2→W3→D; chưa nối DB thật.
 - Runtime & routes: `docs/architecture/system-overview.md`; 3D pipeline: `docs/architecture/3d-cad-pipeline.md`; giá: `docs/architecture/pricing-engine.md`.
 - DB: `docs/database/schema.md` (cấu trúc), `schema-notes.md` (bất biến hành vi & drift code↔DB), `seeds-and-migrations.md`.
@@ -199,10 +199,10 @@ kế hoạch thi công hiện hành là **W0 2026-12-07** (xem §Trạng thái h
 - **Phase 1 — Dead code: DONE** — −552 LOC backend, −~700 LOC UI, −357 LOC test chết, −132 KB lock/artifact, −2 dependency; gate xanh.
 - **Phase 5 — Bundle: DONE** — `index` 892,82 kB → **~714 kB raw / 194–186 kB gzip**; `three-vendor` **rời initial** (chỉ tải khi 3D viewer mount); 9 route lazy; `canvas-confetti` rời entry. Initial JS+CSS gzip **~464 → ~278 kB (−40%)** (đo 2026-10-21: index 186,24 + react 18,20 + supabase 57,80 + CSS 15,77; ba số đầu theo lần build sạch gần nhất — đo lại bằng `npx vite build` + gzip từng chunk).
 - **Phase 2 — i18n: DONE** — xoá **1.428** nhánh `isVi`/34 file, 85 entry `en:`; API còn `{ t }`; UI VI-only, 0 `isVi` trong `src`.
-- **Phase 3 — Data/state: DONE** — 0 cache `localStorage` DB-backed; store gom về `src/frontend/stores` (6 store); App.tsx 2.153 → 1.100 dòng; hooks/routes/shell tách.
+- **Phase 3 — Data/state: DONE** — 0 cache `localStorage` DB-backed; store gom về `src/frontend/stores` (6 store lúc đó, nay 5); App.tsx 2.153 → 1.100 dòng; hooks/routes/shell tách.
 - **Phase 4 — God-file: DONE** — 7 file tách thành 65 module tại thời điểm Phase 4: App 343, Tool3DView 1.057, ModelViewer3D 869, PricingConfigPanel 985, Group1WorkshopsPanel 755, WorkshopSettingsView 865, `workshopService` façade 128; parity 98,76–100%; QA **GO-WITH-RISKS** (`handoff/phase4-verify.md`). **Số dòng hiện tại ở §Layout** (sau các thay đổi mock/admin UX).
 - **FL full-flow (2026-10-23):** FL-1 order flow (snapshot tiền + order_items + payment thủ công + admin detail + invoice DB) ✅; FL-2a designer upload + publish (Supabase Storage + `digital_assets` + `products.designer_id`) ✅ verified thật. FL-2b/FL-3 tiếp.
-- **Phase 6 — Docs-as-code & test: DONE 2026-10-21** — docs-as-code + unit test `tests/unit/*.test.ts` (**71 test tại Phase 6b; hiện 690 test / 57 file**, đo 2026-12-14).
+- **Phase 6 — Docs-as-code & test: DONE 2026-10-21** — docs-as-code + unit test `tests/unit/*.test.ts` (**71 test tại Phase 6b; hiện 798 test / 74 file**, đo 2026-12-15).
 - **DB thật dọn 2026-12-14:** chỉ còn 2 admin + cấu hình; các số liệu dữ liệu trong QC 2026-12-07 không còn đúng. Đã xoá policy `vcube_cad_files_buyer_read` (storage 14 → 13 theo migration). Rà tính năng theo vai: `docs/review/2026-12-14-role-feature-review.md`.
 - **RLS:** 33 bảng + 2 view, **97 policy bảng hiệu lực** + **14 policy storage** (+1 `realtime.messages`; số đo 2026-12-14; dòng cũ 2026-11-13 là 97/11); **0 bảng hở RLS**; anon đọc `orders`/`user_profiles` = 0 dòng. Lần kiểm chứng production đầu tiên (2026-09-12) đo trên **21 bảng** — số hiện tại là 33; lịch sử ghi ở `docs/security/rls-runbook.md` §10.3/§10.6.
 - **Khoá Supabase: đã sửa** — `client.ts`/`vite.config.ts` không hardcode; app dùng `sb_publishable_…`.
