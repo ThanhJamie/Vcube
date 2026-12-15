@@ -3,7 +3,7 @@ import { Icon, Input, Button, Skeleton, EmptyState, Badge } from '@frontend/ui';
 import type { WorkshopsTabProps } from './types';
 
 export const WorkshopsTab: React.FC<WorkshopsTabProps> = (props) => {
-  const { setFilterRegion, filters, setFilterStatus, setSearchQuery, setIsAddWorkshopModalOpen, workshopsLoading, workshops, workshopsError, loadWorkshops, filteredWorkshops, numOrEmpty, vndOrEmpty, handleApprove, setActiveTab, handleSuspend, handleSetWorkshopStatus } = props;
+  const { setFilterRegion, filters, setFilterStatus, setSearchQuery, setIsAddWorkshopModalOpen, workshopsLoading, workshops, workshopsError, loadWorkshops, filteredWorkshops, numOrEmpty, vndOrEmpty, handleApprove, handleSuspend, handleSetWorkshopStatus } = props;
 
   return (
         <div className="space-y-4">
@@ -134,10 +134,6 @@ export const WorkshopsTab: React.FC<WorkshopsTabProps> = (props) => {
           {workshopsError === null && filteredWorkshops.length > 0 && (
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
             {filteredWorkshops.map((w) => {
-              // `printer_fleet` là đội máy TOÀN HỆ THỐNG (không có `workshop_id`) nên KHÔNG
-              // suy ra được "máy rảnh" của riêng một xưởng. Hiện đúng 2 số đếm mà
-              // `workshop_profiles` thật sự lưu (`total_machines`, `active_machines_now`);
-              // phần không có nguồn thì để '—' thay vì bịa 0.
               return (
                 <div
                   key={w.id}
@@ -185,25 +181,12 @@ export const WorkshopsTab: React.FC<WorkshopsTabProps> = (props) => {
                       </div>
                     </div>
 
-                    {/* Machine summary mini badges */}
-                    <div className="grid grid-cols-3 gap-2 mt-4 p-3 bg-surface-muted rounded-md text-center">
-                      <div>
-                        <div className="text-xs text-fg-subtle font-semibold uppercase">Tổng máy</div>
-                        <div className="text-base font-bold tabular-nums text-fg">{numOrEmpty(w.totalMachines)}</div>
-                      </div>
-                      <div>
-                        <div className="text-xs text-fg-subtle font-semibold uppercase">Rảnh</div>
-                        <div className="text-base font-bold tabular-nums text-fg">—</div>
-                        <div className="text-xs text-fg-subtle">Chưa có dữ liệu trạng thái máy</div>
-                      </div>
-                      <div>
-                        <div className="text-xs text-fg-subtle font-semibold uppercase">Đang In</div>
-                        <div className="text-base font-bold tabular-nums text-fg">{numOrEmpty(w.activeMachinesNow)}</div>
-                      </div>
-                    </div>
-
                     {/* Rates & Contact */}
                     <div className="mt-3 space-y-1 text-xs text-fg-muted">
+                      <div className="flex justify-between">
+                        <span className="text-fg-subtle">Số máy:</span>
+                        <span className="font-semibold text-fg-muted">{numOrEmpty(w.totalMachines)}</span>
+                      </div>
                       <div className="flex justify-between">
                         <span className="text-fg-subtle">Đơn giá điện:</span>
                         <span className="font-semibold text-fg-muted">{vndOrEmpty(w.electricityRateOverride)}/kWh</span>
@@ -234,16 +217,7 @@ export const WorkshopsTab: React.FC<WorkshopsTabProps> = (props) => {
                         Phê Duyệt Xưởng Này
                       </Button>
                     ) : w.verifiedStatus === 'Verified' ? (
-                      <div className="flex items-center gap-2 w-full">
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          className="flex-1"
-                          leadingIcon={<Icon name="view_timeline" size={16} />}
-                          onClick={() => setActiveTab('fleet')}
-                        >
-                          Xem Đội Máy
-                        </Button>
+                      <div className="flex justify-end w-full">
                         <Button
                           variant="danger-ghost"
                           size="sm"

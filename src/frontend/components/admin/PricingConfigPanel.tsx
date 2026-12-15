@@ -18,8 +18,6 @@ import { computeVat, vatRateFromPercent } from '../../lib/vat';
 import { formatNumber } from '../../lib/format';
 import { INKIRI_REFERENCE_VALUES } from '../../../data/mockData';
 import { AccessoriesManager } from './AccessoriesManager';
-import { WarehouseInventoryPanel } from './WarehouseInventoryPanel';
-import { WorkshopEstimatorBOM } from './WorkshopEstimatorBOM';
 import { ConfirmDialog } from '@frontend/ui';
 import { PricingHeader } from './pricing/PricingHeader';
 import { FormulaTab } from './pricing/FormulaTab';
@@ -45,7 +43,7 @@ import type {
 } from './pricing/types';
 
 interface PricingConfigPanelProps {
-  initialSubTab?: 'formula' | 'materials' | 'printers' | 'accessories' | 'inventory' | 'estimator';
+  initialSubTab?: 'formula' | 'materials' | 'printers' | 'accessories';
   materials: MaterialProfile[];
   printers: PrinterProfile[];
   accessories: AccessoryItem[];
@@ -71,7 +69,7 @@ export const PricingConfigPanel: React.FC<PricingConfigPanelProps> = ({
   onUpdatePricingConfig,
   onShowToast
 }) => {
-  const [subTab, setSubTab] = useState<'formula' | 'materials' | 'printers' | 'accessories' | 'inventory' | 'estimator'>(initialSubTab);
+  const [subTab, setSubTab] = useState<'formula' | 'materials' | 'printers' | 'accessories'>(initialSubTab);
   const [pendingDeleteMaterial, setPendingDeleteMaterial] = useState<{ id: string; name: string } | null>(null);
   const [pendingDeletePrinter, setPendingDeletePrinter] = useState<{ id: string; name: string } | null>(null);
 
@@ -459,20 +457,6 @@ export const PricingConfigPanel: React.FC<PricingConfigPanelProps> = ({
     onShowToast('Đã lưu cấu hình chung (VAT · điện · nhân công) vào pricing_global_settings.');
   };
 
-  /**
-   * Đợt U — nút "Điền lại gợi ý Inkiri": CHỈ điền vào FORM, KHÔNG ghi DB.
-   * Admin vẫn phải bấm LƯU thì cấu hình mới thành của Laytr1x.
-   */
-  const refillFromInkiriReference = () => {
-    setFormulaForm(referenceFormulaForm());
-    setFormulaIssues({});
-    setFormulaIsReference(true);
-    setGlobalForm(referenceGlobalForm());
-    setGlobalIssues({});
-    setGlobalIsReference(true);
-    onShowToast('Đã điền giá trị mẫu theo Inkiri vào FORM — CHƯA lưu. Xem lại rồi bấm Lưu để áp dụng.');
-  };
-
   /* ---------------------------------------------------------------------------
    * BẢN XEM TRƯỚC TÁC ĐỘNG (Đợt 9 / R1, việc 4)
    *
@@ -819,7 +803,6 @@ export const PricingConfigPanel: React.FC<PricingConfigPanelProps> = ({
   };
 
   const pricingHeaderProps: PricingHeaderProps = {
-    refillFromInkiriReference,
     handleSaveFormula,
     formulaIsReference,
     globalIsReference,
@@ -950,32 +933,6 @@ export const PricingConfigPanel: React.FC<PricingConfigPanelProps> = ({
           <AccessoriesManager
             accessories={accessories}
             onUpdateAccessories={onUpdateAccessories}
-            onShowToast={onShowToast}
-          />
-        </div>
-      )}
-
-      {/* SUB-TAB 5: WAREHOUSE INVENTORY & STOCK MAPPING */}
-      {subTab === 'inventory' && (
-        <div role="tabpanel" id="pricing-panel-inventory" aria-labelledby="pricing-tab-inventory">
-          <WarehouseInventoryPanel
-            materials={materials}
-            accessories={accessories}
-            onUpdateMaterials={onUpdateMaterials}
-            onUpdateAccessories={onUpdateAccessories}
-            onShowToast={onShowToast}
-          />
-        </div>
-      )}
-
-      {/* SUB-TAB 6: WORKSHOP ESTIMATOR & MANUFACTURING BOM */}
-      {subTab === 'estimator' && (
-        <div role="tabpanel" id="pricing-panel-estimator" aria-labelledby="pricing-tab-estimator">
-          <WorkshopEstimatorBOM
-            materials={materials}
-            printers={printers}
-            accessories={accessories}
-            pricingConfig={formulaForm as unknown as InkiriCostFormulaConfig}
             onShowToast={onShowToast}
           />
         </div>

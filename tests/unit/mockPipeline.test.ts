@@ -1,7 +1,7 @@
 /**
  * Unit test — M5-01b: admin pipeline/nav MỘT nguồn (mock phase, live giữ nguyên hành vi).
  *
- * Vì sao quan trọng: màn admin từng có bảng nấc RIÊNG (`KANBAN_STAGES` + `STATUS_BY_STAGE`)
+ * Vì sao quan trọng: màn admin từng có bảng nấc RIÊNG (`PRODUCTION_STAGES` + `STATUS_BY_STAGE`)
  * lệch cả nhãn lẫn nấc so với pipeline khách/xưởng (`MES_PIPELINE_STAGES`), nên cùng một đơn
  * hiện "nấc 4 Đang in" ở admin nhưng "nấc 5 Đang in" ở màn khách. Test này khoá BA thứ:
  *   1. NGUỒN NHÃN: 8 cột Kanban admin lấy nguyên id/nhãn/icon/nấc từ `MES_PIPELINE_STAGES`.
@@ -23,24 +23,24 @@ import {
   stageIndexFromStatus,
 } from '../../src/frontend/components/OrderProgress';
 import {
-  KANBAN_STAGES,
+  PRODUCTION_STAGES,
   STATUS_BY_STAGE_INDEX,
-} from '../../src/frontend/stores/useProductionStore';
+} from '../../src/frontend/lib/productionStages';
 import { PRINTING_STAGE_INDEX } from '../../src/lib/printFileReadiness';
 
 const read = (rel: string): string => readFileSync(join(process.cwd(), rel), 'utf8');
 
 const group5Src = read('src/frontend/components/admin/groups/Group5ProductionPanel.tsx');
-const storeSrc = read('src/frontend/stores/useProductionStore.ts');
+const storeSrc = read('src/frontend/lib/productionStages.ts');
 const adminViewSrc = read('src/frontend/views/AdminDashboardView.tsx');
 const sidebarSrc = read('src/frontend/components/admin/AdminSidebar.tsx');
 const settingsSrc = read('src/frontend/components/admin/AdminSettingsPanel.tsx');
 
 describe('Pipeline 8 nấc — admin đọc CHUNG nguồn MES', () => {
-  test('KANBAN_STAGES là chiếu của MES_PIPELINE_STAGES, đúng 8 nấc', () => {
-    assert.equal(KANBAN_STAGES.length, 8);
-    assert.equal(KANBAN_STAGES.length, MES_PIPELINE_STAGES.length);
-    KANBAN_STAGES.forEach((stage, index) => {
+  test('PRODUCTION_STAGES là chiếu của MES_PIPELINE_STAGES, đúng 8 nấc', () => {
+    assert.equal(PRODUCTION_STAGES.length, 8);
+    assert.equal(PRODUCTION_STAGES.length, MES_PIPELINE_STAGES.length);
+    PRODUCTION_STAGES.forEach((stage, index) => {
       const mes = MES_PIPELINE_STAGES[index];
       assert.equal(stage.index, index);
       assert.equal(stage.id, mes.id);
@@ -51,8 +51,8 @@ describe('Pipeline 8 nấc — admin đọc CHUNG nguồn MES', () => {
     });
   });
 
-  test('không còn bảng nhãn/nấc Kanban thứ hai', () => {
-    // Store: chỉ còn metadata admin (màu/vai trò), nhãn chiếu từ MES.
+  test('không có bảng nhãn/nấc thứ hai', () => {
+    // Nhãn chiếu từ MES.
     assert.ok(storeSrc.includes('MES_PIPELINE_STAGES.map'));
     assert.ok(!storeSrc.includes('labelVi'));
     assert.ok(!storeSrc.includes('STATUS_BY_STAGE:'));

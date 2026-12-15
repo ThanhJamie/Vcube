@@ -17,7 +17,7 @@ export const MY_ORDER_STATUS_LABELS: Record<string, string> = {
  * Nấc thứ i (0..7) ⇒ `orders.status` thô. Giữ `status` đồng bộ với `status_stage_index`
  * vì `MyOrdersView` suy nấc từ `status` khi `status_stage_index` rỗng.
  *
- * CANONICAL: `STATUS_BY_STAGE_INDEX` (src/frontend/stores/useProductionStore.ts), nghịch đảo
+ * CANONICAL: `STATUS_BY_STAGE_INDEX` (src/frontend/lib/productionStages.ts), nghịch đảo
  * `stageIndexFromStatus` (OrderProgress). Nấc 0 = `pending_payment`; nấc 1–3 dùng chung
  * `processing` vì enum `orders.status` không có giá trị riêng cho nấc 2/3.
  *

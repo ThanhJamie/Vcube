@@ -75,7 +75,6 @@ export const AdminProductsPanel: React.FC<AdminProductsPanelProps> = ({
 
   const [productSearch, setProductSearch] = useState('');
   const [productCategoryFilter, setProductCategoryFilter] = useState('all');
-  const [readinessFilter, setReadinessFilter] = useState('all');
   const [editingProduct, setEditingProduct] = useState<EditableProduct | null>(null);
   /**
    * P1-1: trạng thái LÚC MỞ modal — quyết định lần lưu này có phải TRANSITION sang published
@@ -294,9 +293,7 @@ export const AdminProductsPanel: React.FC<AdminProductsPanelProps> = ({
   const filteredProducts = products.filter(p => {
     const matchSearch = p.name.toLowerCase().includes(productSearch.toLowerCase()) || (p.sku && p.sku.toLowerCase().includes(productSearch.toLowerCase()));
     const matchCat = productCategoryFilter === 'all' || p.category === productCategoryFilter;
-    const readiness = p.productionReadiness || 'ready_to_print';
-    const matchReadiness = readinessFilter === 'all' || readiness === readinessFilter;
-    return matchSearch && matchCat && matchReadiness;
+    return matchSearch && matchCat;
   });
 
   /**
@@ -412,25 +409,6 @@ export const AdminProductsPanel: React.FC<AdminProductsPanelProps> = ({
             </Field>
           </div>
 
-          {/* Production Readiness Filter */}
-          <div className="w-full sm:w-44">
-            <Field id="admin-products-readiness" label="Lọc theo chuẩn in" hideLabel optionalLabel={null}>
-              {(control) => (
-                <Select
-                  {...control}
-                  size="sm"
-                  value={readinessFilter}
-                  onChange={(e) => setReadinessFilter(e.target.value)}
-                >
-                  <option value="all">Tất Cả Chuẩn In</option>
-                  <option value="ready_to_print">Sẵn sàng in</option>
-                  <option value="missing_profile">Thiếu hồ sơ cắt lớp</option>
-                  <option value="cad_review_needed">Cần duyệt CAD</option>
-                </Select>
-              )}
-            </Field>
-          </div>
-
           <Button
             variant="primary"
             size="sm"
@@ -487,7 +465,7 @@ export const AdminProductsPanel: React.FC<AdminProductsPanelProps> = ({
           <EmptyState
             live
             title="Không tìm thấy sản phẩm nào phù hợp"
-            description="Thử xoá từ khoá hoặc đổi bộ lọc danh mục / chuẩn in."
+            description="Thử xoá từ khoá hoặc đổi bộ lọc danh mục."
           />
         }
       />

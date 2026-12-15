@@ -1,6 +1,6 @@
 /**
  * Unit test — M5-01c: hội tụ map nấc→`orders.status` của MOCK (admin) và LAB (xưởng) về đúng
- * chuỗi canonical `STATUS_BY_STAGE_INDEX` (frontend/stores/useProductionStore).
+ * chuỗi canonical `STATUS_BY_STAGE_INDEX` (frontend/lib/productionStages).
  *
  * Vì sao quan trọng: cùng một đơn từng hiện "nấc 3 Đang in" ở mock admin nhưng "nấc 3 Đang xử lý"
  * ở màn xưởng, và "nấc 6" lệch nhau một nấc — tiến độ khách thấy sai theo actor. Test khoá:
@@ -16,7 +16,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { STATUS_BY_STAGE_INDEX } from '../../src/frontend/stores/useProductionStore';
+import { STATUS_BY_STAGE_INDEX } from '../../src/frontend/lib/productionStages';
 import { stageIndexFromStatus } from '../../src/frontend/components/OrderProgress';
 import {
   ORDER_STATUS_BY_STAGE,

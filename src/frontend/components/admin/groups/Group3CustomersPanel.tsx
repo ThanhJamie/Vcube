@@ -5,10 +5,8 @@ import { designerService } from '../../../../backend/services/designerService';
 import { userRoleService } from '../../../../backend/services/userRoleService';
 import { RoleChangeAction } from '../roles/RoleChangeAction';
 import { roleLabel } from '../roles/roleCopy';
-import { getMarketplace } from '../../../../backend/marketplace';
-import { isMockMarketplace } from '../../../../backend/marketplace/mode';
 import { AppUserProfile } from '../../../../types';
-import { Badge, Button, ConfirmDialog, DataTable, EmptyState, Field, Icon, InfoTip, Input, Modal, Skeleton } from '@frontend/ui';
+import { Badge, Button, ConfirmDialog, DataTable, EmptyState, Field, Icon, Input, Modal, Skeleton } from '@frontend/ui';
 import type { DataTableColumn } from '@frontend/ui';
 
 export type KycStatus = 'verified' | 'pending_review' | 'rejected' | 'unverified';
@@ -42,10 +40,6 @@ const kycStatusLabel = (status: string): string =>
 const accountStatusLabel = (status: string): string =>
   status === 'active' ? 'Đang hoạt động' : status === 'suspended' ? 'Tạm khoá' : status;
 
-/** M4-02b: nhãn toast sau commit của mock — không giả vờ đã ghi DB thật. */
-const committedMessage = (message: string) =>
-  isMockMarketplace() ? `DEMO — ${message}` : message;
-
 const toKycRow = (u: AppUserProfile): KycRow => {
   const raw = (u.kycStatus as string) || 'unverified';
   return {
@@ -65,13 +59,9 @@ const toKycRow = (u: AppUserProfile): KycRow => {
 
 interface Group3CustomersPanelProps {
   onShowToast?: (message: string) => void;
-  onNavigateSection?: (section: any) => void;
 }
 
-export const Group3CustomersPanel: React.FC<Group3CustomersPanelProps> = ({
-  onShowToast,
-  onNavigateSection
-}) => {
+export const Group3CustomersPanel: React.FC<Group3CustomersPanelProps> = ({ onShowToast }) => {
   /**
    * `onShowToast` chỉ dùng để BÁO LỖI, không phải dữ liệu để fetch ⇒ giữ trong ref để
    * `loadKycRows` có identity ổn định. Trước đây nó nằm trong dep của `useCallback([onShowToast])`
@@ -80,7 +70,7 @@ export const Group3CustomersPanel: React.FC<Group3CustomersPanelProps> = ({
   const onShowToastRef = useRef(onShowToast);
   useEffect(() => { onShowToastRef.current = onShowToast; }, [onShowToast]);
 
-  const [activeTab, setActiveTab] = useState<'customers' | 'nda' | 'rfq' | 'kyc'>('customers');
+  const [activeTab, setActiveTab] = useState<'customers' | 'kyc'>('customers');
 
   // Store khách hàng — đọc/ghi bảng THẬT `customer_profiles` (xem chú thích đầu store).
   const {
@@ -89,19 +79,9 @@ export const Group3CustomersPanel: React.FC<Group3CustomersPanelProps> = ({
     error: customersError,
     filters,
     setFilterCustomerType,
-    setFilterNdaStatus,
     setSearchQuery,
-    loadCustomers,
-    setNdaSigned,
-    getCustomerStats
+    loadCustomers
   } = useCustomerAdminStore();
-
-  const stats = getCustomerStats();
-  /** Id hồ sơ đang ghi NDA (khoá nút để không bấm đôi). */
-  const [savingNdaId, setSavingNdaId] = useState<string | null>(null);
-
-  // Modals state
-  const [selectedCustomerForNda, setSelectedCustomerForNda] = useState<CustomerRow | null>(null);
 
   useEffect(() => {
     void loadCustomers();
@@ -121,9 +101,7 @@ export const Group3CustomersPanel: React.FC<Group3CustomersPanelProps> = ({
   const loadKycRows = useCallback(async () => {
     setIsKycLoading(true);
     try {
-      const rows = isMockMarketplace()
-        ? await getMarketplace().admin.people.listCustomers()
-        : await dbService.getUsers();
+      const rows = await dbService.getUsers();
       setKycRows(Array.isArray(rows) ? rows.map(toKycRow) : []);
     } catch (err: any) {
       onShowToastRef.current?.(
@@ -162,14 +140,12 @@ export const Group3CustomersPanel: React.FC<Group3CustomersPanelProps> = ({
     notes: string | undefined,
     successMessage: string
   ) => {
-    const result = isMockMarketplace()
-      ? await getMarketplace().admin.people.reviewKyc(row.uid, status, notes)
-      : await dbService.updateUserKyc(row.uid, status, notes);
+    const result = await dbService.updateUserKyc(row.uid, status, notes);
     if (result.success) {
       setKycRows((prev) =>
         prev.map((r) => (r.uid === row.uid ? { ...r, kycStatus: status, notes: notes || r.notes } : r))
       );
-      onShowToast?.(committedMessage(successMessage));
+      onShowToast?.(successMessage);
     } else {
       onShowToast?.(
         `Cập nhật KYC thất bại: ${result.error || 'lỗi không xác định'}`
@@ -267,20 +243,16 @@ export const Group3CustomersPanel: React.FC<Group3CustomersPanelProps> = ({
     }
     setIsPromoting(true);
     try {
-      const res = isMockMarketplace()
-        ? await getMarketplace().admin.people.promoteToDesigner(uid)
-        : await designerService.promoteUserToDesigner(uid, {
-            displayName: target.name ?? undefined,
-          });
+      const res = await designerService.promoteUserToDesigner(uid, {
+        displayName: target.name ?? undefined,
+      });
       if (!res.ok) {
         onShowToast?.(
           `Cấp quyền nhà thiết kế thất bại: ${res.error || 'lỗi không xác định'}`
         );
         return;
       }
-      onShowToast?.(
-        committedMessage(`Đã cấp quyền nhà thiết kế cho ${target.name || target.email || uid}`)
-      );
+      onShowToast?.(`Đã cấp quyền nhà thiết kế cho ${target.name || target.email || uid}`);
       setCustomerToPromote(null);
       await loadCustomers();
       await loadKycRows();
@@ -293,112 +265,15 @@ export const Group3CustomersPanel: React.FC<Group3CustomersPanelProps> = ({
     const q = filters.searchQuery.trim().toLowerCase();
     return displayRows.filter((d) => {
       const matchType = filters.customerType === 'all' || d.type === filters.customerType;
-      const matchNda =
-        filters.ndaStatus === 'all' ||
-        (filters.ndaStatus === 'Signed' ? d.row.ndaSigned : !d.row.ndaSigned);
       const matchSearch =
         !q ||
         (d.name ? d.name.toLowerCase().includes(q) : false) ||
         (d.email ? d.email.toLowerCase().includes(q) : false) ||
         (d.company ? d.company.toLowerCase().includes(q) : false) ||
         (d.row.taxId ? d.row.taxId.includes(q) : false);
-      return matchType && matchNda && matchSearch;
+      return matchType && matchSearch;
     });
   }, [displayRows, filters]);
-
-  /** Tổng chi tiêu CHỈ có nguồn ở `user_profiles.total_spent`; không ghép được ⇒ `null` ⇒ '—'. */
-  const totalSpendVnd = useMemo(() => {
-    const matched = displayRows.filter((d) => d.user);
-    if (matched.length === 0) return null;
-    return matched.reduce((acc, d) => acc + Number(d.user?.totalSpent || 0), 0);
-  }, [displayRows]);
-
-  const hasActiveCustomerFilter =
-    filters.customerType !== 'all' || filters.ndaStatus !== 'all' || filters.searchQuery.trim() !== '';
-
-  /** Ghi trạng thái NDA xuống DB; chỉ báo thành công khi DB xác nhận. */
-  const handleSetNda = async (row: CustomerRow, signed: boolean) => {
-    setSavingNdaId(row.id);
-    try {
-      const res = await setNdaSigned(row.id, signed);
-      const label = row.profileName || row.companyName || row.id;
-      if (!res.success) {
-        onShowToast?.(
-          `Ghi trạng thái NDA thất bại: ${res.error || 'lỗi không xác định'}`
-        );
-        return;
-      }
-      const source = isMockMarketplace() ? 'dữ liệu demo' : 'customer_profiles';
-      onShowToast?.(
-        committedMessage(
-          signed
-            ? `Đã ghi NDA đã ký cho ${label} (${source})`
-            : `Đã thu hồi NDA của ${label} (${source})`
-        )
-      );
-    } finally {
-      setSavingNdaId(null);
-    }
-  };
-
-  /** Cột bảng khách hàng (NDA) dùng primitive `DataTable`. */
-  const customerColumns = useMemo<DataTableColumn<CustomerDisplayRow>[]>(() => [
-    {
-      key: 'name',
-      header: 'Khách Hàng / Đơn Vị',
-      value: (c) => c.name || '',
-      render: (c) => (
-        <div>
-          <div className="font-bold text-fg">{c.name || '—'}</div>
-          {c.company && <div className="text-xs text-fg-subtle font-normal">{c.company}</div>}
-        </div>
-      ),
-    },
-    { key: 'type', header: 'Phân loại', value: (c) => c.type, render: (c) => <span className="px-2 py-0.5 bg-surface-muted border border-line font-medium text-xs rounded-sm text-fg-muted">{c.type}</span> },
-    { key: 'taxId', header: 'Mã số thuế', value: (c) => c.row.taxId || '', render: (c) => <span className="text-fg-muted">{c.row.taxId || '—'}</span> },
-    {
-      key: 'ndaSignedAt',
-      header: 'Ngày ký kết',
-      value: (c) => c.row.ndaSignedAt || '',
-      render: (c) => <span className="text-fg-subtle">{c.row.ndaSignedAt ? new Date(c.row.ndaSignedAt).toLocaleDateString('vi-VN') : '—'}</span>,
-    },
-    {
-      key: 'ndaSigned',
-      header: 'Trạng thái',
-      value: (c) => (c.row.ndaSigned ? 'signed' : 'unsigned'),
-      render: (c) => (
-        <Badge variant={c.row.ndaSigned ? 'success' : 'neutral'} dot>
-          {c.row.ndaSigned ? ('Đã Ghi Nhận') : ('Chưa Ký')}
-        </Badge>
-      ),
-    },
-    {
-      key: 'actions',
-      header: 'Hành động',
-      align: 'right',
-      render: (c) =>
-        c.row.ndaSigned ? (
-          <Button
-            variant="danger-ghost"
-            size="sm"
-            onClick={() => void handleSetNda(c.row, false)}
-            disabled={savingNdaId === c.row.id}
-          >
-            Thu Hồi
-          </Button>
-        ) : (
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={() => void handleSetNda(c.row, true)}
-            disabled={savingNdaId === c.row.id}
-          >
-            Ghi Đã Ký
-          </Button>
-        ),
-    },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  ], [savingNdaId]);
 
   /** Cột bảng KYC dùng primitive `DataTable`. */
   const kycColumns = useMemo<DataTableColumn<KycRow>[]>(() => [
@@ -486,15 +361,7 @@ export const Group3CustomersPanel: React.FC<Group3CustomersPanelProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-surface p-6 rounded-lg border border-line">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="technical">Khách hàng</Badge>
-            <h2 className="text-xl font-bold text-fg tracking-tight">
-              {'Quản Trị Khách Hàng, NDA & Đơn Lô Lớn RFQ'}
-            </h2>
-          </div>
-          <div className="mt-1">
-            <InfoTip label="Mục này quản trị những gì?">
-              Phân hệ khách hàng B2C / Doanh nghiệp B2B (MST, Hóa đơn VAT), kiểm soát thỏa thuận NDA bảo mật và điều phối báo giá dự án in 3D hàng loạt.
-            </InfoTip>
+            <h2 className="text-xl font-bold text-fg tracking-tight">Người dùng</h2>
           </div>
         </div>
 
@@ -512,27 +379,6 @@ export const Group3CustomersPanel: React.FC<Group3CustomersPanelProps> = ({
             Khách Hàng B2B/B2C
           </button>
           <button
-            onClick={() => setActiveTab('nda')}
-            className={`flex items-center gap-1.5 rounded-sm px-3 py-1.5 text-sm font-medium transition-colors cursor-pointer ${
-              activeTab === 'nda'
-                ? 'bg-surface text-fg font-semibold shadow-e1'
-                : 'text-fg-muted hover:text-fg'
-            }`}
-          >
-            <Icon name="verified_user" size={18} />
-            Thỏa Thuận NDA
-          </button>
-          <button
-            type="button"
-            disabled
-            aria-disabled="true"
-            title="Chưa có nguồn dữ liệu RFQ"
-            className="flex items-center gap-1.5 rounded-sm px-3 py-1.5 text-sm font-medium cursor-not-allowed text-fg-subtle opacity-60"
-          >
-            <Icon name="request_quote" size={18} />
-            Báo Giá Lô Lớn (chưa có nguồn)
-          </button>
-          <button
             onClick={() => setActiveTab('kyc')}
             className={`flex items-center gap-1.5 rounded-sm px-3 py-1.5 text-sm font-medium transition-colors cursor-pointer ${
               activeTab === 'kyc'
@@ -548,67 +394,6 @@ export const Group3CustomersPanel: React.FC<Group3CustomersPanelProps> = ({
               </Badge>
             )}
           </button>
-        </div>
-      </div>
-
-      {/* KPI Cards */}
-      {/* KPI Cards — số đọc từ `customer_profiles` / `user_profiles`; thiếu cột ⇒ '—' */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-        <div className="bg-surface p-4 rounded-lg border border-line-subtle">
-          <div className="text-xs font-semibold uppercase tracking-wider text-fg-muted">Tổng Khách Hàng</div>
-          <div className="text-2xl font-bold tabular-nums text-fg mt-1">
-            {customersError ? '—' : isCustomersLoading ? '…' : stats.totalCustomers}
-          </div>
-          <div className="text-xs text-fg-subtle font-medium mt-0.5">
-            {customersError
-              ? 'Lỗi đọc customer_profiles'
-              : `${stats.b2bCount} B2B • ${stats.b2cCount} B2C`}
-          </div>
-        </div>
-
-        <div className="bg-surface p-4 rounded-lg border border-line-subtle">
-          <div className="text-xs font-semibold uppercase tracking-wider text-fg-muted">Doanh Nghiệp B2B</div>
-          <div className="text-2xl font-bold tabular-nums text-fg mt-1">{customersError ? '—' : stats.b2bCount}</div>
-          <div className="text-xs text-info font-medium mt-0.5">
-            Suy từ tên công ty / MST
-          </div>
-        </div>
-
-        <div className="bg-surface p-4 rounded-lg border border-line-subtle">
-          <div className="text-xs font-semibold uppercase tracking-wider text-fg-muted">NDA Đã Ký</div>
-          <div className="text-2xl font-bold tabular-nums text-fg mt-1">{customersError ? '—' : stats.signedNDACount}</div>
-          <div className="text-xs text-positive font-medium mt-0.5">customer_profiles.nda_signed</div>
-        </div>
-
-        <div className="bg-surface p-4 rounded-lg border border-line-subtle">
-          <div className="text-xs font-semibold uppercase tracking-wider text-fg-muted">NDA Chờ Duyệt</div>
-          <div className="text-2xl font-bold tabular-nums text-fg mt-1">—</div>
-          <div className="text-xs text-warning font-medium mt-0.5">
-            Chưa có nguồn duyệt NDA
-          </div>
-        </div>
-
-        <div className="bg-surface p-4 rounded-lg border border-line-subtle">
-          <div className="text-xs font-semibold uppercase tracking-wider text-fg-muted">Dự Án RFQ Lô Lớn</div>
-          <div className="text-2xl font-bold tabular-nums text-fg mt-1">—</div>
-          <div className="text-xs text-info font-medium mt-0.5">
-            Chưa có nguồn dữ liệu RFQ
-          </div>
-        </div>
-
-        <div className="bg-surface p-4 rounded-lg border border-line-subtle">
-          <div className="text-xs font-semibold uppercase tracking-wider text-fg-muted">Tổng chi tiêu ghi nhận</div>
-          <div className="text-lg font-bold tabular-nums text-fg mt-1 truncate">
-            {totalSpendVnd === null ? '—' : formatVnd(totalSpendVnd)}
-          </div>
-          <div className="text-xs text-positive font-medium mt-0.5">
-            {totalSpendVnd === null
-              ? 'Không ghép được hồ sơ người dùng'
-              : 'user_profiles.total_spent'}
-          </div>
-          <div className="text-xs text-fg-subtle mt-0.5">
-            Chưa đối soát với giao dịch/refund.
-          </div>
         </div>
       </div>
 
@@ -635,26 +420,6 @@ export const Group3CustomersPanel: React.FC<Group3CustomersPanelProps> = ({
                 ))}
               </div>
 
-              <div className="inline-flex flex-wrap items-center gap-1 bg-surface-muted border border-line p-1 rounded-md text-sm">
-                <span className="text-fg-subtle px-1 text-xs uppercase tracking-wider">NDA:</span>
-                {(['all', 'Signed', 'None'] as const).map((s) => (
-                  <button
-                    key={s}
-                    onClick={() => setFilterNdaStatus(s)}
-                    className={`px-3 py-1.5 rounded-sm transition-colors cursor-pointer ${
-                      filters.ndaStatus === s
-                        ? 'bg-surface text-fg font-semibold shadow-e1'
-                        : 'text-fg-muted hover:text-fg'
-                    }`}
-                  >
-                    {s === 'all' ? ('Tất cả') : s === 'Signed' ? ('Đã ký') : ('Chưa ký')}
-                  </button>
-                ))}
-              </div>
-
-              <span className="text-xs text-fg-subtle">
-                Nguồn: bảng customer_profiles
-              </span>
             </div>
 
             <div className="flex items-center gap-2">
@@ -752,15 +517,6 @@ export const Group3CustomersPanel: React.FC<Group3CustomersPanelProps> = ({
                           {c.type === 'B2B' ? (<><Icon name="business" size={12} aria-hidden="true" /> Khách Doanh Nghiệp</>) : (<><Icon name="person" size={12} aria-hidden="true" /> Khách Cá Nhân</>)}
                         </span>
 
-                        {row.ndaSigned ? (
-                          <Badge variant="success" dot>
-                            NDA đã ký
-                          </Badge>
-                        ) : (
-                          <Badge variant="neutral">
-                            Chưa ký NDA
-                          </Badge>
-                        )}
                       </div>
 
                       <h3 className="font-bold text-fg text-base mt-2">{c.name || '—'}</h3>
@@ -827,44 +583,8 @@ export const Group3CustomersPanel: React.FC<Group3CustomersPanelProps> = ({
                   </div>
                 </div>
 
-                {/* Footer Action — ghi thẳng customer_profiles.nda_signed */}
-                <div className="mt-4 pt-3 border-t border-line-subtle flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <span className="text-fg-subtle">
-                    Ký NDA:{' '}
-                    <span className="font-bold text-fg-muted">
-                      {row.ndaSignedAt ? new Date(row.ndaSignedAt).toLocaleDateString('vi-VN') : '—'}
-                    </span>
-                  </span>
-
+                <div className="mt-4 pt-3 border-t border-line-subtle flex justify-end text-xs">
                   <div className="flex flex-wrap items-center justify-end gap-1.5">
-                    {!row.ndaSigned ? (
-                      <Button
-                        variant="primary"
-                        size="sm"
-                        leadingIcon={<Icon name="check" size={16} />}
-                        onClick={() => void handleSetNda(row, true)}
-                        disabled={savingNdaId === row.id}
-                      >
-                        Ghi NDA Đã Ký
-                      </Button>
-                    ) : (
-                      <Button
-                        variant="danger-ghost"
-                        size="sm"
-                        onClick={() => void handleSetNda(row, false)}
-                        disabled={savingNdaId === row.id}
-                      >
-                        Thu Hồi NDA
-                      </Button>
-                    )}
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      leadingIcon={<Icon name="shield" size={16} />}
-                      onClick={() => setSelectedCustomerForNda(row)}
-                    >
-                      Hồ Sơ
-                    </Button>
                     {canPromoteToDesigner(c) && (
                       <Button
                         variant="secondary"
@@ -885,152 +605,7 @@ export const Group3CustomersPanel: React.FC<Group3CustomersPanelProps> = ({
         </div>
       )}
 
-      {/* TAB 2: THỎA THUẬN BẢO MẬT NDA */}
-      {activeTab === 'nda' && (
-        <div className="space-y-4">
-          <div className="bg-surface p-4 rounded-lg border border-line flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-            <div>
-              <h4 className="font-semibold text-fg text-sm">
-                {'Chính Sách Bảo Mật Tài Sản Trí Tuệ & Tệp CAD (Chuẩn NDA)'}
-              </h4>
-              <p className="text-fg-subtle mt-0.5">
-                Trạng thái NDA đọc/ghi trực tiếp cột customer_profiles.nda_signed (bảng không có trạng thái "chờ duyệt").
-              </p>
-            </div>
-            <Badge variant="success" className="shrink-0">
-              {`Đã ký: ${stats.signedNDACount}`}
-            </Badge>
-          </div>
-
-          <div className="bg-surface rounded-lg border border-line overflow-hidden">
-            {isCustomersLoading && customers.length === 0 && customersError === null ? (
-              <div className="py-8 text-center text-sm text-fg-muted">
-                Đang tải hồ sơ khách hàng từ customer_profiles...
-              </div>
-            ) : customersError !== null ? (
-              <div role="alert" className="m-4 p-4 bg-danger-tint border border-danger/20 rounded-lg text-xs text-danger font-mono break-all">
-                {customersError}
-              </div>
-            ) : customers.length === 0 ? (
-            <EmptyState
-              size="sm"
-              title="Chưa có tài liệu NDA nào"
-              description="Bảng customer_profiles chưa có bản ghi nào nên chưa có hồ sơ NDA nào để hiển thị."
-              icon={<Icon name="policy" size={20} className="text-primary" />}
-              action={
-                <Button variant="secondary" size="sm" onClick={() => setActiveTab('customers')}>
-                  Xem Khách Hàng
-                </Button>
-              }
-            />
-            ) : (
-            <DataTable<CustomerDisplayRow>
-              columns={customerColumns}
-              rows={displayRows}
-              getRowId={(row) => row.row.id}
-              caption="Danh sách khách hàng"
-              tableLabel="Danh sách khách hàng"
-              defaultSort={[{ key: 'name', direction: 'asc' }]}
-            />
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* TAB 3: BÁO GIÁ LÔ LỚN (BATCH RFQ) */}
-      {activeTab === 'rfq' && (
-        <div className="space-y-4">
-          <div className="bg-warning-tint p-4 rounded-lg border border-warning/20 flex items-start gap-3">
-            <Icon name="warning" size={24} className="text-warning mt-0.5" />
-            <div className="text-xs">
-              <h4 className="font-semibold text-warning text-sm">
-                Chưa có nguồn dữ liệu RFQ trong DB
-              </h4>
-              <p className="text-fg-muted mt-1">
-                Bảng `quotes` KHÔNG phải bảng RFQ: nó chỉ có file_name / material_id / printer_id / quantity / unit_price / payload (một bản báo giá cho 1 file) — không có tên dự án, số lượng lô, hạn giao hay trạng thái RFQ. Và trong toàn bộ service layer CHỈ có `dbService.saveQuote()` (ghi mù, có `insert` mà không có hàm ĐỌC). Vì vậy tab này không hiển thị danh sách thay thế và không có nút báo giá trên RAM.
-              </p>
-            </div>
-          </div>
-          <EmptyState
-            size="sm"
-            title="Không có bản ghi RFQ"
-            description="Cần một bảng + hàm service đọc/ghi yêu cầu báo giá lô lớn trước khi tab này có dữ liệu thật."
-            icon={<Icon name="request_quote" size={20} className="text-primary" />}
-          />
-        </div>
-      )}
-
-      {/* MODAL: XEM HỒ SƠ NDA KHÁCH HÀNG */}
-      {selectedCustomerForNda && (
-        <Modal
-          open
-          onClose={() => setSelectedCustomerForNda(null)}
-          size="md"
-          title="Hồ Sơ Thỏa Thuận Bảo Mật (NDA)"
-        >
-            <div className="space-y-3 text-xs">
-              <div className="p-4 bg-surface-muted rounded-md space-y-1.5 border border-line-subtle">
-                <div className="flex justify-between">
-                  <span className="text-fg-subtle">Tên khách hàng:</span>
-                  <span className="font-bold text-fg">
-                    {selectedCustomerForNda.profileName || '—'}
-                  </span>
-                </div>
-                {selectedCustomerForNda.companyName && (
-                  <div className="flex justify-between">
-                    <span className="text-fg-subtle">Pháp nhân:</span>
-                    <span className="font-bold text-fg">{selectedCustomerForNda.companyName}</span>
-                  </div>
-                )}
-                {selectedCustomerForNda.taxId && (
-                  <div className="flex justify-between">
-                    <span className="text-fg-subtle">MST:</span>
-                    <span className="font-mono font-bold text-fg">{selectedCustomerForNda.taxId}</span>
-                  </div>
-                )}
-                {selectedCustomerForNda.billingEmail && (
-                  <div className="flex justify-between">
-                    <span className="text-fg-subtle">Email hóa đơn:</span>
-                    <span className="font-mono text-fg-muted">{selectedCustomerForNda.billingEmail}</span>
-                  </div>
-                )}
-                <div className="flex justify-between">
-                  <span className="text-fg-subtle">Trạng thái NDA:</span>
-                  <span className={`font-bold ${selectedCustomerForNda.ndaSigned ? 'text-positive' : 'text-fg-muted'}`}>
-                    {selectedCustomerForNda.ndaSigned ? ('Đã ký') : 'Chưa ký'}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-fg-subtle">Ngày ghi nhận:</span>
-                  <span className="font-mono text-fg-muted">
-                    {selectedCustomerForNda.ndaSignedAt
-                      ? new Date(selectedCustomerForNda.ndaSignedAt).toLocaleDateString('vi-VN')
-                      : '—'}
-                  </span>
-                </div>
-              </div>
-
-              <div className="p-4 bg-info-tint rounded-md border border-info/20 text-fg-muted text-xs space-y-1">
-                <div className="font-bold text-info">Cam Kết Bảo Vệ Thiết Kế CAD:</div>
-                <p>1. Bản quyền thuộc 100% về khách hàng và nhà phát triển.</p>
-                <p>2. Không sao lưu, tái sử dụng hoặc cung cấp cho bên thứ 3 dưới mọi hình thức.</p>
-                <p>3. Tiêu hủy mẫu phế phẩm thử nghiệm theo tiêu chuẩn bảo mật.</p>
-              </div>
-
-              <div className="flex justify-end gap-2 pt-3 border-t border-line-subtle">
-                <Button
-                  type="button"
-                  variant="secondary"
-                  onClick={() => setSelectedCustomerForNda(null)}
-                >
-                  Đóng
-                </Button>
-              </div>
-            </div>
-        </Modal>
-      )}
-
-      {/* TAB 4: THẨM ĐỊNH HỒ SƠ ĐỊNH DANH (KYC) — bảng `user_profiles` */}
+      {/* THẨM ĐỊNH HỒ SƠ ĐỊNH DANH (KYC) — bảng `user_profiles` */}
       {activeTab === 'kyc' && (
         <div className="space-y-4">
           <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 bg-surface p-4 rounded-lg border border-line">

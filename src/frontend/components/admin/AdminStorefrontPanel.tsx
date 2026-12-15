@@ -3,7 +3,6 @@ import { SiteContentConfig } from '@/types';
 import { getContactEmailIssue, type ContactEmailIssue } from '@frontend/lib/contact';
 import { buildSiteContentPatch } from '@frontend/hooks/useSiteSettings';
 import { Button, Field, Icon, InfoTip, Input } from '@frontend/ui';
-import { StorefrontPreview } from './StorefrontPreview';
 
 /**
  * Toast khi email liên hệ sẽ bị footer/Quote/ChatSupport ẨN. Nói đúng lý do để admin
@@ -56,7 +55,7 @@ export const AdminStorefrontPanel: React.FC<AdminStorefrontPanelProps> = ({
   const [localContent, setLocalContent] = useState<SiteContentConfig>({ ...siteContent });
   /** Snapshot "sạch" để tính patch khi Lưu (OPS-24) — chỉ cập nhật khi sync prop / save xong. */
   const initialContentRef = useRef<SiteContentConfig>({ ...siteContent });
-  const [activeTab, setActiveTab] = useState<'hero' | 'announcement' | 'workflow' | 'estimator' | 'facilities' | 'customIdea'>('hero');
+  const [activeTab, setActiveTab] = useState<'hero' | 'announcement' | 'facilities'>('hero');
   const [isSaved, setIsSaved] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -141,15 +140,15 @@ export const AdminStorefrontPanel: React.FC<AdminStorefrontPanelProps> = ({
   };
 
   return (
-    <div className="grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] xl:items-start">
+    <div className="space-y-6">
       {/* Header */}
-      <div className="rounded-xl border border-line bg-surface p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-4 xl:col-span-2">
+      <div className="rounded-xl border border-line bg-surface p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <span className="px-2.5 py-0.5 bg-primary-tint text-fg font-mono text-xs font-semibold rounded-sm border border-line uppercase tracking-wider">
               CẤU HÌNH TRANG CHỦ // GIAO DIỆN CỬA HÀNG
             </span>
-            <span className="text-xs text-fg-subtle">Quản lý 100% nội dung hiển thị trên trang chủ</span>
+            <span className="text-xs text-fg-subtle">Nội dung hiển thị trên trang chủ</span>
           </div>
           <h2 className="text-2xl font-bold tracking-tight text-fg mt-2 flex items-center gap-2">
             <Icon name="tune" size={24} className="text-primary" />
@@ -157,13 +156,19 @@ export const AdminStorefrontPanel: React.FC<AdminStorefrontPanelProps> = ({
           </h2>
           <div className="mt-1">
             <InfoTip label="Cấu hình trang chủ sửa được những gì?">
-              Tùy chỉnh linh hoạt mọi văn bản, tiêu đề, thông số đo kiểm, quy trình xưởng và cam kết sản xuất trên
-              trang chủ.
+              Khối đầu trang, thanh thông báo, đối tác, địa chỉ liên hệ và phí vận chuyển.
             </InfoTip>
           </div>
         </div>
 
         <div className="flex items-center gap-3 shrink-0">
+          <Button
+            variant="secondary"
+            leadingIcon={<Icon name="storefront" size={16} />}
+            onClick={() => window.open('/', '_blank', 'noopener')}
+          >
+            Mở trang chủ
+          </Button>
           {!isSaved && !isSaving && (
             <span className="text-xs font-medium text-warning flex items-center gap-1">
               <Icon name="warning" size={14} /> Chưa lưu
@@ -181,9 +186,8 @@ export const AdminStorefrontPanel: React.FC<AdminStorefrontPanelProps> = ({
           </Button>
         </div>
       </div>
-      {/* Tab Navigation — segmented §3.6. Grid đặt form ở cột 1, preview cột 2 (desktop);
-          mobile dùng `order` để preview nằm ngay dưới header, trước form. */}
-      <div className="order-2 inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-md border border-line bg-surface-muted p-1 xl:col-start-1 xl:row-start-2">
+      {/* Tab Navigation — segmented §3.6 */}
+      <div className="inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-md border border-line bg-surface-muted p-1">
         <button
           type="button"
           onClick={() => setActiveTab('hero')}
@@ -214,34 +218,6 @@ export const AdminStorefrontPanel: React.FC<AdminStorefrontPanelProps> = ({
 
         <button
           type="button"
-          onClick={() => setActiveTab('workflow')}
-          aria-pressed={activeTab === 'workflow'}
-          className={`flex items-center gap-2 whitespace-nowrap rounded-sm px-3 py-1.5 text-sm font-medium transition-colors duration-200 motion-reduce:transition-none max-md:min-h-11 ${
-            activeTab === 'workflow'
-              ? 'bg-surface text-fg shadow-e1 font-semibold'
-              : 'text-fg-muted hover:text-fg'
-          }`}
-        >
-          <Icon name="precision_manufacturing" size={16} />
-          <span>Quy Trình Xưởng 3 Bước</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab('estimator')}
-          aria-pressed={activeTab === 'estimator'}
-          className={`flex items-center gap-2 whitespace-nowrap rounded-sm px-3 py-1.5 text-sm font-medium transition-colors duration-200 motion-reduce:transition-none max-md:min-h-11 ${
-            activeTab === 'estimator'
-              ? 'bg-surface text-fg shadow-e1 font-semibold'
-              : 'text-fg-muted hover:text-fg'
-          }`}
-        >
-          <Icon name="calculate" size={16} />
-          <span>Bộ Tính Giá Nhanh</span>
-        </button>
-
-        <button
-          type="button"
           onClick={() => setActiveTab('facilities')}
           aria-pressed={activeTab === 'facilities'}
           className={`flex items-center gap-2 whitespace-nowrap rounded-sm px-3 py-1.5 text-sm font-medium transition-colors duration-200 motion-reduce:transition-none max-md:min-h-11 ${
@@ -254,24 +230,11 @@ export const AdminStorefrontPanel: React.FC<AdminStorefrontPanelProps> = ({
           <span>{'Đối Tác & Cơ Sở Xưởng'}</span>
         </button>
 
-        <button
-          type="button"
-          onClick={() => setActiveTab('customIdea')}
-          aria-pressed={activeTab === 'customIdea'}
-          className={`flex items-center gap-2 whitespace-nowrap rounded-sm px-3 py-1.5 text-sm font-medium transition-colors duration-200 motion-reduce:transition-none max-md:min-h-11 ${
-            activeTab === 'customIdea'
-              ? 'bg-surface text-fg shadow-e1 font-semibold'
-              : 'text-fg-muted hover:text-fg'
-          }`}
-        >
-          <Icon name="design_services" size={16} />
-          <span>Dịch Vụ CAD Theo Yêu Cầu</span>
-        </button>
       </div>
 
       {/* Tab 1: Hero Section */}
       {activeTab === 'hero' && (
-        <div className="order-2 rounded-xl border border-line bg-surface p-6 sm:p-8 space-y-6 xl:col-start-1 xl:row-start-3">
+        <div className="rounded-xl border border-line bg-surface p-6 sm:p-8 space-y-6">
           <div className="border-b border-line-subtle pb-4">
             <h3 className="text-lg font-bold tracking-tight text-fg flex items-center gap-2">
               <Icon name="view_carousel" size={22} className="text-fg-muted" />
@@ -484,7 +447,7 @@ export const AdminStorefrontPanel: React.FC<AdminStorefrontPanelProps> = ({
 
       {/* Tab 2: Top Announcement */}
       {activeTab === 'announcement' && (
-        <div className="order-2 rounded-xl border border-line bg-surface p-6 sm:p-8 space-y-6 xl:col-start-1 xl:row-start-3">
+        <div className="rounded-xl border border-line bg-surface p-6 sm:p-8 space-y-6">
           <div className="border-b border-line-subtle pb-4">
             <h3 className="text-lg font-bold tracking-tight text-fg flex items-center gap-2">
               <Icon name="campaign" size={22} className="text-fg-muted" />
@@ -516,29 +479,7 @@ export const AdminStorefrontPanel: React.FC<AdminStorefrontPanelProps> = ({
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <Field label="Huy Hiệu Chiến Dịch" optionalLabel={null}>
-              {(control) => (
-                <Input
-                  {...control}
-                  type="text"
-                  value={localContent.announcementBadge || ''}
-                  onChange={(e) => handleChange('announcementBadge', e.target.value)}
-                  placeholder="Nhập huy hiệu chiến dịch (để trống thì ẩn)"
-                />
-              )}
-            </Field>
 
-            <Field label="Nội Dung Nút Hành Động" optionalLabel={null}>
-              {(control) => (
-                <Input
-                  {...control}
-                  type="text"
-                  value={localContent.announcementActionText || ''}
-                  onChange={(e) => handleChange('announcementActionText', e.target.value)}
-                  placeholder="VD: Xem sản phẩm trong bộ sưu tập"
-                />
-              )}
-            </Field>
 
             <Field label="Nội Dung Thông Điệp Chi Tiết" className="md:col-span-2" optionalLabel={null}>
               {(control) => (
@@ -555,230 +496,9 @@ export const AdminStorefrontPanel: React.FC<AdminStorefrontPanelProps> = ({
         </div>
       )}
 
-      {/* Tab 3: Workflow */}
-      {activeTab === 'workflow' && (
-        <div className="order-2 rounded-xl border border-line bg-surface p-6 sm:p-8 space-y-6 xl:col-start-1 xl:row-start-3">
-          <div className="border-b border-line-subtle pb-4">
-            <h3 className="text-lg font-bold tracking-tight text-fg flex items-center gap-2">
-              <Icon name="precision_manufacturing" size={22} className="text-fg-muted" />
-              Khối Quy Trình Chế Tác Xưởng 3 Bước
-            </h3>
-            <p className="text-xs text-fg-subtle mt-1">
-              Giới thiệu quy trình sản xuất chuyên nghiệp từ khâu tải tệp, cắt lớp đến kiểm định chất lượng xuất xưởng.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <Field label="Huy Hiệu Khối Quy Trình" optionalLabel={null}>
-              {(control) => (
-                <Input
-                  {...control}
-                  type="text"
-                  value={localContent.workflowBadge || ''}
-                  onChange={(e) => handleChange('workflowBadge', e.target.value)}
-                  className="font-mono"
-                  placeholder="QUY TRÌNH XƯỞNG"
-                />
-              )}
-            </Field>
-
-            <Field label="Tiêu Đề Khối Quy Trình" optionalLabel={null}>
-              {(control) => (
-                <Input
-                  {...control}
-                  type="text"
-                  value={localContent.workflowTitle || ''}
-                  onChange={(e) => handleChange('workflowTitle', e.target.value)}
-                  placeholder="Quy Trình Gia Công 3 Bước Chuẩn Xác"
-                />
-              )}
-            </Field>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {/* Phase 1 */}
-            <div className="rounded-lg border border-line-subtle bg-surface-muted p-4 space-y-4">
-              <div className="flex items-center justify-between border-b border-line-subtle pb-2">
-                <span className="font-mono text-xs font-semibold uppercase text-fg-muted">GIAI ĐOẠN 01</span>
-                <span className="font-mono text-xs font-medium text-fg-subtle">01</span>
-              </div>
-              <Field label="Tên Bước 1" optionalLabel={null}>
-                {(control) => (
-                  <Input
-                    {...control}
-                    type="text"
-                    value={localContent.workflowStep1Title || ''}
-                    onChange={(e) => handleChange('workflowStep1Title', e.target.value)}
-                  />
-                )}
-              </Field>
-              <Field label="Mô Tả Bước 1" optionalLabel={null}>
-                {(control) => (
-                  <textarea
-                    {...control}
-                    rows={3}
-                    value={localContent.workflowStep1Desc || ''}
-                    onChange={(e) => handleChange('workflowStep1Desc', e.target.value)}
-                    className={TEXTAREA_CLASS}
-                  />
-                )}
-              </Field>
-            </div>
-
-            {/* Phase 2 */}
-            <div className="rounded-lg border border-line-subtle bg-surface-muted p-4 space-y-4">
-              <div className="flex items-center justify-between border-b border-line-subtle pb-2">
-                <span className="font-mono text-xs font-semibold uppercase text-fg-muted">GIAI ĐOẠN 02</span>
-                <span className="font-mono text-xs font-medium text-fg-subtle">02</span>
-              </div>
-              <Field label="Tên Bước 2" optionalLabel={null}>
-                {(control) => (
-                  <Input
-                    {...control}
-                    type="text"
-                    value={localContent.workflowStep2Title || ''}
-                    onChange={(e) => handleChange('workflowStep2Title', e.target.value)}
-                  />
-                )}
-              </Field>
-              <Field label="Mô Tả Bước 2" optionalLabel={null}>
-                {(control) => (
-                  <textarea
-                    {...control}
-                    rows={3}
-                    value={localContent.workflowStep2Desc || ''}
-                    onChange={(e) => handleChange('workflowStep2Desc', e.target.value)}
-                    className={TEXTAREA_CLASS}
-                  />
-                )}
-              </Field>
-            </div>
-
-            {/* Phase 3 */}
-            <div className="rounded-lg border border-line-subtle bg-surface-muted p-4 space-y-4">
-              <div className="flex items-center justify-between border-b border-line-subtle pb-2">
-                <span className="font-mono text-xs font-semibold uppercase text-fg-muted">GIAI ĐOẠN 03</span>
-                <span className="font-mono text-xs font-medium text-fg-subtle">03</span>
-              </div>
-              <Field label="Tên Bước 3" optionalLabel={null}>
-                {(control) => (
-                  <Input
-                    {...control}
-                    type="text"
-                    value={localContent.workflowStep3Title || ''}
-                    onChange={(e) => handleChange('workflowStep3Title', e.target.value)}
-                  />
-                )}
-              </Field>
-              <Field label="Mô Tả Bước 3" optionalLabel={null}>
-                {(control) => (
-                  <textarea
-                    {...control}
-                    rows={3}
-                    value={localContent.workflowStep3Desc || ''}
-                    onChange={(e) => handleChange('workflowStep3Desc', e.target.value)}
-                    className={TEXTAREA_CLASS}
-                  />
-                )}
-              </Field>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Tab 4: Estimator */}
-      {activeTab === 'estimator' && (
-        <div className="order-2 rounded-xl border border-line bg-surface p-6 sm:p-8 space-y-6 xl:col-start-1 xl:row-start-3">
-          <div className="border-b border-line-subtle pb-4">
-            <h3 className="text-lg font-bold tracking-tight text-fg flex items-center gap-2">
-              <Icon name="calculate" size={22} className="text-fg-muted" />
-              Khối Ước Tính Giá &amp; Mô Phỏng Lát Cắt Trực Tiếp
-            </h3>
-            <p className="text-xs text-fg-subtle mt-1">
-              Nội dung tiêu đề và các cam kết kỹ thuật hiển thị trên công cụ tính chi phí in nhanh.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <Field label="Huy Hiệu Bộ Tính Giá" optionalLabel={null}>
-              {(control) => (
-                <Input
-                  {...control}
-                  type="text"
-                  value={localContent.estimatorBadge || ''}
-                  onChange={(e) => handleChange('estimatorBadge', e.target.value)}
-                  className="font-mono"
-                  placeholder="BỘ TÍNH GIÁ NHANH Laytr1x // BÁO GIÁ TRỰC TIẾP"
-                />
-              )}
-            </Field>
-
-            <Field label="Tiêu Đề Khối Ước Tính" optionalLabel={null}>
-              {(control) => (
-                <Input
-                  {...control}
-                  type="text"
-                  value={localContent.estimatorTitle || ''}
-                  onChange={(e) => handleChange('estimatorTitle', e.target.value)}
-                  placeholder="Mô Phỏng & Ước Tính Chi Phí In 3D Trực Tiếp"
-                />
-              )}
-            </Field>
-
-            <Field label="Mô Tả Phụ" className="md:col-span-2" optionalLabel={null}>
-              {(control) => (
-                <Input
-                  {...control}
-                  type="text"
-                  value={localContent.estimatorSubtitle || ''}
-                  onChange={(e) => handleChange('estimatorSubtitle', e.target.value)}
-                  placeholder="Chọn vật liệu kỹ thuật, độ đặc và kích cỡ mẫu..."
-                />
-              )}
-            </Field>
-
-            <Field label="Quyền Lợi / Cam Kết 1" optionalLabel={null}>
-              {(control) => (
-                <Input
-                  {...control}
-                  type="text"
-                  value={localContent.estimatorBenefit1 || ''}
-                  onChange={(e) => handleChange('estimatorBenefit1', e.target.value)}
-                  placeholder="Tự động tính toán theo tỉ trọng vật liệu g/cm³"
-                />
-              )}
-            </Field>
-
-            <Field label="Quyền Lợi / Cam Kết 2" optionalLabel={null}>
-              {(control) => (
-                <Input
-                  {...control}
-                  type="text"
-                  value={localContent.estimatorBenefit2 || ''}
-                  onChange={(e) => handleChange('estimatorBenefit2', e.target.value)}
-                  placeholder="Miễn phí gọt vật liệu đỡ & rửa cồn siêu âm UV"
-                />
-              )}
-            </Field>
-
-            <Field label="Nút Kêu Gọi Hành Động" className="md:col-span-2" optionalLabel={null}>
-              {(control) => (
-                <Input
-                  {...control}
-                  type="text"
-                  value={localContent.estimatorCtaText || ''}
-                  onChange={(e) => handleChange('estimatorCtaText', e.target.value)}
-                  placeholder="Tải Tệp STL Lên Để Báo Giá Chi Tiết →"
-                />
-              )}
-            </Field>
-          </div>
-        </div>
-      )}
-
-      {/* Tab 5: Facilities, Partners & Shipping */}
+      {/* Tab 3: Facilities, Partners & Shipping */}
       {activeTab === 'facilities' && (
-        <div className="order-2 rounded-xl border border-line bg-surface p-6 sm:p-8 space-y-6 xl:col-start-1 xl:row-start-3">
+        <div className="rounded-xl border border-line bg-surface p-6 sm:p-8 space-y-6">
           <div className="border-b border-line-subtle pb-4">
             <h3 className="text-lg font-bold tracking-tight text-fg flex items-center gap-2">
               <Icon name="domain" size={22} className="text-fg-muted" />
@@ -904,209 +624,6 @@ export const AdminStorefrontPanel: React.FC<AdminStorefrontPanelProps> = ({
           </div>
         </div>
       )}
-
-      {/* Tab 6: Custom 3D Model by Idea Section */}
-      {activeTab === 'customIdea' && (
-        <div className="order-2 rounded-xl border border-line bg-surface p-6 sm:p-8 space-y-6 xl:col-start-1 xl:row-start-3">
-          <div className="border-b border-line-subtle pb-4">
-            <h3 className="text-lg font-bold tracking-tight text-fg flex items-center gap-2">
-              <Icon name="design_services" size={22} className="text-fg-muted" />
-              {'Cấu Hình Dịch Vụ CAD Theo Yêu Cầu & Dựng Mô Hình Từ Ý Tưởng'}
-            </h3>
-            <p className="text-xs text-fg-subtle mt-1">
-              Tùy chỉnh tiêu đề, thông điệp, quy trình 3 giai đoạn và dải quảng cáo của khối dịch vụ thiết kế theo yêu cầu trên trang chủ.
-            </p>
-          </div>
-
-          {/* Active Toggle */}
-          <div className="flex items-center justify-between gap-4 rounded-lg border border-line-subtle bg-surface-muted p-4">
-            <div>
-              <span className="text-sm font-medium text-fg block">
-                Bật hiển thị khối trên trang chủ
-              </span>
-              <span className="text-xs text-fg-muted">
-                Cho phép khách hàng xem quy trình và mở form đăng ký tư vấn ý tưởng
-              </span>
-            </div>
-            <input
-              type="checkbox"
-              checked={localContent.customIdeaActive !== false}
-              onChange={(e) => handleChange('customIdeaActive', e.target.checked)}
-              aria-label="Bật hiển thị khối trên trang chủ"
-              className="size-5 shrink-0 cursor-pointer rounded-sm border border-line-control accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            />
-          </div>
-
-          {/* Section Headlines */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <Field label="Huy Hiệu Trên Cùng" optionalLabel={null}>
-              {(control) => (
-                <Input
-                  {...control}
-                  type="text"
-                  value={localContent.customIdeaBadge || ''}
-                  onChange={(e) => handleChange('customIdeaBadge', e.target.value)}
-                  placeholder="CAD THEO YÊU CẦU // THEO Ý TƯỞNG"
-                  className="font-mono"
-                />
-              )}
-            </Field>
-
-            <Field label="Nút Kêu Gọi Hành Động" optionalLabel={null}>
-              {(control) => (
-                <Input
-                  {...control}
-                  type="text"
-                  value={localContent.customIdeaCtaText || ''}
-                  onChange={(e) => handleChange('customIdeaCtaText', e.target.value)}
-                  placeholder="Đăng Ký Dịch Vụ Thiết Kế Từ Ý Tưởng"
-                />
-              )}
-            </Field>
-
-            <Field label="Tiêu Đề Chính Khối" className="md:col-span-2" optionalLabel={null}>
-              {(control) => (
-                <Input
-                  {...control}
-                  type="text"
-                  value={localContent.customIdeaTitle || ''}
-                  onChange={(e) => handleChange('customIdeaTitle', e.target.value)}
-                  placeholder={'Biến Ý Tưởng Thành Bản Vẽ CAD 3D & Sản Phẩm Thực Tế'}
-                />
-              )}
-            </Field>
-
-            <Field label="Mô Tả Phụ" className="md:col-span-2" optionalLabel={null}>
-              {(control) => (
-                <textarea
-                  {...control}
-                  rows={2}
-                  value={localContent.customIdeaSubtitle || ''}
-                  onChange={(e) => handleChange('customIdeaSubtitle', e.target.value)}
-                  placeholder="Bạn chưa có tệp CAD 3D? Chỉ cần phác thảo sơ bộ hoặc bài toán thực tế, đội ngũ kỹ sư Laytr1x sẽ dựng mô hình CAD chuẩn kỹ thuật và gia công mẫu thử nghiệm bàn giao tận tay."
-                  className={TEXTAREA_CLASS}
-                />
-              )}
-            </Field>
-
-            <Field label="Đường Dẫn Ảnh Đại Diện (URL)" className="md:col-span-2" optionalLabel={null}>
-              {(control) => (
-                <Input
-                  {...control}
-                  type="text"
-                  value={localContent.customIdeaImageUrl || ''}
-                  onChange={(e) => handleChange('customIdeaImageUrl', e.target.value)}
-                  placeholder="Dán URL ảnh (https://…)"
-                  className="font-mono"
-                />
-              )}
-            </Field>
-          </div>
-
-          {/* 3-Stage Process Configuration */}
-          <div className="border-t border-line-subtle pt-6 space-y-4">
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-fg-muted font-mono">
-              CẤU HÌNH QUY TRÌNH 3 GIAI ĐOẠN
-            </h4>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {/* Step 1 */}
-              <div className="rounded-lg border border-line-subtle bg-surface-muted p-4 space-y-4">
-                <div className="flex items-center gap-2 font-mono font-semibold text-fg">
-                  <span className="rounded-sm border border-line bg-surface px-2 py-0.5">01</span>
-                  <span>Giai Đoạn 1</span>
-                </div>
-                <Field label="Tiêu đề" optionalLabel={null}>
-                  {(control) => (
-                    <Input
-                      {...control}
-                      type="text"
-                      value={localContent.customIdeaStep1Title || ''}
-                      onChange={(e) => handleChange('customIdeaStep1Title', e.target.value)}
-                      placeholder={'Tiếp Nhận Ý Tưởng & Phác Thảo'}
-                    />
-                  )}
-                </Field>
-                <Field label="Nội dung mô tả" optionalLabel={null}>
-                  {(control) => (
-                    <textarea
-                      {...control}
-                      rows={3}
-                      value={localContent.customIdeaStep1Desc || ''}
-                      onChange={(e) => handleChange('customIdeaStep1Desc', e.target.value)}
-                      placeholder="Cung cấp bản vẽ tay, ảnh chụp mẫu vật hoặc mô tả bài toán công năng. Kỹ sư tiếp nhận, phân tích tính khả thi DFM và lập phương án sơ bộ."
-                      className={TEXTAREA_CLASS}
-                    />
-                  )}
-                </Field>
-              </div>
-
-              {/* Step 2 */}
-              <div className="rounded-lg border border-line-subtle bg-surface-muted p-4 space-y-4">
-                <div className="flex items-center gap-2 font-mono font-semibold text-fg">
-                  <span className="rounded-sm border border-line bg-surface px-2 py-0.5">02</span>
-                  <span>Giai Đoạn 2</span>
-                </div>
-                <Field label="Tiêu đề" optionalLabel={null}>
-                  {(control) => (
-                    <Input
-                      {...control}
-                      type="text"
-                      value={localContent.customIdeaStep2Title || ''}
-                      onChange={(e) => handleChange('customIdeaStep2Title', e.target.value)}
-                      placeholder="Thiết Kế CAD 3D Chuẩn Kỹ Thuật"
-                    />
-                  )}
-                </Field>
-                <Field label="Nội dung mô tả" optionalLabel={null}>
-                  {(control) => (
-                    <textarea
-                      {...control}
-                      rows={3}
-                      value={localContent.customIdeaStep2Desc || ''}
-                      onChange={(e) => handleChange('customIdeaStep2Desc', e.target.value)}
-                      placeholder="Mô hình hoá tham số B-Rep trên phần mềm cơ khí chuyên nghiệp, kiểm tra lắp ghép dung sai ren cấy và tối ưu cho công nghệ in 3D."
-                      className={TEXTAREA_CLASS}
-                    />
-                  )}
-                </Field>
-              </div>
-
-              {/* Step 3 */}
-              <div className="rounded-lg border border-line-subtle bg-surface-muted p-4 space-y-4">
-                <div className="flex items-center gap-2 font-mono font-semibold text-fg">
-                  <span className="rounded-sm border border-line bg-surface px-2 py-0.5">03</span>
-                  <span>Giai Đoạn 3</span>
-                </div>
-                <Field label="Tiêu đề" optionalLabel={null}>
-                  {(control) => (
-                    <Input
-                      {...control}
-                      type="text"
-                      value={localContent.customIdeaStep3Title || ''}
-                      onChange={(e) => handleChange('customIdeaStep3Title', e.target.value)}
-                      placeholder={'In Mẫu Thử Nghiệm & Bàn Giao'}
-                    />
-                  )}
-                </Field>
-                <Field label="Nội dung mô tả" optionalLabel={null}>
-                  {(control) => (
-                    <textarea
-                      {...control}
-                      rows={3}
-                      value={localContent.customIdeaStep3Desc || ''}
-                      onChange={(e) => handleChange('customIdeaStep3Desc', e.target.value)}
-                      placeholder="Gia công mẫu thử 1:1 bằng vật liệu kỹ thuật thực tế, đo kiểm kích thước và bàn giao bộ tệp nguồn gốc kèm quyền sở hữu bản quyền."
-                      className={TEXTAREA_CLASS}
-                    />
-                  )}
-                </Field>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-      <StorefrontPreview content={localContent} className="order-1 min-w-0 xl:order-none xl:col-start-2 xl:row-span-2 xl:sticky xl:top-6 xl:self-start xl:max-h-[calc(100dvh-3rem)] xl:overflow-y-auto" />
     </div>
   );
 };

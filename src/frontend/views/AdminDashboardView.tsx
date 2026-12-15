@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
+import { Navigate, useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Product,
   Order,
@@ -15,7 +15,7 @@ import {
   canonicalAdminSection,
   findAdminNavEntry,
 } from '../components/admin/AdminSidebar';
-import { AppShell, Button, EmptyState, Field, Icon, Input, Select, SideNav, Topbar } from '@frontend/ui';
+import { AppShell, Button, EmptyState, Field, Icon, Select, SideNav, Topbar } from '@frontend/ui';
 import { DashboardPanelHost, type DashboardTab } from '../components/dashboard/DashboardTabs';
 import { parseAdminQueueId, type AdminQueueId } from '@frontend/lib/adminQueues';
 import { isMockMarketplace } from '@backend/marketplace/mode';
@@ -37,7 +37,9 @@ const Group0OverviewPanel = React.lazy(() => import('../components/admin/groups/
 const Group1WorkshopsPanel = React.lazy(() => import('../components/admin/groups/Group1WorkshopsPanel'));
 const Group2DesignersPanel = React.lazy(() => import('../components/admin/groups/Group2DesignersPanel'));
 const Group3CustomersPanel = React.lazy(() => import('../components/admin/groups/Group3CustomersPanel'));
-const Group4PricingEnginePanel = React.lazy(() => import('../components/admin/groups/Group4PricingEnginePanel'));
+const PricingConfigPanel = React.lazy(() =>
+  import('../components/admin/PricingConfigPanel').then((m) => ({ default: m.PricingConfigPanel }))
+);
 const Group5ProductionPanel = React.lazy(() => import('../components/admin/groups/Group5ProductionPanel'));
 
 // Secondary CMS & System Panels Lazy-loaded
@@ -53,40 +55,31 @@ const AdminSeoPanel = React.lazy(() =>
 const AdminSettingsPanel = React.lazy(() =>
   import('../components/admin/AdminSettingsPanel').then((m) => ({ default: m.AdminSettingsPanel }))
 );
-// Màn KHO VẬT LIỆU (`/admin/inventory`): trước đây mục menu này mở nhầm màn Kanban sản xuất,
-// còn màn kho chỉ với tới được như một sub-tab trong cấu hình định giá (`PricingConfigPanel`).
-const WarehouseInventoryPanel = React.lazy(() =>
-  import('../components/admin/WarehouseInventoryPanel').then((m) => ({ default: m.WarehouseInventoryPanel }))
-);
 // Nhật ký thay đổi cấu hình (`setting_audit`) — chỉ admin đọc được (RLS).
 const AdminAuditLogPanel = React.lazy(() =>
   import('../components/admin/AdminAuditLogPanel').then((m) => ({ default: m.AdminAuditLogPanel }))
 );
 
-// URL alias của nhóm "Danh mục & định giá": cùng `Group4PricingEnginePanel`, chỉ khác sub-tab mở đầu.
-type PricingSection =
-  | 'pricing'
-  | 'pricing-engine'
-  | 'pricing-setup'
-  | 'cost-rules'
-  | 'materials'
-  | 'hardware'
-  | 'quote-calc';
+// URL alias của nhóm "Danh mục & định giá": cùng `PricingConfigPanel`, chỉ khác sub-tab mở đầu.
+type PricingSection = 'pricing' | 'pricing-engine' | 'pricing-setup' | 'cost-rules' | 'materials' | 'hardware';
 
-const PRICING_INITIAL_SUBTAB: Record<
-  PricingSection,
-  'formula' | 'materials' | 'accessories' | 'estimator'
-> = {
+const PRICING_INITIAL_SUBTAB: Record<PricingSection, 'formula' | 'materials' | 'accessories'> = {
   pricing: 'formula',
   'pricing-engine': 'formula',
   'pricing-setup': 'formula',
   'cost-rules': 'formula',
   materials: 'materials',
   hardware: 'accessories',
-  'quote-calc': 'estimator',
 };
 
 const PRICING_SECTIONS = Object.keys(PRICING_INITIAL_SUBTAB) as PricingSection[];
+
+/** Mục đã xoá ⇒ chuyển tới màn thay thế để bookmark cũ không chết. */
+const REMOVED_SECTIONS: Record<string, AdminNavSection> = {
+  machines: 'partners',
+  inventory: 'materials',
+  'quote-calc': 'pricing',
+};
 
 // High-tech Suspense Loading Skeleton
 const AdminPanelLoadingSkeleton: React.FC = () => (
@@ -183,11 +176,11 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   // Valid Navigation Sections
   const validSections: AdminNavSection[] = [
     'overview', 'group0-overview',
-    'workshops', 'partners', 'machines',
+    'workshops', 'partners',
     'designers',
     'users', 'customers',
-    'pricing', 'pricing-engine', 'pricing-setup', 'cost-rules', 'materials', 'hardware', 'quote-calc',
-    'queue', 'orders', 'inventory',
+    'pricing', 'pricing-engine', 'pricing-setup', 'cost-rules', 'materials', 'hardware',
+    'queue', 'orders',
     'products', 'storefront', 'seo', 'settings', 'audit-log'
   ];
 
@@ -247,19 +240,9 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   // Shell state (thu gọn sidebar / drawer mobile / tìm nhanh mục điều hướng).
   const [isNavCollapsed, setIsNavCollapsed] = useState(false);
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
-  const [navSearch, setNavSearch] = useState('');
 
   // Counts for Badges
   const activeOrdersCount = orders.filter(o => o.status !== 'completed' && o.status !== 'cancelled').length;
-  // Cùng ngưỡng với màn kho (`WarehouseInventoryPanel.MATERIAL_LOW_STOCK_THRESHOLD = 3`) và CHỈ
-  // đếm vật liệu ĐÃ KHAI tồn: `?? 10` trước đây là số bịa, còn `5` thì lệch với chính màn kho.
-  const lowMaterialsCount = materials.filter(m => typeof m.stockRollsCount === 'number' && m.stockRollsCount <= 3).length;
-  // `lowStockThreshold: null` = CHƯA cấu hình ngưỡng ⇒ không kết luận "sắp hết"
-  // (JS coi `null` là 0 nên bản cũ chỉ đếm được hàng đã hết sạch).
-  const lowAccessoriesCount = accessories.filter(
-    a => typeof a.lowStockThreshold === 'number' && a.stockCount <= a.lowStockThreshold
-  ).length;
-  const totalLowStock = lowMaterialsCount + lowAccessoriesCount;
 
   /**
    * Breadcrumb + `h1` lấy từ ĐÚNG cấu hình nav (`findAdminNavEntry`) — một nguồn nhãn duy nhất,
@@ -278,33 +261,17 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
         };
 
   /* Điều hướng: MỘT nguồn nhãn duy nhất (`buildAdminNavGroups`) dùng cho cả `SideNav` mới. */
-  const counts = {
-    activeJobsCount: activeOrdersCount,
-    productsCount: products.length,
-    materialsCount: materials.length,
-    accessoriesCount: accessories.length,
-    lowStockCount: totalLowStock,
-    // Badge máy in: cùng nguồn `printers` mà các panel admin đang dùng.
-    fleetBadge: printers.length > 0 ? `${printers.length}` : null,
-  };
+  const navGroups = buildAdminNavGroups(
+    {
+      activeJobsCount: activeOrdersCount,
+      productsCount: products.length,
+      materialsCount: materials.length,
+      accessoriesCount: accessories.length,
+    },
+    adminRole,
+  );
 
-  const navQuery = navSearch.trim().toLowerCase();
-  const navGroups = buildAdminNavGroups(counts, adminRole);
-  const filteredNavGroups = navQuery
-    ? navGroups
-        .map((group) => ({
-          ...group,
-          items: group.items.filter(
-            (item) =>
-              item.label.toLowerCase().includes(navQuery) ||
-              item.id.toLowerCase().includes(navQuery) ||
-              (group.group || '').toLowerCase().includes(navQuery),
-          ),
-        }))
-        .filter((group) => group.items.length > 0)
-    : navGroups;
-
-  const sideNavGroups = filteredNavGroups.map((group) => ({
+  const sideNavGroups = navGroups.map((group) => ({
     id: group.group || 'admin-group',
     label: group.group,
     items: group.items.map((item) => ({
@@ -312,8 +279,6 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
       label: item.label,
       icon: <Icon name={item.icon} size={18} />,
       badge: item.badge ?? undefined,
-      // Mục "sắp có" (khu Tiền & đối soát) chỉ để trấn chỗ: mờ + không bấm + không tạo route.
-      disabled: item.disabled,
     })),
   }));
 
@@ -326,22 +291,15 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   // ==========================================================================
   const overviewTab = (id: 'overview' | 'group0-overview'): DashboardTab => ({
     id,
-    label: id === 'overview' ? 'Tổng quan' : 'Tổng quan (alias)',
+    label: 'Việc cần làm',
     icon: 'dashboard',
-    boundaryLabel: 'Bảng điều khiển tổng quan',
-    // `/admin/group0-overview` là alias của `/admin/overview`: không mount song song hai bộ
-    // biểu đồ giống hệt nhau (tốn RAM, không thêm thông tin).
+    boundaryLabel: 'Việc cần làm',
     keepAlive: id === 'overview',
     element: (
       <Group0OverviewPanel
         orders={orders}
         ordersLoading={ordersLoading}
         ordersError={ordersError}
-        products={products}
-        printers={printers}
-        materials={materials}
-        accessories={accessories}
-        onNavigateSection={handleSelectSection}
         onNavigateQueue={(queueId: AdminQueueId) => {
           if (!isMockAdminSectionAllowed(adminRole, 'orders')) {
             onShowToast(
@@ -351,25 +309,16 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
           }
           navigate(`/admin/orders?queue=${queueId}`);
         }}
-        onNavigateTracking={(order) => onNavigate('tracking', { order })}
       />
     ),
   });
 
-  const workshopsTab = (id: 'workshops' | 'partners' | 'machines'): DashboardTab => ({
+  const workshopsTab = (id: 'workshops' | 'partners'): DashboardTab => ({
     id,
-    label: id === 'machines' ? 'Đội máy in' : id === 'partners' ? 'Xưởng in đối tác' : 'Xưởng in',
-    icon: id === 'machines' ? 'print' : 'factory',
-    boundaryLabel: 'Xưởng in & thiết bị',
-    element: (
-      <Group1WorkshopsPanel
-        printers={printers}
-        onUpdatePrinters={onUpdatePrinters}
-        onShowToast={onShowToast}
-        onNavigateSection={handleSelectSection}
-        section={id}
-      />
-    ),
+    label: 'Xưởng in',
+    icon: 'factory',
+    boundaryLabel: 'Xưởng in',
+    element: <Group1WorkshopsPanel onShowToast={onShowToast} />,
   });
 
   const customersTab = (id: 'users' | 'customers'): DashboardTab => ({
@@ -377,31 +326,19 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
     label: 'Khách hàng',
     icon: 'manage_accounts',
     boundaryLabel: 'Khách hàng & hồ sơ KYC',
-    element: (
-      <Group3CustomersPanel
-        onShowToast={onShowToast}
-        onNavigateSection={handleSelectSection}
-      />
-    ),
+    element: <Group3CustomersPanel onShowToast={onShowToast} />,
   });
 
   const pricingTab = (id: PricingSection): DashboardTab => ({
     id,
-    label:
-      id === 'materials'
-        ? 'Nhựa & Resin'
-        : id === 'hardware'
-          ? 'Phụ kiện & nam châm'
-          : id === 'quote-calc'
-            ? 'Báo giá BOM'
-            : 'Cấu hình định giá',
-    icon: id === 'materials' ? 'layers' : id === 'hardware' ? 'extension' : id === 'quote-calc' ? 'calculate' : 'tune',
+    label: id === 'materials' ? 'Nhựa & Resin' : id === 'hardware' ? 'Phụ kiện' : 'Cấu hình định giá',
+    icon: id === 'materials' ? 'layers' : id === 'hardware' ? 'extension' : 'tune',
     boundaryLabel: 'Danh mục & định giá',
     // `PricingConfigPanel` render các id DOM cố định (`pricing-panel-accessories`, …) và nhiều
     // form chưa lưu. Giữ 2 alias mounted ⇒ id trùng + 2 bộ form ⇒ buộc unmount khi rời tab.
     keepAlive: false,
     element: (
-      <Group4PricingEnginePanel
+      <PricingConfigPanel
         initialSubTab={PRICING_INITIAL_SUBTAB[id]}
         materials={materials}
         printers={printers}
@@ -421,12 +358,10 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
     label: id === 'queue' ? 'Hàng đợi & Kanban' : 'Đơn hàng & điều phối',
     icon: id === 'queue' ? 'precision_manufacturing' : 'receipt_long',
     boundaryLabel: 'Vận hành sản xuất',
-    // `Group5ProductionPanel` có id `group5-job-notes` và poll DB. Tắt keep-alive cho CẢ HAI
-    // alias: nếu một bên vẫn giữ mounted, mở bên kia sẽ sinh id trùng + 2 vòng fetch song song.
+    // Tắt keep-alive cho cả hai alias: giữ mounted một bên thì mở bên kia sẽ tải đơn hai lần.
     keepAlive: false,
     element: (
       <Group5ProductionPanel
-        section={id}
         queueFilter={queueFilter}
         onClearQueueFilter={handleClearQueueFilter}
         onUpdateOrderStatus={onUpdateOrderStatus}
@@ -444,7 +379,6 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
     // Xưởng in & thiết bị
     workshopsTab('workshops'),
     workshopsTab('partners'),
-    workshopsTab('machines'),
 
     // Nhà thiết kế & bản quyền
     {
@@ -452,12 +386,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
       label: 'Nhà thiết kế',
       icon: 'draw',
       boundaryLabel: 'Nhà thiết kế & bản quyền',
-      element: (
-        <Group2DesignersPanel
-          onShowToast={onShowToast}
-          onNavigateSection={handleSelectSection}
-        />
-      ),
+      element: <Group2DesignersPanel onShowToast={onShowToast} />,
     },
 
     // Khách hàng & KYC
@@ -470,22 +399,6 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
     // Vận hành sản xuất
     productionTab('queue'),
     productionTab('orders'),
-    {
-      id: 'inventory',
-      label: 'Kho vật liệu',
-      icon: 'shelves',
-      boundaryLabel: 'Kho vật liệu',
-      element: (
-        <WarehouseInventoryPanel
-          materials={materials}
-          accessories={accessories}
-          onUpdateMaterials={onUpdateMaterials}
-          onUpdateAccessories={onUpdateAccessories}
-          onShowToast={onShowToast}
-        />
-      ),
-    },
-
     // STOREFRONT, CONTENT & SYSTEM CMS
     {
       id: 'products',
@@ -558,7 +471,9 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
         đủ 1 h1/trang cho screen reader, không đổi layout/density/visual của console.
       */}
       <h1 className="sr-only">{currentMeta.title}</h1>
-      {unknownSection ? (
+      {routeSection && REMOVED_SECTIONS[routeSection] ? (
+        <Navigate to={`/admin/${REMOVED_SECTIONS[routeSection]}`} replace />
+      ) : unknownSection ? (
         <EmptyState
           size="md"
           bordered
@@ -605,33 +520,6 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
       navLabel="Điều hướng quản trị"
       sidebar={
         <div className="flex h-full min-h-0 flex-col bg-canvas">
-          {/* Tìm nhanh mục điều hướng — giữ nguyên tính năng của AdminSidebar cũ. */}
-          <div className="shrink-0 border-b border-line px-2 py-2">
-            <Field
-              label="Tìm mục điều hướng"
-              hideLabel
-            >
-              {(control) => (
-                <Input
-                  {...control}
-                  type="search"
-                  size="sm"
-                  // CC-11: ô tìm kiếm dùng search pill (`rounded-full`, §3.3) như search storefront,
-                  // không còn 12px vuông như input thường. Chỉ search, không đổi control khác.
-                  className="rounded-full"
-                  value={navSearch}
-                  onChange={(e) => setNavSearch(e.target.value)}
-                  placeholder="Tìm mục (kho, máy in, giá…)"
-                />
-              )}
-            </Field>
-            {navQuery && filteredNavGroups.length === 0 ? (
-              <p className="px-1 pt-2 text-xs text-fg-muted">
-                Không có mục nào khớp từ khoá.
-              </p>
-            ) : null}
-          </div>
-
           {/* M4-04: đổi vai trò admin con (chỉ mock mode). Nhãn Field có sẵn cho screen reader;
               caption nêu rõ đây là mô phỏng để không ai tưởng là phân quyền thật. */}
           {mockMode ? (
@@ -717,18 +605,6 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
           }
           actions={
             <>
-              {activeSection !== 'quote-calc' && isMockAdminSectionAllowed(adminRole, 'quote-calc') ? (
-                <span className="hidden sm:inline-flex">
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    leadingIcon={<Icon name="request_quote" size={16} />}
-                    onClick={() => handleSelectSection('quote-calc')}
-                  >
-                    Báo giá BOM
-                  </Button>
-                </span>
-              ) : null}
               <Button
                 variant="secondary"
                 size="sm"

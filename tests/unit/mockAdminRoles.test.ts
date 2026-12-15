@@ -62,9 +62,7 @@ const COUNTS: AdminNavCounts = {
   activeJobsCount: 0,
   productsCount: 0,
   materialsCount: 0,
-  lowStockCount: 0,
   accessoriesCount: 0,
-  fleetBadge: null,
 };
 
 function memoryStorage(initial: Record<string, string> = {}) {
@@ -177,24 +175,16 @@ describe('mockAdminRoles — deep-link 403 (URL alias quy về canonical)', () =
 });
 
 describe('mockAdminRoles — nav filter (một nguồn nhãn)', () => {
-  test('full giữ nguyên toàn bộ nav, kể cả mục "sắp có"', () => {
+  test('full giữ nguyên toàn bộ nav', () => {
     const ids = navIds('full');
-    assert.ok(ids.includes('money-coming-soon'));
     assert.ok(ids.includes('products') && ids.includes('orders') && ids.includes('settings'));
-    assert.equal(ids.length, 17);
+    assert.equal(ids.length, 13);
   });
 
   test('vai trò con chỉ thấy mục được phân và không còn nhóm rỗng', () => {
-    assert.deepEqual(navIds('ops'), ['overview', 'orders', 'partners', 'machines', 'inventory']);
+    assert.deepEqual(navIds('ops'), ['overview', 'orders', 'partners']);
     assert.deepEqual(navIds('catalog'), ['overview', 'designers', 'products', 'materials', 'hardware']);
-    assert.deepEqual(navIds('finance'), [
-      'overview',
-      'orders',
-      'pricing',
-      'quote-calc',
-      'money-coming-soon',
-      'audit-log',
-    ]);
+    assert.deepEqual(navIds('finance'), ['overview', 'orders', 'pricing', 'audit-log']);
     assert.deepEqual(navIds('support'), ['overview', 'orders', 'users']);
 
     for (const role of MOCK_ADMIN_ROLES) {

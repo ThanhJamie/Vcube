@@ -317,8 +317,8 @@ export function rowToAccessory(d: SupabaseRow): AccessoryItem {
     // ⚠️ CÒN LẠI (phải nới type TRƯỚC): `AccessoryItem.costPrice/sellingPrice/stockCount` khai
     // BẮT BUỘC `number` (`src/types/index.ts:327,328,330`) nên NULL vẫn bị quy về `0`. Muốn giữ
     // `null` = "chưa cấu hình" thì đổi type thành `number | null` — `AccessoriesManager.tsx:6-37`
-    // đã sẵn sàng render `—` (`numText`/`isMissingNum`), nhưng `Group0OverviewPanel.tsx:108` và
-    // `WarehouseInventoryPanel.tsx:51-52` phải thêm guard trước.
+    // đã sẵn sàng render `—` (`numText`/`isMissingNum`), nhưng
+    // nơi đọc khác phải thêm guard trước.
     costPrice: n(d.cost_price),
     sellingPrice: n(d.price ?? d.selling_price),
     // KHÔNG sinh SKU 'ACC-xxxxxx'.

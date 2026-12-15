@@ -4,7 +4,7 @@ import { INKIRI_REFERENCE_VALUES } from '../../../../data/mockData';
 import type { PricingHeaderProps } from './types';
 
 export const PricingHeader: React.FC<PricingHeaderProps> = (props) => {
-  const { refillFromInkiriReference, handleSaveFormula, formulaIsReference, globalIsReference, referenceHeldCount, referenceTotal, dbFormulaState, subTab, setSubTab, materials, printers, accessories } = props;
+  const { handleSaveFormula, formulaIsReference, globalIsReference, referenceHeldCount, referenceTotal, dbFormulaState, subTab, setSubTab, materials, printers, accessories } = props;
 
   return (
       <div className="rounded-xl border border-line bg-surface p-6 sm:p-8">
@@ -27,17 +27,6 @@ export const PricingHeader: React.FC<PricingHeaderProps> = (props) => {
           </div>
 
           <div className="flex shrink-0 flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              variant="secondary"
-              id="inkiri-refill-reference"
-              data-testid="inkiri-refill"
-              onClick={refillFromInkiriReference}
-              title="Điền bộ số mẫu theo Inkiri vào biểu mẫu — KHÔNG ghi cơ sở dữ liệu cho tới khi bấm Lưu"
-              leadingIcon={<Icon name="tune" size={16} />}
-            >
-              Điền lại gợi ý Inkiri
-            </Button>
             <Button
               type="button"
               variant="primary"
@@ -194,39 +183,6 @@ export const PricingHeader: React.FC<PricingHeaderProps> = (props) => {
             4. Phụ Kiện & Đóng Gói ({accessories.length})
           </button>
 
-          <button
-            type="button"
-            role="tab"
-            id="pricing-tab-inventory"
-            aria-selected={subTab === 'inventory'}
-            aria-controls="pricing-panel-inventory"
-            onClick={() => setSubTab('inventory')}
-            className={`inline-flex items-center gap-1.5 rounded-sm px-3 py-1.5 text-sm font-medium transition-colors whitespace-nowrap cursor-pointer max-md:min-h-11 ${
-              subTab === 'inventory'
-                ? 'bg-surface text-fg shadow-e1 font-semibold'
-                : 'text-fg-muted hover:text-fg'
-            }`}
-          >
-            <Icon name="shelves" size={16} />
-            5. Kho & Vị Trí Kệ
-          </button>
-
-          <button
-            type="button"
-            role="tab"
-            id="pricing-tab-estimator"
-            aria-selected={subTab === 'estimator'}
-            aria-controls="pricing-panel-estimator"
-            onClick={() => setSubTab('estimator')}
-            className={`inline-flex items-center gap-1.5 rounded-sm px-3 py-1.5 text-sm font-medium transition-colors whitespace-nowrap cursor-pointer max-md:min-h-11 ${
-              subTab === 'estimator'
-                ? 'bg-surface text-fg shadow-e1 font-semibold'
-                : 'text-fg-muted hover:text-fg'
-            }`}
-          >
-            <Icon name="receipt_long" size={16} />
-            6. Dự Toán BOM Nội Bộ
-          </button>
         </div>
       </div>
   );

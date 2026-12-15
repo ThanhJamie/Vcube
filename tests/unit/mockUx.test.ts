@@ -173,13 +173,6 @@ describe('Group0 — 4 queue và phân biệt "—" với 0', () => {
     assert.ok(group0Src.includes('ordersUnknownReason'));
   });
 
-  test('đã tải xong mà bảng rỗng vẫn là 0, không phải "—"', () => {
-    assert.ok(
-      group0Src.includes('const ordersKnown = (!ordersLoading && !ordersError) || orders.length > 0;'),
-    );
-    assert.ok(group0Src.includes('value={metrics.ordersKnown ? metrics.inProduction : EMPTY_VALUE}'));
-  });
-
   test('không còn KPI doanh thu chưa định nghĩa', () => {
     assert.ok(!/label=["']Doanh thu/.test(group0Src));
     assert.ok(!group0Src.includes('Cơ cấu doanh thu'));

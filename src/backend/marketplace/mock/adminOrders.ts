@@ -63,7 +63,7 @@ export const MOCK_WORKSHOP_OPTIONS: readonly AdminOrderWorkshopOption[] = MOCK_A
 
 /**
  * Nấc Kanban 0–7 → `orders.status`. CANONICAL: `STATUS_BY_STAGE_INDEX`
- * (src/frontend/stores/useProductionStore.ts) — nghịch đảo `stageIndexFromStatus`.
+ * (src/frontend/lib/productionStages.ts) — nghịch đảo `stageIndexFromStatus`.
  *
  * shortcut: backend không được import frontend (layering) nên chép tay; đổi canonical thì đổi
  * cả `MY_ORDER_STATUS_BY_STAGE` (workshop/constants) và test `mockStatusMapping`.

@@ -3,24 +3,14 @@ import { isMockAdminSectionAllowed, type MockAdminRole } from '@backend/marketpl
 
 export type { AdminNavSection };
 
-/**
- * Mục nav "sắp có" — KHÔNG phải route. Render `disabled` để khu "Tiền & đối soát" có chỗ đứng
- * mà không tạo route chết (`docs/po/marketplace/ADMIN-IA-REVISION.md` §3).
- */
-export const ADMIN_NAV_PLACEHOLDER_ID = 'money-coming-soon' as const;
-export type AdminNavPlaceholderId = typeof ADMIN_NAV_PLACEHOLDER_ID;
-export type AdminNavItemId = AdminNavSection | AdminNavPlaceholderId;
-
 export interface AdminNavItem {
-  id: AdminNavItemId;
+  id: AdminNavSection;
   label: string;
   /** Tên glyph Material Symbols (map sang lucide qua `ui/Icon`). */
   icon: string;
   /** Badge số — CHỈ truyền khi > 0 (xem `docs/design/data-honesty.md`). */
   badge?: string | null;
   badgeColor?: string;
-  /** Mục chưa có màn hình: mờ, không bấm được, không điều hướng. */
-  disabled?: boolean;
 }
 
 export interface AdminNavGroup {
@@ -34,9 +24,6 @@ export interface AdminNavCounts {
   productsCount: number;
   materialsCount: number;
   accessoriesCount: number;
-  lowStockCount: number;
-  /** Badge số máy in; `null` = chưa khai máy nào ⇒ KHÔNG hiện badge. */
-  fleetBadge: string | null;
 }
 
 /**
@@ -60,28 +47,22 @@ export function canonicalAdminSection(section: AdminNavSection): AdminNavSection
 
 const BADGE_MUTED = 'bg-surface-muted text-fg-muted border border-line';
 
-/**
- * MỘT nguồn nhãn duy nhất cho sidebar + breadcrumb + `h1`. Nhãn ngắn, không jargon; nhãn kho/máy
- * nêu rõ NGUỒN DỮ LIỆU ("Kho catalog" vs "Kho xưởng", "Máy in nền tảng") vì hai bảng khác nhau
- * (`materials`/`product_accessories` vs `workshop_materials`; `printer_fleet` vs `workshop_machines`).
- * Badge được gắn động trong `buildAdminNavGroups`.
- */
+/** MỘT nguồn nhãn duy nhất cho sidebar + breadcrumb + `h1`. Badge gắn trong `buildAdminNavGroups`. */
 interface AdminNavLayoutItem {
-  id: AdminNavItemId;
+  id: AdminNavSection;
   label: string;
   icon: string;
-  disabled?: boolean;
 }
 
 const ADMIN_NAV_LAYOUT: readonly { group: string; items: readonly AdminNavLayoutItem[] }[] = [
   {
     group: 'Tổng quan',
-    items: [{ id: 'overview', label: 'Tổng quan', icon: 'dashboard' }],
+    items: [{ id: 'overview', label: 'Việc cần làm', icon: 'dashboard' }],
   },
   {
     group: 'Đơn & khách',
     items: [
-      { id: 'orders', label: 'Đơn hàng & điều phối', icon: 'receipt_long' },
+      { id: 'orders', label: 'Đơn hàng', icon: 'receipt_long' },
       { id: 'users', label: 'Khách hàng', icon: 'manage_accounts' },
     ],
   },
@@ -96,23 +77,14 @@ const ADMIN_NAV_LAYOUT: readonly { group: string; items: readonly AdminNavLayout
     group: 'Xưởng & sản xuất',
     items: [
       { id: 'partners', label: 'Xưởng in đối tác', icon: 'factory' },
-      { id: 'machines', label: 'Máy in nền tảng', icon: 'print' },
-      { id: 'inventory', label: 'Kho xưởng', icon: 'shelves' },
-      { id: 'materials', label: 'Kho catalog · Nhựa & Resin', icon: 'layers' },
-      { id: 'hardware', label: 'Kho catalog · Phụ kiện', icon: 'extension' },
+      { id: 'materials', label: 'Nhựa & Resin', icon: 'layers' },
+      { id: 'hardware', label: 'Phụ kiện', icon: 'extension' },
     ],
   },
   {
-    group: 'Tiền & đối soát',
+    group: 'Giá',
     items: [
       { id: 'pricing', label: 'Công thức giá', icon: 'tune' },
-      { id: 'quote-calc', label: 'Báo giá dự toán', icon: 'calculate' },
-      {
-        id: ADMIN_NAV_PLACEHOLDER_ID,
-        label: 'Đối soát (sắp có)',
-        icon: 'account_balance_wallet',
-        disabled: true,
-      },
     ],
   },
   {
@@ -126,7 +98,7 @@ const ADMIN_NAV_LAYOUT: readonly { group: string; items: readonly AdminNavLayout
   },
 ];
 
-function navBadge(id: AdminNavItemId, counts: AdminNavCounts): string | null {
+function navBadge(id: AdminNavSection, counts: AdminNavCounts): string | null {
   const count =
     id === 'orders'
       ? counts.activeJobsCount
@@ -136,22 +108,13 @@ function navBadge(id: AdminNavItemId, counts: AdminNavCounts): string | null {
           ? counts.materialsCount
           : id === 'hardware'
             ? counts.accessoriesCount
-            : id === 'inventory'
-              ? counts.lowStockCount
-              : 0;
-
-  if (id === 'machines') return counts.fleetBadge;
+            : 0;
   return count > 0 ? `${count}` : null;
 }
 
-/**
- * Vai trò admin demo (M4-04): chỉ hiện mục mà vai trò được mô phỏng có quyền.
- * Mục "sắp có" (Đối soát) thuộc khu tiền ⇒ chỉ hiện với `full`/`finance`.
- */
-function isNavItemAllowed(role: MockAdminRole, id: AdminNavItemId): boolean {
-  if (role === 'full') return true;
-  if (id === ADMIN_NAV_PLACEHOLDER_ID) return role === 'finance';
-  return isMockAdminSectionAllowed(role, id);
+/** Vai trò admin demo (M4-04): chỉ hiện mục mà vai trò được mô phỏng có quyền. */
+function isNavItemAllowed(role: MockAdminRole, id: AdminNavSection): boolean {
+  return role === 'full' || isMockAdminSectionAllowed(role, id);
 }
 
 export function buildAdminNavGroups(
@@ -164,7 +127,7 @@ export function buildAdminNavGroups(
       .filter((item) => isNavItemAllowed(role, item.id))
       .map((item) => ({
         ...item,
-        badge: item.disabled ? null : navBadge(item.id, counts),
+        badge: navBadge(item.id, counts),
         badgeColor: BADGE_MUTED,
       })),
   })).filter((group) => group.items.length > 0);
@@ -182,7 +145,7 @@ export interface AdminNavEntry {
 export function findAdminNavEntry(section: AdminNavSection): AdminNavEntry | null {
   const canonical = canonicalAdminSection(section);
   for (const group of ADMIN_NAV_LAYOUT) {
-    const item = group.items.find((row) => row.id === canonical && !row.disabled);
+    const item = group.items.find((row) => row.id === canonical);
     if (item) {
       return { group: group.group, item: { ...item } };
     }

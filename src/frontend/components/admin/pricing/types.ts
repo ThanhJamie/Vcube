@@ -3,15 +3,14 @@ import type { AccessoryItem, InkiriCostFormulaConfig, MaterialProfile, PrinterPr
 import type { GlobalFormField } from './pricingShared';
 
 export interface PricingHeaderProps {
-  refillFromInkiriReference: () => void;
   handleSaveFormula: (e?: SyntheticEvent) => Promise<void>;
   formulaIsReference: boolean;
   globalIsReference: boolean;
   referenceHeldCount: number;
   referenceTotal: number;
   dbFormulaState: "loading" | "missing" | "loaded" | "error";
-  subTab: "formula" | "materials" | "printers" | "accessories" | "inventory" | "estimator";
-  setSubTab: Dispatch<SetStateAction<"formula" | "materials" | "printers" | "accessories" | "inventory" | "estimator">>;
+  subTab: "formula" | "materials" | "printers" | "accessories";
+  setSubTab: Dispatch<SetStateAction<"formula" | "materials" | "printers" | "accessories">>;
   materials: MaterialProfile[];
   printers: PrinterProfile[];
   accessories: AccessoryItem[];
