@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Product } from '@/types';
 import { CATEGORIES } from '@/data/mockData';
 import { Button, ConfirmDialog, DataTable, EmptyState, Field, Icon, Input, Modal, Select } from '@frontend/ui';
@@ -13,7 +13,7 @@ import {
   type EditableProduct,
   type ProductFormValues,
 } from './adminProductFormModel';
-import { normalizeProductStatus } from '@frontend/lib/productStatus';
+import { isUnderReviewStatus, normalizeProductStatus } from '@frontend/lib/productStatus';
 import {
   digitalChannelRequiresAsset,
   formatPublishIssues,
@@ -21,6 +21,10 @@ import {
 } from '@frontend/lib/productPublish';
 import { reportError } from '@frontend/lib/reportError';
 import { countDigitalAssets } from '../../../backend/supabase/digitalAssets';
+import { listReviewsForAdmin, setReviewStatus } from '../../../backend/supabase/reviewsAdmin';
+import type { AdminReviewRow } from '@/types/adminReviews';
+import { AdminReviewsPanel } from './AdminReviewsPanel';
+import { DashboardTabNav } from '../dashboard/DashboardTabs';
 
 interface AdminProductsPanelProps {
   products: Product[];
@@ -66,6 +70,39 @@ export const AdminProductsPanel: React.FC<AdminProductsPanelProps> = ({
   onDeleteProduct,
   onShowToast,
 }) => {
+
+  const [section, setSection] = useState<'products' | 'reviews'>('products');
+  const [statusTab, setStatusTab] = useState<'all' | 'pending'>('all');
+
+  // Đánh giá của khách: đọc một lần khi mở mục, duyệt xong cập nhật tại chỗ.
+  const [reviews, setReviews] = useState<AdminReviewRow[]>([]);
+  const [reviewsLoading, setReviewsLoading] = useState(false);
+  const [reviewsError, setReviewsError] = useState<string | null>(null);
+  const loadReviews = useCallback(async () => {
+    setReviewsLoading(true);
+    setReviewsError(null);
+    try {
+      setReviews(await listReviewsForAdmin());
+    } catch (err) {
+      setReviewsError(err instanceof Error ? err.message : 'lỗi không xác định');
+    } finally {
+      setReviewsLoading(false);
+    }
+  }, []);
+  useEffect(() => {
+    void loadReviews();
+  }, [loadReviews]);
+  const pendingReviewCount = reviews.filter((r) => r.status === 'pending').length;
+
+  const handleModerateReview = async (review: AdminReviewRow, status: 'published' | 'hidden') => {
+    const res = await setReviewStatus(review.id, status);
+    if (!res.success) {
+      onShowToast(`Không cập nhật được đánh giá: ${res.error ?? 'lỗi không xác định'}`);
+      return;
+    }
+    setReviews((prev) => prev.map((r) => (r.id === review.id ? { ...r, status } : r)));
+    onShowToast(status === 'published' ? 'Đánh giá đã hiện trên trang sản phẩm.' : 'Đã ẩn đánh giá.');
+  };
 
   const [productSearch, setProductSearch] = useState('');
   const [productCategoryFilter, setProductCategoryFilter] = useState('all');
@@ -279,8 +316,36 @@ export const AdminProductsPanel: React.FC<AdminProductsPanelProps> = ({
     setPendingDeleteProduct(prod);
   };
 
+  const pendingProducts = products.filter((p) => isUnderReviewStatus(p.status));
+
+  /** Duyệt = đăng bán (qua đúng điều kiện đăng bán + cổng tệp số); từ chối = trả về bản nháp cho nhà thiết kế. */
+  const handleApproveProduct = async (product: Product) => {
+    const readiness = validateProductForPublish(product);
+    if (!readiness.ready) {
+      onShowToast(`Chưa thể đăng bán: ${formatPublishIssues(readiness)}`);
+      return;
+    }
+    const published = { ...product, status: 'published' } as Product;
+    if (!(await ensureDigitalChannelReady(published))) return;
+    try {
+      await onUpdateProduct(published);
+    } catch {
+      return; // handler đã báo lỗi
+    }
+    onShowToast(`Đã đăng bán "${product.name}"`);
+  };
+
+  const handleRejectProduct = async (product: Product) => {
+    try {
+      await onUpdateProduct({ ...product, status: 'draft' } as Product);
+    } catch {
+      return;
+    }
+    onShowToast(`Đã trả "${product.name}" về bản nháp cho nhà thiết kế sửa.`);
+  };
+
   // Filtered products
-  const filteredProducts = products.filter(p => {
+  const filteredProducts = (statusTab === 'pending' ? pendingProducts : products).filter(p => {
     const matchSearch = p.name.toLowerCase().includes(productSearch.toLowerCase()) || (p.sku && p.sku.toLowerCase().includes(productSearch.toLowerCase()));
     const matchCat = productCategoryFilter === 'all' || p.category === productCategoryFilter;
     return matchSearch && matchCat;
@@ -330,8 +395,44 @@ export const AdminProductsPanel: React.FC<AdminProductsPanelProps> = ({
       ? validateProductForPublish({ ...editingProduct, pricePhysical: editingProduct.pricePhysical ?? 0, priceDigital: editingProduct.priceDigital ?? 0 } as Product).issues
       : [];
 
+  const reviewColumn: DataTableColumn<Product> = {
+    key: 'review',
+    header: 'Duyệt',
+    align: 'right',
+    render: (product) => (
+      <div className="flex justify-end gap-1.5">
+        <Button variant="primary" size="sm" onClick={() => void handleApproveProduct(product)}>
+          Duyệt
+        </Button>
+        <Button variant="danger-ghost" size="sm" onClick={() => void handleRejectProduct(product)}>
+          Từ chối
+        </Button>
+      </div>
+    ),
+  };
+
   return (
     <div className="space-y-6">
+      <DashboardTabNav
+        ariaLabel="Sản phẩm và đánh giá"
+        activeId={section}
+        onSelect={(id) => setSection(id as 'products' | 'reviews')}
+        tabs={[
+          { id: 'products', label: 'Sản phẩm' },
+          { id: 'reviews', label: pendingReviewCount > 0 ? `Đánh giá (${pendingReviewCount} chờ)` : 'Đánh giá' },
+        ]}
+      />
+      {section === 'reviews' ? (
+        <AdminReviewsPanel
+          reviews={reviews}
+          loading={reviewsLoading}
+          error={reviewsError}
+          productName={(id) => products.find((p) => p.id === id)?.name ?? null}
+          onModerate={handleModerateReview}
+          onRetry={() => void loadReviews()}
+        />
+      ) : (
+      <>
       <ConfirmDialog
         open={pendingDeleteProduct !== null}
         tone="danger"
@@ -399,6 +500,19 @@ export const AdminProductsPanel: React.FC<AdminProductsPanelProps> = ({
             </Field>
           </div>
 
+          <div className="w-full sm:w-44">
+            <Select
+              size="sm"
+              value={statusTab}
+              onChange={(e) => setStatusTab(e.target.value as 'all' | 'pending')}
+              aria-label="Lọc theo trạng thái duyệt"
+              options={[
+                { value: 'all', label: 'Mọi sản phẩm' },
+                { value: 'pending', label: `Chờ duyệt (${pendingProducts.length})` },
+              ]}
+            />
+          </div>
+
           <Button
             variant="primary"
             size="sm"
@@ -433,7 +547,7 @@ export const AdminProductsPanel: React.FC<AdminProductsPanelProps> = ({
         </div>
       ) : null}
       <DataTable<Product>
-        columns={productColumns}
+        columns={statusTab === 'pending' ? [...productColumns, reviewColumn] : productColumns}
         rows={filteredProducts}
         getRowId={(row) => row.id}
         caption="Danh sách sản phẩm"
@@ -505,6 +619,8 @@ export const AdminProductsPanel: React.FC<AdminProductsPanelProps> = ({
           onFeaturesTextChange={setNewProductFeaturesText}
         />
       </Modal>
+      </>
+      )}
     </div>
   );
 };
