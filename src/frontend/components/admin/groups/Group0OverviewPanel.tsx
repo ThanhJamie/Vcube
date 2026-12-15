@@ -32,10 +32,12 @@ export const Group0OverviewPanel: React.FC<Group0OverviewPanelProps> = ({
   onNavigateQueue,
   onNavigateSection,
 }) => {
-  const { workshops, workshopsLoading, workshopsError, loadWorkshops } = useWorkshopAdminStore();
+  const { workshops, workshopsLoading, workshopsError, loadWorkshops, pendingReviews, pendingWarranty, loadPendingWork } =
+    useWorkshopAdminStore();
   useEffect(() => {
     void loadWorkshops();
-  }, [loadWorkshops]);
+    void loadPendingWork();
+  }, [loadWorkshops, loadPendingWork]);
 
   // Đếm thật; đang tải/lỗi ⇒ null (“—”), không hiện 0 giả.
   const pendingProducts =
@@ -62,6 +64,24 @@ export const Group0OverviewPanel: React.FC<Group0OverviewPanelProps> = ({
       count: pendingWorkshops,
       path: 'partners',
       ctaLabel: 'Mở đối tác',
+    },
+    {
+      id: 'reviews',
+      label: 'Đánh giá chờ duyệt',
+      description: 'Đánh giá của khách chưa hiển thị trên sản phẩm.',
+      icon: 'star',
+      count: pendingReviews,
+      path: 'products?view=reviews',
+      ctaLabel: 'Mở đánh giá',
+    },
+    {
+      id: 'warranty',
+      label: 'Bảo hành chờ xử lý',
+      description: 'Yêu cầu bảo hành khách đã gửi, chưa có phản hồi.',
+      icon: 'shield',
+      count: pendingWarranty,
+      path: 'orders?view=warranty',
+      ctaLabel: 'Mở bảo hành',
     },
   ];
 

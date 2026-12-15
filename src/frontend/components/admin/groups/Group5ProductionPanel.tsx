@@ -1,3 +1,4 @@
+import { useSearchParams } from 'react-router-dom';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   PRODUCTION_STAGES,
@@ -82,6 +83,10 @@ export const Group5ProductionPanel: React.FC<Group5ProductionPanelProps> = ({
   const [paymentFilter, setPaymentFilter] = useState('all');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [section, setSection] = useState<'orders' | 'warranty'>('orders');
+  const [viewParam] = useSearchParams();
+  useEffect(() => {
+    if (viewParam.get('view') === 'warranty') setSection('warranty');
+  }, [viewParam]);
 
   // Yêu cầu bảo hành của khách: đọc một lần khi mở mục; lưu xong cập nhật tại chỗ.
   const [claims, setClaims] = useState<WarrantyClaim[]>([]);

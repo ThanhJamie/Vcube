@@ -1,3 +1,4 @@
+import { useSearchParams } from 'react-router-dom';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Product } from '@/types';
 import { CATEGORIES } from '@/data/mockData';
@@ -72,6 +73,10 @@ export const AdminProductsPanel: React.FC<AdminProductsPanelProps> = ({
 }) => {
 
   const [section, setSection] = useState<'products' | 'reviews'>('products');
+  const [viewParam] = useSearchParams();
+  useEffect(() => {
+    if (viewParam.get('view') === 'reviews') setSection('reviews');
+  }, [viewParam]);
   const [statusTab, setStatusTab] = useState<'all' | 'pending'>('all');
 
   // Đánh giá của khách: đọc một lần khi mở mục, duyệt xong cập nhật tại chỗ.

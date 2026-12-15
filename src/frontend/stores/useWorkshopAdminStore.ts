@@ -37,6 +37,10 @@ export interface WorkshopAdminState {
   setFilterStatus: (status: WorkshopFilterState['status']) => void;
   setSearchQuery: (query: string) => void;
 
+  /** Số đánh giá / yêu cầu bảo hành đang chờ (thẻ "Việc cần làm"). `null` = chưa tải được. */
+  pendingReviews: number | null;
+  pendingWarranty: number | null;
+  loadPendingWork: () => Promise<void>;
   loadWorkshops: () => Promise<void>;
   setWorkshopVerifiedStatus: (
     id: string,
@@ -101,6 +105,19 @@ export const useWorkshopAdminStore = create<WorkshopAdminState>((set, get) => ({
 
   setSearchQuery: (searchQuery) =>
     set((state) => ({ filters: { ...state.filters, searchQuery } })),
+
+  pendingReviews: null,
+  pendingWarranty: null,
+  loadPendingWork: async () => {
+    const [reviews, warranty] = await Promise.all([
+      supabase.from('reviews').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
+      supabase.from('warranty_claims').select('id', { count: 'exact', head: true }).in('status', ['submitted', 'reviewing']),
+    ]);
+    set({
+      pendingReviews: reviews.error ? null : (reviews.count ?? 0),
+      pendingWarranty: warranty.error ? null : (warranty.count ?? 0),
+    });
+  },
 
   loadWorkshops: async () => {
     set({ workshopsLoading: true, workshopsError: null });

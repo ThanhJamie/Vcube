@@ -19,31 +19,12 @@ import type {
 } from '@/types/marketplaceMock';
 import { actorForRole, MOCK_ACTORS } from './mock/fixtures';
 import {
-  listCustomers as adminListCustomers,
-  listDesigners as adminListDesigners,
-  promoteToDesigner as adminPromoteToDesigner,
-  reviewKyc as adminReviewKyc,
-  setNda as adminSetNda,
-  updateRoyalty as adminUpdateRoyalty,
-} from './mock/adminPeople';
-import {
   countAssets as adminCountAssets,
   deleteProduct as adminDeleteProduct,
   listAll as adminListAll,
   publish as adminPublish,
   update as adminUpdate,
 } from './mock/adminCatalog';
-import {
-  advanceStage as adminAdvanceStage,
-  assignWorkshop as adminAssignWorkshop,
-  confirmPayment as adminConfirmOrderPayment,
-  detail as adminOrderDetail,
-  latestJob as adminOrderLatestJob,
-  listAll as adminOrderListAll,
-  queues as adminOrderQueues,
-  refund as adminRefundOrder,
-  workshops as adminOrderWorkshops,
-} from './mock/adminOrders';
 import {
   acceptQuote,
   confirmPayment,
@@ -298,74 +279,6 @@ function createMockPort(): MarketplacePort {
         },
         countAssets: async (productId: string) => adminCountAssets(freshState(), productId),
       },
-      people: {
-        listDesigners: async () =>
-          commitResult(adminListDesigners(freshState(), currentRole())),
-        updateRoyalty: async (designerId: string, royaltyPercent: number) =>
-          commitResult(
-            adminUpdateRoyalty(freshState(), currentRole(), designerId, royaltyPercent)
-          ),
-        listCustomers: async () =>
-          commitResult(adminListCustomers(freshState(), currentRole())),
-        reviewKyc: async (uid: string, status: 'verified' | 'rejected', notes?: string) => {
-          commitResult(adminReviewKyc(freshState(), currentRole(), uid, status, notes));
-          return { success: true };
-        },
-        setNda: async (customerProfileId: string, signed: boolean) =>
-          commitResult(
-            adminSetNda(
-              freshState(),
-              currentRole(),
-              customerProfileId,
-              signed,
-              new Date().toISOString()
-            )
-          ),
-        promoteToDesigner: async (uid: string) => {
-          commitResult(
-            adminPromoteToDesigner(freshState(), currentRole(), uid, new Date().toISOString())
-          );
-          return { ok: true };
-        },
-      },
-      orders: {
-        listAll: async () => adminOrderListAll(freshState(), currentRole()),
-        queues: async () =>
-          adminOrderQueues(freshState(), currentRole(), new Date().toISOString()),
-        confirmPayment: async (orderId: string) =>
-          commitResult(
-            adminConfirmOrderPayment(freshState(), currentRole(), orderId, new Date().toISOString())
-          ),
-        refund: async (orderId: string, reason: string) =>
-          commitResult(
-            adminRefundOrder(
-              freshState(),
-              currentRole(),
-              orderId,
-              reason,
-              new Date().toISOString()
-            )
-          ),
-        assignWorkshop: async (orderId: string, workshopId: string) =>
-          commitResult(
-            adminAssignWorkshop(freshState(), currentRole(), orderId, workshopId)
-          ),
-        advanceStage: async (orderId: string, stageIndex: number) =>
-          commitResult(
-            adminAdvanceStage(
-              freshState(),
-              currentRole(),
-              orderId,
-              stageIndex,
-              new Date().toISOString()
-            )
-          ),
-        detail: async (orderId: string) =>
-          adminOrderDetail(freshState(), currentRole(), orderId),
-        latestJob: async (orderId: string) =>
-          adminOrderLatestJob(freshState(), currentRole(), orderId),
-        workshops: async () => adminOrderWorkshops(currentRole()),
-      },
     },
     reset: () => {
       cachedState = resetMockState(tabStorage());
@@ -387,5 +300,3 @@ export function getMarketplace(): MarketplacePort {
   return cachedPort;
 }
 
-/** Danh sách trạm in demo cho Select phân bổ ở `Group5ProductionPanel` (M4-01). */
-export { MOCK_WORKSHOP_OPTIONS } from './mock/adminOrders';

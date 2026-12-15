@@ -12,7 +12,7 @@ The project is developed inside WSL2 (Ubuntu-24.04) and is also reachable from W
 - Dev: `npm run dev` -> http://localhost:3000
 - Typecheck: `npm run lint`
 - Build: `npm run build`
-- Unit test: `npm run test:unit` (`tsx --test tests/unit/*.test.ts`; **798 test / 222 suite / 74 file**, đo 2026-12-15)
+- Unit test: `npm run test:unit` (`tsx --test tests/unit/*.test.ts`; **754 test / 72 file**, đo 2026-12-15)
 - Gate tổng (offline + live, so baseline): `npm run check`
 - Integration test (cần Supabase sống): `npx tsx scripts/test-catalog-sync.ts`
 
@@ -59,7 +59,7 @@ UI: **light-only** (v3 "Soft Studio", `docs/tasks/ui-redesign-v3/DESIGN-LANGUAGE
 
 1. `npm run lint` — PASS (0 lỗi TypeScript).
 2. `npm run build` — PASS.
-3. `npm run test:unit` — PASS (**798 test / 74 file** tại baseline 2026-12-15; số test tăng theo task).
+3. `npm run test:unit` — PASS (**754 test / 72 file** tại baseline 2026-12-15; số test tăng theo task).
 4. `npm run check` — không hồi quy baseline (offline gate). Live gate (`verify-rls`/`inspect-db`) có thể bỏ khi Supabase paused/DNS, nhưng phải ghi rõ trong báo cáo.
 5. Verify flow đã đổi trên browser tại http://localhost:3000 (viewport 390 + 1440; 0 tràn ngang, 0 `pageerror`).
 6. **Docs-as-code:** đổi route ⇒ chạy `node scripts/gen-routes-doc.mjs`; đổi schema/RLS ⇒ cập nhật `docs/database/*` + `docs/security/` (`rls-*`) theo số đo thực (xem bảng dưới).
@@ -202,7 +202,7 @@ kế hoạch thi công hiện hành là **W0 2026-12-07** (xem §Trạng thái h
 - **Phase 3 — Data/state: DONE** — 0 cache `localStorage` DB-backed; store gom về `src/frontend/stores` (6 store lúc đó, nay 5); App.tsx 2.153 → 1.100 dòng; hooks/routes/shell tách.
 - **Phase 4 — God-file: DONE** — 7 file tách thành 65 module tại thời điểm Phase 4: App 343, Tool3DView 1.057, ModelViewer3D 869, PricingConfigPanel 985, Group1WorkshopsPanel 755, WorkshopSettingsView 865, `workshopService` façade 128; parity 98,76–100%; QA **GO-WITH-RISKS** (`handoff/phase4-verify.md`). **Số dòng hiện tại ở §Layout** (sau các thay đổi mock/admin UX).
 - **FL full-flow (2026-10-23):** FL-1 order flow (snapshot tiền + order_items + payment thủ công + admin detail + invoice DB) ✅; FL-2a designer upload + publish (Supabase Storage + `digital_assets` + `products.designer_id`) ✅ verified thật. FL-2b/FL-3 tiếp.
-- **Phase 6 — Docs-as-code & test: DONE 2026-10-21** — docs-as-code + unit test `tests/unit/*.test.ts` (**71 test tại Phase 6b; hiện 798 test / 74 file**, đo 2026-12-15).
+- **Phase 6 — Docs-as-code & test: DONE 2026-10-21** — docs-as-code + unit test `tests/unit/*.test.ts` (**71 test tại Phase 6b; hiện 754 test / 72 file**, đo 2026-12-15).
 - **DB thật dọn 2026-12-14:** chỉ còn 2 admin + cấu hình; các số liệu dữ liệu trong QC 2026-12-07 không còn đúng. Đã xoá policy `vcube_cad_files_buyer_read` (storage 14 → 13 theo migration). Rà tính năng theo vai: `docs/review/2026-12-14-role-feature-review.md`.
 - **RLS:** 33 bảng + 2 view, **97 policy bảng hiệu lực** + **14 policy storage** (+1 `realtime.messages`; số đo 2026-12-14; dòng cũ 2026-11-13 là 97/11); **0 bảng hở RLS**; anon đọc `orders`/`user_profiles` = 0 dòng. Lần kiểm chứng production đầu tiên (2026-09-12) đo trên **21 bảng** — số hiện tại là 33; lịch sử ghi ở `docs/security/rls-runbook.md` §10.3/§10.6.
 - **Khoá Supabase: đã sửa** — `client.ts`/`vite.config.ts` không hardcode; app dùng `sb_publishable_…`.
