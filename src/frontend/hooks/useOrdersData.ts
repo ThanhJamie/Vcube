@@ -15,6 +15,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AssetService } from '../../backend/services/assetService';
+import { getMyOrderFiles } from '../../backend/services/deliveryService';
 import { customDesignService, type CustomerDesignRequest } from '../../backend/services/customDesignService';
 import { printUploads } from '../../backend/services/printUploadService';
 import { saveMyOrderShipment } from '../../backend/services/workshop/queue';
@@ -24,7 +25,7 @@ import type { DigitalAsset, Order } from '@/types';
 import { getMarketplace } from '@backend/marketplace';
 import { isMockMarketplace } from '@backend/marketplace/mode';
 import { dbService } from '@backend/supabase/database';
-import { isSupabaseConfigured } from '@backend/supabase/client';
+import { isSupabaseConfigured, supabase } from '@backend/supabase/client';
 import { MY_ORDER_STATUS_LABELS } from '@backend/services/workshop/constants';
 import {
   createWarrantyClaim,
@@ -544,6 +545,35 @@ export const saveWorkshopShipment = saveMyOrderShipment;
 
 /** Tải tệp in của khách lên bucket private trước khi vào giỏ; lỗi ⇒ ném. */
 export const uploadPrintFile = (file: File) => printUploads.upload(file);
+
+/**
+ * Tệp 3D của một sản phẩm, dạng liên kết ký ngắn hạn — `null` khi người xem không có quyền.
+ * Quyền do DB quyết định: `digital_assets` chỉ trả dòng cho chủ tệp/admin, `get_my_order_files`
+ * chỉ trả tệp của đơn đã mua.
+ */
+export async function getProductModelFile(target: {
+  productId?: string;
+  storagePath?: string;
+}): Promise<{ url: string; name: string } | null> {
+  if (isMockMarketplace() || !isSupabaseConfigured) return null;
+  const readable = (path?: string | null) => !!path && /\.(stl|obj|3mf|step|stp|iges|igs)$/i.test(path);
+  let path = readable(target.storagePath) ? target.storagePath : undefined;
+  if (!path && target.productId) {
+    const { data, error } = await supabase
+      .from('digital_assets')
+      .select('storage_path')
+      .eq('product_id', target.productId)
+      .order('created_at', { ascending: false });
+    if (error) throw new Error(error.message);
+    path = data?.map((row) => String(row.storage_path)).find(readable);
+    if (!path) {
+      const owned = await getMyOrderFiles();
+      path = owned.find((f) => f.productId === target.productId && readable(f.storagePath))?.storagePath ?? undefined;
+    }
+  }
+  if (!path) return null;
+  return { url: await AssetService.createSignedUrl(path), name: path.split('/').pop() as string };
+}
 
 /** Mở tệp in bằng liên kết ký ngắn hạn (quyền do storage policy quyết định). */
 export async function openPrintFile(path: string, name?: string): Promise<void> {

@@ -50,9 +50,6 @@ export const DesignerUploadWizardTab: React.FC<DesignerUploadWizardTabProps> = (
   const [standardPrice, setStandardPrice] = useState('');
   const [physicalPrice, setPhysicalPrice] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('mechanical');
-  const [selectedModelType, setSelectedModelType] = useState<
-    'gear' | 'case' | 'figurine' | 'bracket' | 'drone'
-  >('gear');
   const [uploadedFileName, setUploadedFileName] = useState('');
   const [uploadedFileSize, setUploadedFileSize] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -510,7 +507,7 @@ export const DesignerUploadWizardTab: React.FC<DesignerUploadWizardTabProps> = (
           mockMode={mockMode}
           selectedCategory={selectedCategory}
           setSelectedCategory={setSelectedCategory}
-          selectedModelType={selectedModelType}
+          cadFile={cadFile}
           uploadedFileName={uploadedFileName}
           uploadedFileSize={uploadedFileSize}
           isParsing={isParsing}

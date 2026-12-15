@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { Product } from '../../../types';
-import { ThreeModelViewer } from '../LazyThreeModelViewer';
+import { ProductModelViewer } from '../ProductModelViewer';
 import { Button, ConfirmDialog, Field, Icon, Input, Modal, Select } from '@frontend/ui';
 import { EMPTY_VALUE, formatCurrency } from '@frontend/lib/format';
 import { safeImageUrl } from '@frontend/lib/productImage';
@@ -627,17 +627,14 @@ export const DesignerModelsManagerTab: React.FC<DesignerModelsManagerTabProps> =
         >
 
             <div className="rounded-lg border border-line bg-surface-muted p-2">
-              <ThreeModelViewer
-                modelType={previewProduct.category === 'iot' ? 'case' : 'gear'}
+              <ProductModelViewer
+                productId={previewProduct.id}
+                name={previewProduct.name}
+                image={previewProduct.images?.[0]}
                 color="#E0DDD5"
-                variant="review"
-                displayName={previewProduct.name}
                 className="h-[320px] w-full"
               />
             </div>
-            <p className="mt-2 font-mono text-xs leading-relaxed text-fg-muted">
-              Mô hình minh hoạ theo danh mục — không phải tệp CAD gốc.
-            </p>
 
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
               <div className="rounded-md border border-line-subtle bg-surface p-3">

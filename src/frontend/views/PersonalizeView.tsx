@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Product, CartItem, MaterialProfile, InkiriCostFormulaConfig } from '../../types';
-import { PersonalizeModelViewer3D } from '../components/personalize/PersonalizeModelViewer3D';
+import { ProductModelViewer } from '../components/ProductModelViewer';
 import { SEOHead } from '../components/SEOHead';
 import { CanvasErrorBoundary } from '../components/CanvasErrorBoundary';
 import { Badge, Button, Card, EmptyState, Icon, InfoTip } from '@frontend/ui';
@@ -138,14 +138,12 @@ const PersonalizeConfigurator: React.FC<PersonalizeViewProps & { product: Produc
   const [fontSizeMm, setFontSizeMm] = useState(12);
   const [engravingDepth, setEngravingDepth] = useState<'laser' | 'embossed' | 'recessed'>('embossed');
   const [engravingPosition, setEngravingPosition] = useState<'center' | 'top-left' | 'bottom-right'>('center');
-  const [lidExplodeDistance, setLidExplodeDistance] = useState<number>(0);
   const [uploadedLogoName, setUploadedLogoName] = useState<string | null>(null);
   const [isBookmarked, setIsBookmarked] = useState(false);
   const [quantity, setQuantity] = useState<number>(1);
   const [selectedPackageTier, setSelectedPackageTier] = useState<'economy' | 'standard' | 'express'>('standard');
 
   // Model physical dimensions
-  const parsedDimensions = { x: 120.0, y: 85.5, z: 45.2 };
 
   /**
    * ── ĐƯỜNG TIỀN ──────────────────────────────────────────────────────────────
@@ -437,29 +435,19 @@ const PersonalizeConfigurator: React.FC<PersonalizeViewProps & { product: Produc
                 <div className="flex flex-wrap items-center justify-between gap-2 px-3 pb-2 pt-3 sm:px-4 sm:pt-4">
                   <span className="inline-flex items-center gap-2 rounded-full border border-line bg-surface-muted px-3 py-1 font-mono text-xs font-bold text-fg">
                     <Icon name="3d_rotation" size={16} className="text-primary" aria-hidden="true" />
-                    Khung xem trước 3D
+                    Xem trước sản phẩm
                   </span>
-                  <Badge variant="info" dot>Mô hình minh hoạ</Badge>
                 </div>
 
-                {/* Viewport tối graphite (D7) — engine giữ nguyên scene/ánh sáng */}
+                {/* Viewport tối graphite (D7) */}
                 <div className="relative mx-3 mb-3 overflow-hidden rounded-md bg-surface-inverse sm:mx-4 sm:mb-4">
                   <div className="h-[400px] sm:h-[460px] lg:h-[480px]">
                     <CanvasErrorBoundary fallbackHeight="h-full">
-                      <PersonalizeModelViewer3D
-                        modelType="arduino-case"
-                        displayName={product.name}
-                        colorHex={selectedColorHex}
-                        materialName={selectedMaterial || EMPTY_VALUE}
-                        engravingText={engravingText}
-                        fontFamily={selectedFont}
-                        fontSizeMm={fontSizeMm}
-                        engravingDepth={engravingDepth}
-                        engravingPosition={engravingPosition}
-                        logoName={uploadedLogoName}
-                        lidExplodeDistance={lidExplodeDistance}
-                        onLidExplodeChange={(distance) => setLidExplodeDistance(distance)}
-                        dimensions={parsedDimensions}
+                      <ProductModelViewer
+                        productId={product.id}
+                        name={product.name}
+                        image={product.images?.[0]}
+                        color={selectedColorHex}
                         className="h-full w-full"
                       />
                     </CanvasErrorBoundary>
@@ -467,13 +455,11 @@ const PersonalizeConfigurator: React.FC<PersonalizeViewProps & { product: Produc
                 </div>
               </Card>
 
-              {/* Proxy disclosure (docs/design/data-honesty.md §3): khung 3D là mô hình minh hoạ,
-                  số đo trên khung là của mô hình đó — KHÔNG phải số đo của sản phẩm. */}
               <p className="flex items-start gap-1.5 text-xs text-fg-muted">
-                <Icon name="warning" size={16} className="mt-0.5 shrink-0 text-warning" />
+                <Icon name="info" size={16} className="mt-0.5 shrink-0 text-fg-subtle" />
                 <span>
-                  Khung 3D hiển thị MÔ HÌNH MINH HOẠ (proxy) để xem vật liệu, màu và nội dung khắc — không phải
-                  bản thể CAD của sản phẩm. Kích thước in thật nằm ở ô “Kích thước (D×R×C)” ngay bên dưới.
+                  Nội dung khắc và logo không được vẽ lên khung xem — xưởng đọc theo đúng thông tin bạn nhập.
+                  Kích thước in nằm ở ô “Kích thước (D×R×C)” ngay bên dưới.
                 </span>
               </p>
 
@@ -890,58 +876,10 @@ const PersonalizeConfigurator: React.FC<PersonalizeViewProps & { product: Produc
           <Card variant="soft" padding="lg">
             <div className="grid gap-5 lg:grid-cols-2 lg:gap-8">
               <div className="space-y-5">
-                <section className="space-y-3" aria-labelledby="pz-explode">
-                  <div className="flex items-center justify-between gap-2">
-                    <h2 id="pz-explode" className="flex items-center gap-2 text-sm font-semibold text-fg">
-                      <StepNumber n={4} />
-                      Tách nắp hộp
-                      <InfoTip label="Tách nắp hộp để làm gì?">
-                        Kéo trượt để nâng nắp hộp lên cao, cho phép soi rõ các chấu gắn bo mạch Arduino và cổng USB
-                        bên trong. Đây chỉ là chế độ xem của khung 3D, không thay đổi sản phẩm in.
-                      </InfoTip>
-                    </h2>
-                    <span className="font-mono text-xs font-bold tabular-nums text-primary">
-                      +{lidExplodeDistance} mm
-                    </span>
-                  </div>
-
-                  <input
-                    type="range"
-                    min={0}
-                    max={40}
-                    value={lidExplodeDistance}
-                    onChange={(e) => setLidExplodeDistance(Number(e.target.value))}
-                    aria-label="Khoảng tách nắp hộp (mm)"
-                    className="w-full accent-primary"
-                  />
-
-                  <div className="grid grid-cols-3 gap-2">
-                    {[
-                      { label: 'Đóng', value: 0 },
-                      { label: 'Mở 20 mm', value: 20 },
-                      { label: 'Mở hết', value: 40 }
-                    ].map((preset) => (
-                      <button
-                        key={preset.value}
-                        type="button"
-                        aria-pressed={lidExplodeDistance === preset.value}
-                        onClick={() => setLidExplodeDistance(preset.value)}
-                        className={`cursor-pointer rounded-md border px-2 py-1.5 font-mono text-xs font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                          lidExplodeDistance === preset.value
-                            ? 'border-primary bg-primary text-primary-fg'
-                            : 'border-line-control bg-surface text-fg-muted hover:border-fg-subtle hover:text-fg'
-                        }`}
-                      >
-                        {preset.label}
-                      </button>
-                    ))}
-                  </div>
-                </section>
-
                 <section className="space-y-3 border-t border-line-subtle pt-4" aria-labelledby="pz-qty">
                   <div className="flex items-center justify-between gap-2">
                     <h2 id="pz-qty" className="flex items-center gap-2 text-sm font-semibold text-fg">
-                      <StepNumber n={5} />
+                      <StepNumber n={4} />
                       Số lượng đặt in
                     </h2>
                     {volumeDiscountPercent !== null && volumeDiscountPercent > 0 && (
@@ -984,7 +922,7 @@ const PersonalizeConfigurator: React.FC<PersonalizeViewProps & { product: Produc
 
                 <section className="space-y-3 border-t border-line-subtle pt-4" aria-labelledby="pz-package">
                   <h2 id="pz-package" className="flex items-center gap-2 text-sm font-semibold text-fg">
-                    <StepNumber n={6} />
+                    <StepNumber n={5} />
                     Gói tiến độ & dung sai QC
                   </h2>
 

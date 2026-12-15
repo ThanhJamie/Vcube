@@ -23,6 +23,13 @@ const MODEL_TYPE_LABEL: Record<string, string> = {
   arch: 'Vòm',
 };
 
+const REAL_DISABLED_REASONS: ViewerDisabledReasons = {
+  measure: 'Khung xem này chưa đo kích thước.',
+  boundingBox: 'Khung xem này chưa hiện khung bao.',
+  plates: 'Khung xem này chỉ hiện một khối.',
+  fit: 'Khung xem này chưa có kích thước bàn in.',
+};
+
 type ViewAngle = 'iso' | 'top' | 'front' | 'side';
 
 const CAMERA_FOV = 45;
@@ -69,6 +76,8 @@ export interface ThreeModelViewerProps {
   disabledReasons?: ViewerDisabledReasons;
   className?: string;
   onLayerChange?: (progress: number) => void;
+  /** Khối dựng từ tệp THẬT của sản phẩm. Có nó thì không vẽ khối minh hoạ theo `modelType`. */
+  object?: THREE.Object3D | null;
 }
 
 export const ThreeModelViewer: React.FC<ThreeModelViewerProps> = ({
@@ -80,10 +89,12 @@ export const ThreeModelViewer: React.FC<ThreeModelViewerProps> = ({
   variant = 'review',
   displayName,
   capabilities = PROXY_CAPABILITIES,
-  disabledReasons = PROXY_DISABLED_REASONS,
+  disabledReasons: reasons,
   className = 'h-96 w-full',
-  onLayerChange
+  onLayerChange,
+  object
 }) => {
+  const disabledReasons = reasons ?? (object ? REAL_DISABLED_REASONS : PROXY_DISABLED_REASONS);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const canvasContainerRef = useRef<HTMLDivElement>(null);
   const isInViewport = useInViewport(wrapperRef, { rootMargin: '100px', threshold: 0 });
@@ -265,7 +276,23 @@ export const ThreeModelViewer: React.FC<ThreeModelViewerProps> = ({
     scene.add(meshGroup);
     meshGroupRef.current = meshGroup;
 
-    if (modelType === 'drone') {
+    if (object) {
+      // Tệp thật: dùng vật liệu của khung (màu/khung dây/cắt lớp), thu về ~30 đơn vị, đặt lên bàn.
+      const model = object.clone(true);
+      model.traverse((child) => {
+        if (child instanceof THREE.Mesh) child.material = material;
+      });
+      const box = new THREE.Box3().setFromObject(model);
+      const size = box.getSize(new THREE.Vector3());
+      const center = box.getCenter(new THREE.Vector3());
+      // Giới hạn riêng chiều cao (20) để mô hình cao không chạm mép trên khung.
+      const scale = Math.min(30 / Math.max(size.x, size.z, 1e-6), 20 / Math.max(size.y, 1e-6));
+      model.position.sub(new THREE.Vector3(center.x, box.min.y, center.z));
+      const fitted = new THREE.Group();
+      fitted.add(model);
+      fitted.scale.setScalar(scale);
+      meshGroup.add(fitted);
+    } else if (modelType === 'drone') {
       const arm1Geo = new THREE.BoxGeometry(32, 2.5, 4);
       const arm1 = new THREE.Mesh(arm1Geo, material);
       arm1.rotation.y = Math.PI / 4;
@@ -468,7 +495,7 @@ export const ThreeModelViewer: React.FC<ThreeModelViewerProps> = ({
       modelBoundsRef.current = null;
       materialRef.current = null;
     };
-  }, [isInViewport, modelType, showGrid]);
+  }, [isInViewport, modelType, showGrid, object]);
 
   // Chuyển camera phối cảnh ⇄ trực giao: đồng bộ vị trí/hướng, KHÔNG dựng lại WebGL context
   useEffect(() => {
@@ -503,7 +530,7 @@ export const ThreeModelViewer: React.FC<ThreeModelViewerProps> = ({
       minY: bounds.minY,
       maxY: bounds.maxY
     });
-  }, [slicerActive, currentSlice, isInViewport, modelType, showGrid]);
+  }, [slicerActive, currentSlice, isInViewport, modelType, showGrid, object]);
 
   // Slicer change handler
   const handleSliceChange = (val: number) => {
@@ -526,7 +553,7 @@ export const ThreeModelViewer: React.FC<ThreeModelViewerProps> = ({
     link.click();
   }, [displayName]);
 
-  const hud = viewerHudText({ variant, displayName });
+  const hud = viewerHudText({ variant, displayName, isCad: Boolean(object) });
   // Responsive rule: toolbar must stay ONE row over the canvas.
   //   ≥540px: HUD chip (220px) + bare toolbar (282px) + 24px gutters fit.
   //   ≥760px: HUD + angle presets + 6 buttons (~500px) fit.
@@ -569,7 +596,9 @@ export const ThreeModelViewer: React.FC<ThreeModelViewerProps> = ({
       <div
         ref={canvasContainerRef}
         role="img"
-        aria-label={`Mô hình 3D minh họa ${MODEL_TYPE_LABEL[modelType] ?? 'sản phẩm'} — mô hình theo danh mục, không phải tệp CAD gốc của sản phẩm.`}
+        aria-label={object
+          ? `Mô hình 3D dựng từ tệp của ${displayName || 'sản phẩm'}`
+          : `Mô hình 3D minh họa ${MODEL_TYPE_LABEL[modelType] ?? 'sản phẩm'} — mô hình theo danh mục, không phải tệp CAD gốc của sản phẩm.`}
         className="w-full flex-1 cursor-grab active:cursor-grabbing"
       />
 

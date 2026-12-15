@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { DigitalAsset, Order } from '@/types';
-import { ThreeModelViewer } from '../components/LazyThreeModelViewer';
+import { ProductModelViewer } from '../components/ProductModelViewer';
 import { AssetService, SIGNED_URL_TTL_SECONDS } from '../../backend/services/assetService';
 import { getMyOrderFiles, type OrderFileDelivery } from '../../backend/services/deliveryService';
 import { getMarketplace } from '../../backend/marketplace';
@@ -550,14 +550,13 @@ export const AssetLibraryView: React.FC<AssetLibraryViewProps> = ({
             onClose={() => setPreviewAsset(null)}
             size="lg"
             title={previewAsset.name}
-            description="Xem trước dạng khối minh hoạ — không phải hình học thật của tệp."
+            description="Dựng từ tệp bạn đã mua."
           >
               <div className="bg-surface-muted p-2 border border-line rounded-lg">
-                <ThreeModelViewer
-                  modelType={previewAsset.model3DType || 'gear'}
-                  color="#00687a"
-                  variant="review"
-                  displayName={previewAsset.name}
+                <ProductModelViewer
+                  storagePath={previewAsset.storagePath}
+                  name={previewAsset.name}
+                  image={previewAsset.image}
                   className="h-[260px] sm:h-[340px] lg:h-[360px] w-full"
                 />
               </div>

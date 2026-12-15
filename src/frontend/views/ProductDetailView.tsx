@@ -3,6 +3,8 @@ import { Link, useLocation } from 'react-router-dom';
 import { Product, CartItem, MaterialProfile, InkiriCostFormulaConfig, Order } from '../../types';
 import { MATERIALS_CATALOG } from '../../data/mockData';
 import { ThreeModelViewer } from '../components/LazyThreeModelViewer';
+import { useProductModel } from '@frontend/hooks/useProductModel';
+import { ProductModelNote } from '../components/ProductModelViewer';
 import { CanvasErrorBoundary } from '../components/CanvasErrorBoundary';
 import { MaterialTechnicalAdvisory } from '../components/material/MaterialTechnicalAdvisory';
 import { SEOHead } from '../components/SEOHead';
@@ -75,7 +77,9 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
    */
   const cfg: InkiriCostFormulaConfig | null = pricingConfig ?? null;
 
-  const [viewMode, setViewMode] = useState<'3d' | 'image'>(() => (product.images?.some((u) => !isFabricatedImage(u)) ? 'image' : '3d')); // khung 3D chỉ là minh hoạ
+  const [viewMode, setViewMode] = useState<'3d' | 'image'>('image');
+  const model = useProductModel({ productId: product.id }); // tệp thật, chỉ khi có quyền
+  const show3D = model.status === 'ready' && viewMode === '3d';
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const [selectedMaterial, setSelectedMaterial] = useState<string>(product.supportedMaterials?.[0] ?? '');
   const [selectedColorName, setSelectedColorName] = useState<string>(product.colors?.[0]?.name || '');
@@ -348,14 +352,6 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
     onShowToast(`Đã thêm tệp 3D "${product.name}" vào giỏ hàng!`);
   };
 
-  const modelGeometryType = product.id.includes('gear')
-    ? 'gear'
-    : product.id.includes('drone')
-    ? 'drone'
-    : product.id.includes('vase')
-    ? 'vase'
-    : 'box';
-
   const specItems = [
     { label: 'Kích Thước Phủ Bì', value: product.specs?.dimensions || EMPTY_VALUE, numeric: true },
     { label: 'Khối Lượng Nhựa In', value: product.specs?.weight || EMPTY_VALUE, numeric: true },
@@ -516,41 +512,43 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
                     aria-label="Chế độ xem sản phẩm"
                     className="inline-flex min-w-0 items-center gap-1 overflow-x-auto rounded-full border border-line bg-surface-muted p-1 scrollbar-none"
                   >
+                    {model.status === 'ready' && (
+                      <button
+                        type="button"
+                        aria-pressed={show3D}
+                        onClick={() => setViewMode('3d')}
+                        className={tabButtonClass(show3D)}
+                      >
+                        <Icon name="3d_rotation" size={16} className="mr-1.5 inline align-[-3px]" aria-hidden="true" />
+                        Khung 3D
+                      </button>
+                    )}
                     <button
                       type="button"
-                      aria-pressed={viewMode === '3d'}
-                      onClick={() => setViewMode('3d')}
-                      className={tabButtonClass(viewMode === '3d')}
-                    >
-                      <Icon name="3d_rotation" size={16} className="mr-1.5 inline align-[-3px]" aria-hidden="true" />
-                      Khung 3D
-                    </button>
-                    <button
-                      type="button"
-                      aria-pressed={viewMode === 'image'}
+                      aria-pressed={!show3D}
                       onClick={() => setViewMode('image')}
-                      className={tabButtonClass(viewMode === 'image')}
+                      className={tabButtonClass(!show3D)}
                     >
                       <Icon name="photo_library" size={16} className="mr-1.5 inline align-[-3px]" aria-hidden="true" />
                       Thư viện ảnh ({imageList.length})
                     </button>
                   </div>
 
-                  {viewMode === 'image' && (
+                  {!show3D && (
                     <span className="font-mono text-xs text-fg-muted">
                       {imageList.length} ảnh sản phẩm
                     </span>
                   )}
                 </div>
 
-                {viewMode === '3d' ? (
+                {show3D ? (
                   <>
                     {/* Viewport tối graphite (D7) — chỉ soften khung/HUD, không đổi scene/ánh sáng */}
                     <div className="relative mx-3 mb-3 overflow-hidden rounded-md bg-surface-inverse sm:mx-4 sm:mb-4">
                       <div className="h-[380px] sm:h-[440px] lg:h-[480px]">
                         <CanvasErrorBoundary fallbackHeight="h-full">
                           <ThreeModelViewer
-                            modelType={modelGeometryType}
+                            object={model.object}
                             color={selectedColor?.hex}
                             variant="review"
                             displayName={product.name}
@@ -573,12 +571,12 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
                       </span>
                     </div>
                     <p className="border-t border-line-subtle px-3 py-2 text-xs leading-relaxed text-fg-muted sm:px-4">
-                      Mô hình 3D minh hoạ theo danh mục — không phải tệp CAD gốc của sản phẩm. Số đo thật nằm ở tab
-                      “Thông số &amp; Dung sai”.
+                      Dựng từ tệp CAD của sản phẩm. Chỉ chủ thiết kế, người đã mua tệp và quản trị thấy khung này.
                     </p>
                   </>
                 ) : (
                   <div className="space-y-3 px-3 pb-4 sm:px-4">
+                    <ProductModelNote model={model} forSale={digitalPrice !== null} />
                     <div className="relative flex aspect-4/3 items-center justify-center overflow-hidden rounded-md bg-surface-muted">
                       {hasGalleryImages ? (
                         <img

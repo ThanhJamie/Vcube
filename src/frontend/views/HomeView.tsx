@@ -974,15 +974,15 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     <button
                       type="button"
                       onClick={(e) => handleOpen3DPreview(product, e)}
-                      aria-label={`Xem trước 3D: ${product.name}`}
+                      aria-label={`Xem nhanh: ${product.name}`}
                       className="absolute inset-0 flex cursor-pointer flex-col items-center justify-center gap-2 bg-surface-inverse/70 font-tech text-xs font-bold uppercase tracking-wider text-on-inverse opacity-0 transition-opacity pointer-events-none group-hover:pointer-events-auto group-hover:opacity-100 focus-visible:pointer-events-auto focus-visible:opacity-100 [@media(hover:none)]:pointer-events-auto [@media(hover:none)]:bg-surface-inverse/40 [@media(hover:none)]:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-                      title="Xoay xem 3D ngay tại đây"
+                      title="Xem nhanh sản phẩm"
                     >
                       <span className="grid size-10 place-items-center rounded-md bg-primary text-primary-fg shadow-e1">
-                        <Icon name="3d_rotation" size={24} />
+                        <Icon name="visibility" size={24} />
                       </span>
                       <span className="rounded-md border border-line bg-surface-inverse px-3 py-1 text-accent">
-                        Soi 3D 360° trực tiếp
+                        Xem nhanh
                       </span>
                     </button>
 
@@ -1196,9 +1196,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
                         <td className="px-4 py-2 text-right">
                           <div className="flex items-center justify-end gap-2">
                             <Button iconOnly size="sm" variant="secondary"
-                              aria-label="Soi 3D 360°"
+                              aria-label="Xem nhanh"
                               onClick={(e) => handleOpen3DPreview(product, e)}
-                              leadingIcon={<Icon name="3d_rotation" size={16} />}
+                              leadingIcon={<Icon name="visibility" size={16} />}
                             />
                             <Button size="sm"
                               onClick={(e) => handleQuickAddDigital(product, e)}

@@ -28,7 +28,6 @@ describe('máy không có WebGL', () => {
 
   for (const file of [
     'src/frontend/components/ThreeModelViewer.tsx',
-    'src/frontend/components/personalize/PersonalizeModelViewer3D.tsx',
     'src/frontend/components/tool3d/useModelViewerScene.ts',
   ]) {
     test(`${file} chỉ dựng renderer qua createWebGLRenderer`, () => {

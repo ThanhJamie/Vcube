@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Product, CartItem, MaterialProfile, InkiriCostFormulaConfig } from '../../types';
 import { MATERIALS_CATALOG } from '../../data/mockData';
-import { ThreeModelViewer } from './LazyThreeModelViewer';
+import { ProductModelViewer } from './ProductModelViewer';
 import { EMPTY_VALUE, formatNumber } from '@frontend/lib/format';
 import { Button, Icon, Modal } from '@frontend/ui';
 
@@ -74,7 +74,7 @@ export const CadQuickViewModal: React.FC<CadQuickViewModalProps> = ({
           <span className="flex min-w-0 items-center gap-2.5">
             <span className="h-2.5 w-2.5 shrink-0 animate-pulse motion-reduce:animate-none rounded-full bg-primary" />
             <span className="truncate font-mono text-xs font-bold uppercase tracking-widest text-fg-muted">
-              KIỂM TRA LƯỚI CAD 360°
+              XEM NHANH SẢN PHẨM
             </span>
             <span className="hidden text-fg-muted/40 sm:inline">•</span>
             <span className="hidden font-mono text-xs text-fg-muted sm:inline">
@@ -208,17 +208,6 @@ const CadQuickViewBody: React.FC<CadQuickViewBodyProps> = ({
       ? matchingMat.pricePerGram
       : null;
 
-  // Determine geometry representation for 3D viewer
-  const getModelType = (p: Product): string => {
-    const cat = (p.category || '').toLowerCase();
-    const name = (p.name || '').toLowerCase();
-    if (name.includes('gear') || name.includes('bánh răng') || name.includes('trục') || name.includes('khớp')) return 'gear';
-    if (name.includes('drone') || name.includes('cánh') || name.includes('robot')) return 'drone';
-    if (name.includes('box') || name.includes('hộp') || name.includes('case') || name.includes('vỏ') || cat.includes('iot')) return 'box';
-    if (name.includes('vase') || name.includes('bình') || name.includes('decor')) return 'box';
-    return 'gear';
-  };
-
   const handleQuickAdd = () => {
     if (!onAddToCart) {
       onNavigate('product_detail', { product });
@@ -270,7 +259,7 @@ const CadQuickViewBody: React.FC<CadQuickViewBodyProps> = ({
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12">
-      {/* Left 3D Interactive WebGL Canvas */}
+      {/* Trái: mô hình 3D (khi có quyền) hoặc ảnh sản phẩm */}
       <div className="lg:col-span-7 bg-surface-muted relative flex flex-col p-4 border-b lg:border-b-0 lg:border-r border-line min-h-[360px] lg:min-h-[480px]">
         {/* Top Info Bar */}
         <div className="flex items-center justify-between z-sticky mb-2 gap-2 text-xs font-mono">
@@ -282,19 +271,15 @@ const CadQuickViewBody: React.FC<CadQuickViewBodyProps> = ({
 
         {/* 3D Canvas Viewport with Built-in Orientation and Slicing Controls */}
         <div className="flex-1 w-full relative min-h-[280px] rounded-lg overflow-hidden border border-line bg-surface shadow-e0">
-          <ThreeModelViewer
-            modelType={getModelType(product)}
+          <ProductModelViewer
+            productId={product.id}
+            name={product.name}
+            image={product.images?.[0]}
             color={selectedColor.hex}
-            variant="review"
-            displayName={product.name}
             className="h-full w-full"
-            showGrid={true}
           />
         </div>
 
-        <p className="mt-2 text-center font-mono text-xs text-fg-muted">
-          Mô hình minh họa theo danh mục — không phải tệp CAD gốc của sản phẩm.
-        </p>
 
         {/* Bottom Metrology Stats Strip */}
         {/* A11Y-11: 4 cột ở 390px làm mỗi ô ~77px ⇒ “Kích thước” bị `truncate` thành “120 × 8…”.

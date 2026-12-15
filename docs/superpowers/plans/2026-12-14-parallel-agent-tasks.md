@@ -34,7 +34,8 @@
   - Tệp đã tải lên nhưng không thành đơn chưa được dọn.
   - `docs/database/*` và số đếm trong `AGENTS.md` chưa cập nhật.
 - **Quét UI 2026-12-15** (khách, người mua, thiết kế, xưởng, admin). Đã sửa: khung giá ghim đè khung cấu hình (trang sản phẩm, trang tuỳ biến); bảng hàng đợi xưởng cắt cột thao tác (dưới 1280px dùng thẻ); câu CTA ở Kho mẫu bị cắt trên di động; nút chat đè lên ngăn menu.
-  - Còn hở: khung 3D của trang sản phẩm và trang tuỳ biến hiện mô hình minh hoạ, không phải tệp của sản phẩm; trang admin lộ tên bảng/cột DB (Nhà thiết kế, Khách hàng).
+  - Khung 3D của sản phẩm (2026-12-15): dựng từ tệp thật, chỉ cho chủ tệp, người đã mua và admin; người khác chỉ thấy ảnh. Không còn mô hình minh hoạ ở khung xem sản phẩm; nội dung khắc không được vẽ lên khung.
+  - Còn hở: trang admin lộ tên bảng/cột DB (Nhà thiết kế, Khách hàng).
 
 ## 1. Việc của chủ sở hữu (agent không làm thay được)
 

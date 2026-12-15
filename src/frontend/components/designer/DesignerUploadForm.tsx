@@ -9,7 +9,7 @@ import React from 'react';
 import { Button, Field, Icon, Input, Select } from '@frontend/ui';
 import { EMPTY_VALUE, formatNumber } from '@frontend/lib/format';
 import { safeImageUrl } from '@frontend/lib/productImage';
-import { ThreeModelViewer } from '../LazyThreeModelViewer';
+import { ProductModelViewer } from '../ProductModelViewer';
 
 /** Nhãn VI cho `category` (slug kỹ thuật trong DB) — không render thô `mechanical`/`iot`… */
 const CATEGORY_LABELS: Record<string, string> = {
@@ -25,7 +25,7 @@ export interface DesignerUploadFormProps {
   mockMode: boolean;
   selectedCategory: string;
   setSelectedCategory: (value: string) => void;
-  selectedModelType: 'gear' | 'case' | 'figurine' | 'bracket' | 'drone';
+  cadFile: File | null;
   uploadedFileName: string;
   uploadedFileSize: string;
   isParsing: boolean;
@@ -66,7 +66,7 @@ export const DesignerUploadForm: React.FC<DesignerUploadFormProps> = ({
   mockMode,
   selectedCategory,
   setSelectedCategory,
-  selectedModelType,
+  cadFile,
   uploadedFileName,
   uploadedFileSize,
   isParsing,
@@ -131,17 +131,13 @@ export const DesignerUploadForm: React.FC<DesignerUploadFormProps> = ({
               </div>
 
               <div className="rounded-lg border border-line bg-surface-muted p-2">
-                <ThreeModelViewer
-                  modelType={selectedModelType}
+                <ProductModelViewer
+                  file={cadFile}
+                  name={uploadedFileName || 'Tệp đang tải'}
                   color="#E0DDD5"
-                  variant="review"
-                  displayName={uploadedFileName || 'Tệp đang tải'}
                   className="h-[280px] w-full"
                 />
               </div>
-              <p className="font-mono text-xs leading-relaxed text-fg-muted">
-                Mô hình minh hoạ theo danh mục — không phải tệp CAD gốc.
-              </p>
 
               <div className="grid grid-cols-2 gap-3 pt-2">
                 <div className="rounded-md border border-line-subtle bg-surface-muted p-2.5">

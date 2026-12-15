@@ -1127,10 +1127,10 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
                             type="button"
                             onClick={(e) => handleOpen3DPreview(product, e)}
                             className="absolute inset-0 bg-surface-inverse/70 opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto focus-visible:opacity-100 focus-visible:pointer-events-auto [@media(hover:none)]:opacity-100 [@media(hover:none)]:pointer-events-auto [@media(hover:none)]:bg-surface-inverse/40 transition-opacity flex flex-col items-center justify-center gap-2 text-on-inverse font-mono text-xs uppercase tracking-wider font-bold cursor-pointer"
-                            aria-label={`Xem trước 3D: ${product.name}`}
+                            aria-label={`Xem nhanh: ${product.name}`}
                           >
                             <span className="grid size-11 place-items-center rounded-md bg-primary text-primary-fg shadow-e1">
-                              <Icon name="3d_rotation" size={24} />
+                              <Icon name="visibility" size={24} />
                             </span>
                             <span className="rounded-sm bg-surface-inverse/80 px-3 py-1 text-xs text-accent">
                               Xem trước 3D
@@ -1376,10 +1376,10 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
                                   iconOnly
                                   variant="secondary"
                                   size="sm"
-                                  aria-label={`Xem trước 3D: ${product.name}`}
-                                  leadingIcon={<Icon name="3d_rotation" size={18} />}
+                                  aria-label={`Xem nhanh: ${product.name}`}
+                                  leadingIcon={<Icon name="visibility" size={18} />}
                                   onClick={(e) => handleOpen3DPreview(product, e)}
-                                  title="Xem trước 3D"
+                                  title="Xem nhanh"
                                 />
                                 <Button
                                   variant="secondary"
