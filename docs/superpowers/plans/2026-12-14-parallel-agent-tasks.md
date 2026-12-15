@@ -23,6 +23,17 @@
   - `PricingConfigPanel` tắt cảnh báo "số mẫu" cả khi lưu thất bại.
   - Màn tải tệp của designer ghi "Tối đa 150 MB" nhưng chưa thấy chỗ chặn.
 
+**Đợt 2 (một phần) đã code xong** và gộp vào `main` ngày 2026-12-15: UP-1, UP-2, UP-3, DB-3, DB-4, WEB-1 (bản dự thảo), COM-3, AD-3.
+
+- **SQL đợt 2 chưa áp lên DB thật** (`.loop/apply-wave2.sql`). Chưa áp thì tải tệp in và admin xác nhận tiền đều lỗi: không được deploy `main` trước khi áp.
+- Còn lại của đợt 2: COM-4, AD-2, DS-3.
+- Lỗ hổng mới phát hiện, chưa làm:
+  - Khách sửa được cả hàng yêu cầu thiết kế của mình qua API (đổi trạng thái, giả tin nhắn và báo giá).
+  - Luật "không tự đổi vai, không gỡ admin cuối" mới chỉ chặn ở giao diện.
+  - Giá sàn không áp cho dòng báo giá tệp tải lên (không có giá phía server).
+  - Tệp đã tải lên nhưng không thành đơn chưa được dọn.
+  - `docs/database/*` và số đếm trong `AGENTS.md` chưa cập nhật.
+
 ## 1. Việc của chủ sở hữu (agent không làm thay được)
 
 | ID | Quyết định / việc | Chặn task | Đề xuất |
