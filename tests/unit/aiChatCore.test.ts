@@ -1,7 +1,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { HttpError } from '../../shared/http';
-import { buildAnthropicRequest, createRateLimiter, extractReply, parseChatBody, SYSTEM_PROMPT } from '../../ai/chatCore';
+import { buildTurnsPayload, createRateLimiter, parseChatBody, SYSTEM_PROMPT } from '../../ai/chatCore';
 
 const code = (fn: () => unknown) => {
   try { fn(); } catch (e) { return e instanceof HttpError ? e.code : 'other'; }
@@ -30,17 +30,12 @@ describe('parseChatBody', () => {
   });
 });
 
-describe('buildAnthropicRequest / extractReply', () => {
+describe('buildTurnsPayload', () => {
   test('system chứa luật cấm bịa + kênh liên hệ khi có', () => {
-    const req = buildAnthropicRequest([{ role: 'user', text: 'hi' }], 'Hotline 0900', 'm');
-    assert.equal(req.model, 'm');
-    assert.ok(req.system.startsWith(SYSTEM_PROMPT) && req.system.includes('Hotline 0900'));
-    assert.deepEqual(req.messages, [{ role: 'user', content: 'hi' }]);
-    assert.equal(buildAnthropicRequest([{ role: 'user', text: 'hi' }], '').system, SYSTEM_PROMPT);
-  });
-  test('extractReply nối khối text, lỗi khi rỗng', () => {
-    assert.equal(extractReply({ content: [{ type: 'text', text: 'Xin chào' }] }), 'Xin chào');
-    assert.equal(code(() => extractReply({ content: [] })), 'empty_reply');
+    const p = buildTurnsPayload([{ role: 'user', text: 'hi' }], 'Hotline 0900');
+    assert.ok(p.system.startsWith(SYSTEM_PROMPT) && p.system.includes('Hotline 0900'));
+    assert.deepEqual(p.messages, [{ role: 'user', content: 'hi' }]);
+    assert.equal(buildTurnsPayload([{ role: 'user', text: 'hi' }], '').system, SYSTEM_PROMPT);
   });
 });
 

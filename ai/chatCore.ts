@@ -8,7 +8,6 @@ export interface ChatTurn {
 
 export const MAX_TURNS = 10;
 export const MAX_TEXT_LENGTH = 1000;
-export const DEFAULT_MODEL = 'claude-haiku-5-5';
 
 export const SYSTEM_PROMPT = [
   'Bạn là trợ lý tự động của Laytr1x, nền tảng in 3D và tệp CAD chính xác tại Việt Nam.',
@@ -47,23 +46,10 @@ export function parseChatBody(body: unknown): { turns: ChatTurn[]; contactHint: 
   return { turns, contactHint: hint };
 }
 
-export function buildAnthropicRequest(turns: ChatTurn[], contactHint: string, model = DEFAULT_MODEL) {
+/** Phần dùng chung mọi giao thức: lời nhắc hệ thống (kèm kênh liên hệ) + lịch sử dạng {role, content}. */
+export function buildTurnsPayload(turns: ChatTurn[], contactHint: string) {
   const system = contactHint ? `${SYSTEM_PROMPT}\nKênh liên hệ người thật (chỉ dùng thông tin này): ${contactHint}` : SYSTEM_PROMPT;
-  return {
-    model,
-    max_tokens: 400,
-    system,
-    messages: turns.map((t) => ({ role: t.role, content: t.text })),
-  };
-}
-
-export function extractReply(payload: unknown): string {
-  const blocks = (payload as { content?: Array<{ type?: string; text?: string }> })?.content;
-  const text = Array.isArray(blocks)
-    ? blocks.filter((b) => b?.type === 'text' && typeof b.text === 'string').map((b) => b.text).join('\n').trim()
-    : '';
-  if (!text) throw new HttpError(502, 'empty_reply', 'Trợ lý chưa trả lời được.');
-  return text;
+  return { system, messages: turns.map((t) => ({ role: t.role, content: t.text })) };
 }
 
 /** Giới hạn tần suất theo khoá (IP) trong cửa sổ trượt; bộ nhớ trong tiến trình, đủ cho một instance. */
