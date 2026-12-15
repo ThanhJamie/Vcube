@@ -5,6 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite --port=3000 --host=0.0.0.0",
+    "dev:fe": "vite --port=3000 --host=0.0.0.0",
+    "dev:be": "tsx watch --env-file-if-exists=.env server/index.ts",
+    "dev:ai": "tsx watch --env-file-if-exists=.env ai/index.ts",
+    "dev:all": "node scripts/dev/dev-all.mjs",
     "build": "vite build",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",

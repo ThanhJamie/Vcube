@@ -31,7 +31,6 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [react(), tailwindcss()],
     define: {
-      'process.env.GEMINI_API_KEY': JSON.stringify(env.GEMINI_API_KEY || ''),
       'process.env.NEXT_PUBLIC_SUPABASE_URL': JSON.stringify(supabaseUrl),
       'process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY': JSON.stringify(supabaseKey),
       'process.env.NEXT_PUBLIC_SITE_URL': JSON.stringify(siteUrl),
@@ -58,6 +57,15 @@ export default defineConfig(({ mode }) => {
       },
     },
     server: {
+      // BE (server/, cổng 4000) và AI (ai/, cổng 5000) chạy tiến trình riêng; FE gọi cùng origin qua proxy.
+      proxy: {
+        '/api': { target: env.BE_URL || 'http://127.0.0.1:4000', changeOrigin: true },
+        '/ai': {
+          target: env.AI_URL || 'http://127.0.0.1:5000',
+          changeOrigin: true,
+          rewrite: (p) => p.replace(/^\/ai/, ''),
+        },
+      },
       // Dev server chạy sau proxy của sandbox/AI Studio nên request tới mang hostname
       // `3000-<id>.sbx.sandboxes-cloud.docker.com`. Vite 6 chặn host lạ (403 "Blocked request"),
       // nên allowlist theo domain (dấu `.` đầu = mọi subdomain). Thêm host khác qua VITE_ALLOWED_HOSTS.

@@ -9,7 +9,7 @@ Marketplace for 3D printing and precise CAD files: WebGL 3D viewer, material con
 
 The project is developed inside WSL2 (Ubuntu-24.04) and is also reachable from Windows via `\\wsl.localhost\...`. Never build with the Windows toolchain. Run all commands from the repo root:
 
-- Dev: `npm run dev` -> http://localhost:3000
+- Dev: `npm run dev` -> http://localhost:3000 (chỉ FE). Tách riêng: `npm run dev:fe` (3000) · `dev:be` (`server/`, 4000) · `dev:ai` (`ai/`, 5000) · `dev:all` chạy cả ba; FE gọi qua proxy `/api`, `/ai`. Chi tiết: `docs/architecture/dev-services.md`
 - Typecheck: `npm run lint`
 - Build: `npm run build`
 - Unit test: `npm run test:unit` (`tsx --test tests/unit/*.test.ts`; **754 test / 72 file**, đo 2026-12-15)

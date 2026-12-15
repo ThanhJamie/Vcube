@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useLanguage } from '../context/LanguageContext';
 import { Button, Icon, Input, Modal } from '@frontend/ui';
 import { isDisplayableEmail, isDisplayableHotline } from '../lib/contact';
+import { askAiAssistant } from '../lib/aiChat';
 
 interface ChatSupportModalProps {
   isOpen: boolean;
@@ -34,27 +35,36 @@ export const ChatSupportModal: React.FC<ChatSupportModalProps> = ({ isOpen, onCl
     }
   ]);
   const [inputMessage, setInputMessage] = useState('');
+  const [thinking, setThinking] = useState(false);
 
   // KHÔNG `return null` khi đóng: mount có điều kiện làm effect của `Modal` chạy
   // mount→cleanup→mount dưới StrictMode, và `dialog.close()` trong cleanup đóng modal vừa
   // mở ⇒ bấm nút trợ lý trông như nút chết. Luôn render, chỉ đổi prop `open`.
-  const handleSend = (e: React.FormEvent) => {
+  const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!inputMessage.trim()) return;
+    if (!inputMessage.trim() || thinking) return;
 
     const userText = inputMessage.trim();
-    const timeNow = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+    const clock = () => new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+    const history = [...messages, { sender: 'user' as const, text: userText, time: clock() }];
 
-    setMessages(prev => [...prev, { sender: 'user', text: userText, time: timeNow }]);
+    setMessages(history);
     setInputMessage('');
+    setThinking(true);
 
-    // Trợ lý tự động: KHÔNG bịa tiến độ, định mức, dung sai hay thời điểm giao.
-    // P1: KHÔNG hứa đã lưu/đã gửi — hệ thống không có ticket/service nào lưu câu hỏi.
-    setTimeout(() => {
-      const reply = `Đây là trợ lý tự động: câu hỏi của bạn không được lưu thành ticket và không được gửi tới bộ phận phụ trách. ${contactHint}`;
-
-      setMessages(prev => [...prev, { sender: 'agent', text: reply, time: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) }]);
-    }, 1000);
+    // Trợ lý trả lời thật qua dịch vụ AI riêng. Chưa cấu hình / lỗi ⇒ câu mặc định, KHÔNG bịa nội dung
+    // và KHÔNG hứa đã lưu/gửi (hệ thống không có ticket nào lưu câu hỏi).
+    const result = await askAiAssistant(
+      history.map((m) => ({ role: m.sender === 'user' ? ('user' as const) : ('assistant' as const), text: m.text })),
+      contactHint,
+    );
+    const reply = result.ok
+      ? result.reply
+      : result.reason === 'rate_limited'
+        ? 'Bạn gửi quá nhanh, vui lòng thử lại sau ít phút.'
+        : `Đây là trợ lý tự động: câu hỏi của bạn không được lưu thành ticket và không được gửi tới bộ phận phụ trách. ${contactHint}`;
+    setMessages((prev) => [...prev, { sender: 'agent', text: reply, time: clock() }]);
+    setThinking(false);
   };
 
   return (
@@ -122,7 +132,7 @@ export const ChatSupportModal: React.FC<ChatSupportModalProps> = ({ isOpen, onCl
         </div>
 
         {/* Input */}
-        <form onSubmit={handleSend} className="flex gap-2 border-t border-line-subtle bg-surface p-3.5 font-sans sm:p-4">
+        <form onSubmit={(e) => void handleSend(e)} className="flex gap-2 border-t border-line-subtle bg-surface p-3.5 font-sans sm:p-4">
           <Input
             type="text"
             placeholder="Nhập câu hỏi kỹ thuật..."
@@ -131,8 +141,8 @@ export const ChatSupportModal: React.FC<ChatSupportModalProps> = ({ isOpen, onCl
             onChange={(e) => setInputMessage(e.target.value)}
             className="flex-1"
           />
-          <Button type="submit" variant="primary">
-            Gửi
+          <Button type="submit" variant="primary" disabled={thinking}>
+            {thinking ? 'Đang trả lời…' : 'Gửi'}
           </Button>
         </form>
     </Modal>
