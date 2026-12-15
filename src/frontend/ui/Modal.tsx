@@ -242,6 +242,8 @@ export function Modal({
 
     // `close` là sự kiện native (Esc, form method=dialog, close() từ nơi khác).
     const handleNativeClose = () => {
+      // `close` đến trễ: nếu hộp đã được mở lại (effect chạy hai lần ở StrictMode) thì bỏ qua.
+      if (dialog.open) return;
       unlock();
       restoreFocus();
       onCloseRef.current?.();
