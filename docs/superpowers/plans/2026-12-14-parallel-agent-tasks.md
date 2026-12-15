@@ -28,9 +28,9 @@
 - SQL đợt 2 **đã áp lên DB thật** ngày 2026-12-15 và đã đi trọn bằng tài khoản mẫu: tải tệp in → đặt đơn → admin xác nhận tiền → xưởng tải đúng tệp; đơn khai giá 1đ bị từ chối; xác nhận lần hai không ghi trùng.
 - Còn lại của đợt 2: COM-4, AD-2, DS-3.
 - Lỗ hổng mới phát hiện, chưa làm:
-  - Khách sửa được cả hàng yêu cầu thiết kế của mình qua API (đổi trạng thái, giả tin nhắn và báo giá).
+  - Khách sửa được cả hàng yêu cầu thiết kế qua API: **đã vá trong code 2026-12-15, SQL chưa áp** (`.loop/apply-wave3.sql`).
   - Luật "không tự đổi vai, không gỡ admin cuối" mới chỉ chặn ở giao diện.
-  - Giá sàn không áp cho dòng báo giá tệp tải lên (không có giá phía server).
+  - Giá sàn không áp cho dòng báo giá tệp tải lên (không có giá phía server); màn admin đã cảnh báo đối chiếu trước khi xác nhận tiền.
   - Tệp đã tải lên nhưng không thành đơn chưa được dọn.
   - `docs/database/*` và số đếm trong `AGENTS.md` chưa cập nhật.
 
