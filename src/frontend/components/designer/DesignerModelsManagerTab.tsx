@@ -160,6 +160,7 @@ export const DesignerModelsManagerTab: React.FC<DesignerModelsManagerTabProps> =
     const updatedProd: Product = {
       ...prod,
       status: nextStatus as any,
+      rejectReason: null,
     };
     if (onUpdateProduct) {
       onUpdateProduct(updatedProd);

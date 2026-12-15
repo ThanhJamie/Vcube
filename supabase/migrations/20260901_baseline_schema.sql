@@ -59,6 +59,12 @@ create table if not exists public.products (
 alter table public.products
   add column if not exists designer_id uuid references auth.users(id) on delete set null;
 
+-- Lý do admin trả sản phẩm về nháp (xoá khi duyệt/gửi lại). Đã áp live 2026-12-15.
+alter table public.products add column if not exists reject_reason text;
+alter table public.products drop constraint if exists products_reject_reason_len;
+alter table public.products
+  add constraint products_reject_reason_len check (reject_reason is null or char_length(reject_reason) <= 500);
+
 create table if not exists public.materials (
     id                    text primary key,
     name                  text not null,

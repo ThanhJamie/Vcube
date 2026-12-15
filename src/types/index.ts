@@ -7,6 +7,8 @@ export interface Product {
   designer: string;
   /** FL-2a-fix: chủ sở hữu sản phẩm designer (`products.designer_id`). Thiếu ⇒ dữ liệu cũ/admin tạo. */
   designerId?: string;
+  /** Lý do admin trả sản phẩm về nháp (`products.reject_reason`); xoá khi duyệt/gửi lại. */
+  rejectReason?: string | null;
   designerAvatar?: string;
   isPro?: boolean;
   isVerified?: boolean;

@@ -330,7 +330,7 @@ export const AdminProductsPanel: React.FC<AdminProductsPanelProps> = ({
       onShowToast(`Chưa thể đăng bán: ${formatPublishIssues(readiness)}`);
       return;
     }
-    const published = { ...product, status: 'published' } as Product;
+    const published = { ...product, status: 'published', rejectReason: null } as Product;
     if (!(await ensureDigitalChannelReady(published))) return;
     try {
       await onUpdateProduct(published);
@@ -340,12 +340,15 @@ export const AdminProductsPanel: React.FC<AdminProductsPanelProps> = ({
     onShowToast(`Đã đăng bán "${product.name}"`);
   };
 
-  const handleRejectProduct = async (product: Product) => {
+  const [rejecting, setRejecting] = useState<Product | null>(null);
+  const [rejectReason, setRejectReason] = useState('');
+  const handleRejectProduct = async (product: Product, reason: string) => {
     try {
-      await onUpdateProduct({ ...product, status: 'draft' } as Product);
+      await onUpdateProduct({ ...product, status: 'draft', rejectReason: reason.trim() } as Product);
     } catch {
       return;
     }
+    setRejecting(null);
     onShowToast(`Đã trả "${product.name}" về bản nháp cho nhà thiết kế sửa.`);
   };
 
@@ -409,7 +412,7 @@ export const AdminProductsPanel: React.FC<AdminProductsPanelProps> = ({
         <Button variant="primary" size="sm" onClick={() => void handleApproveProduct(product)}>
           Duyệt
         </Button>
-        <Button variant="danger-ghost" size="sm" onClick={() => void handleRejectProduct(product)}>
+        <Button variant="danger-ghost" size="sm" onClick={() => { setRejectReason(''); setRejecting(product); }}>
           Từ chối
         </Button>
       </div>
@@ -604,6 +607,39 @@ export const AdminProductsPanel: React.FC<AdminProductsPanelProps> = ({
             publishBlocks={editingPublishBlocks}
           />
         )}
+      </Modal>
+
+      <Modal
+        open={rejecting !== null}
+        onClose={() => setRejecting(null)}
+        size="sm"
+        title={`Từ chối "${rejecting?.name ?? ''}"`}
+      >
+        <div className="space-y-3">
+          <Field label="Lý do (nhà thiết kế sẽ đọc được)" optionalLabel={null}>
+            {(control) => (
+              <textarea
+                {...control}
+                rows={4}
+                maxLength={500}
+                value={rejectReason}
+                onChange={(e) => setRejectReason(e.target.value)}
+                className="w-full rounded-md border border-line-control bg-surface px-3 py-2 text-sm text-fg focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring"
+                placeholder="Ví dụ: ảnh mờ, thiếu tệp STL, mô tả chưa rõ"
+              />
+            )}
+          </Field>
+          <div className="flex justify-end gap-2">
+            <Button variant="secondary" onClick={() => setRejecting(null)}>Đóng</Button>
+            <Button
+              variant="danger"
+              disabled={rejectReason.trim().length < 3}
+              onClick={() => rejecting && void handleRejectProduct(rejecting, rejectReason)}
+            >
+              Từ chối
+            </Button>
+          </div>
+        </div>
       </Modal>
 
       {/* Add New Product Modal — luôn mount, chỉ đổi `open` (lý do ở modal sửa bên trên). */}

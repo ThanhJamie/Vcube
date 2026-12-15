@@ -109,6 +109,7 @@ export const DesignerModelsTable: React.FC<DesignerModelsTableProps> = ({
         const draft = isDraftStatus(prod.status);
         const published = isPublishedStatus(prod.status);
         return (
+          <div className="flex flex-col items-center gap-1">
           <button
             onClick={() => onToggleStatus(prod)}
             title={
@@ -134,6 +135,12 @@ export const DesignerModelsTable: React.FC<DesignerModelsTableProps> = ({
             />
             {productStatusLabel(prod.status)}
           </button>
+          {draft && prod.rejectReason ? (
+            <span className="max-w-[16rem] text-xs text-danger" title={prod.rejectReason}>
+              Bị từ chối: {prod.rejectReason}
+            </span>
+          ) : null}
+          </div>
         );
       },
     },
