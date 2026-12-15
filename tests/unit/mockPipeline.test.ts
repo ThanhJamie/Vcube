@@ -25,6 +25,7 @@ import {
 import {
   PRODUCTION_STAGES,
   STATUS_BY_STAGE_INDEX,
+  paymentFilterKeyOf,
 } from '../../src/frontend/lib/productionStages';
 import {
   ADMIN_LEGACY_ROUTES,
@@ -93,6 +94,17 @@ describe('8 nấc → orders.status (nghịch đảo stageIndexFromStatus)', () 
     assert.equal(MES_PIPELINE_STAGES[PRINTING_STAGE_INDEX].id, 'heating');
     assert.equal(STATUS_BY_STAGE_INDEX[PRINTING_STAGE_INDEX], 'processing');
     assert.ok(group5Src.includes('STATUS_BY_STAGE_INDEX[stage.index]'));
+  });
+});
+
+describe('Lọc thanh toán của danh sách đơn', () => {
+  test('mỗi đơn rơi đúng một nhóm; thiếu dữ liệu ⇒ chưa trả, không đoán đã trả', () => {
+    const key = (paymentStatus: string | null, isPaid = false) => paymentFilterKeyOf({ paymentStatus, isPaid });
+    assert.equal(key('paid', true), 'paid');
+    assert.equal(key('cod'), 'cod');
+    assert.equal(key('awaiting_payment'), 'unpaid');
+    assert.equal(key(null), 'unpaid');
+    assert.equal(key('refunded', true), 'refunded');
   });
 });
 

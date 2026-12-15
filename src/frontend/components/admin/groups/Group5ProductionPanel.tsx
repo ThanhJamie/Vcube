@@ -2,7 +2,9 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   PRODUCTION_STAGES,
   STATUS_BY_STAGE_INDEX,
+  PAYMENT_FILTER_OPTIONS,
   paymentBadgeOf,
+  paymentFilterKeyOf,
   stageMoveOf,
   type StageState,
 } from '@frontend/lib/productionStages';
@@ -11,7 +13,7 @@ import { Order, WorkshopProfile } from '@/types';
 import { dbService } from '../../../../backend/supabase/database';
 import { WorkshopService } from '../../../../backend/services/workshopService';
 import { AdminOrderDetailPanel } from '../orders/AdminOrderDetailPanel';
-import { EMPTY_VALUE } from '../../../lib/format';
+import { EMPTY_VALUE, formatCurrency } from '../../../lib/format';
 import {
   adminQueueOrderIds,
   getAdminQueueDefinition,
@@ -20,7 +22,7 @@ import {
   type AdminQueueId,
 } from '@frontend/lib/adminQueues';
 import { printFileGateFields } from '@/lib/printFileReadiness';
-import { Button, EmptyState, Icon, Input, Modal, Select, Skeleton } from '@frontend/ui';
+import { Button, DataTable, Icon, Input, Modal, Select, type DataTableColumn } from '@frontend/ui';
 
 interface Group5ProductionPanelProps {
   /**
@@ -72,6 +74,8 @@ export const Group5ProductionPanel: React.FC<Group5ProductionPanelProps> = ({
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [workshopFilter, setWorkshopFilter] = useState('all');
+  const [stageFilter, setStageFilter] = useState('all');
+  const [paymentFilter, setPaymentFilter] = useState('all');
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   // `dbService.getOrders()` NÉM lỗi thật nên mới dựng được 3 trạng thái loading / rỗng / lỗi.
@@ -135,6 +139,8 @@ export const Group5ProductionPanel: React.FC<Group5ProductionPanelProps> = ({
   const filtered = liveOrders.filter((order) => {
     if (queueOrderIds && !queueOrderIds.has(order.id)) return false;
     if (workshopFilter !== 'all' && order.assignedWorkshopId !== workshopFilter) return false;
+    if (stageFilter !== 'all' && stageIndexOf(order) !== Number(stageFilter)) return false;
+    if (paymentFilter !== 'all' && paymentFilterKeyOf(stageStateOf(order)) !== paymentFilter) return false;
     if (!query) return true;
     const haystack = [
       order.orderNumber || order.id,
@@ -196,148 +202,136 @@ export const Group5ProductionPanel: React.FC<Group5ProductionPanelProps> = ({
     }
   };
 
-  const renderBody = () => {
-    if (loadError) {
-      return (
-        <div className="bg-danger-tint border border-danger/20 rounded-lg p-4 space-y-2">
-          <div className="flex items-center gap-2 text-danger font-semibold text-sm">
-            <Icon name="error" size={20} className="text-danger" />
-            Không tải được đơn hàng
-          </div>
-          <p className="text-xs font-mono text-danger break-all">{loadError}</p>
-          <Button variant="secondary" size="sm" onClick={() => void loadOrders()}>
-            Thử lại
-          </Button>
-        </div>
-      );
-    }
-    if (orders === null) {
-      return (
-        <div role="status" aria-label="Đang tải đơn hàng" className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          {[0, 1].map((i) => (
-            <Skeleton key={i} variant="rect" height="16rem" rounded="lg" className="w-full" />
-          ))}
-        </div>
-      );
-    }
-    if (filtered.length === 0) {
-      return (
-        <EmptyState
-          size="sm"
-          title={
-            liveOrders.length === 0
-              ? 'Chưa có đơn hàng nào'
-              : queueDefinition && queueOrderIds?.size === 0
-                ? `Không còn đơn nào trong hàng đợi “${queueDefinition.label}”`
-                : 'Không có đơn nào khớp bộ lọc'
-          }
-          description={
-            liveOrders.length === 0
-              ? 'Đơn sẽ xuất hiện ở đây ngay khi khách đặt hàng.'
-              : 'Đổi từ khoá hoặc bỏ bộ lọc để xem lại.'
-          }
-          icon={<Icon name="inbox" size={20} className="text-primary" />}
-          action={
-            queueDefinition ? (
-              <Button variant="secondary" size="sm" onClick={() => onClearQueueFilter?.()}>
-                Bỏ lọc hàng đợi
-              </Button>
-            ) : (
-              <Button variant="secondary" size="sm" onClick={() => void loadOrders()}>
-                Tải lại
-              </Button>
-            )
-          }
-        />
-      );
-    }
-    return (
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {filtered.map(renderOrder)}
-      </div>
-    );
+  const clearFilters = () => {
+    setSearchQuery('');
+    setWorkshopFilter('all');
+    setStageFilter('all');
+    setPaymentFilter('all');
   };
 
-  const renderOrder = (order: Order) => {
-    const state = stageStateOf(order);
-    const pay = paymentBadgeOf(state);
-    const needsPrint = hasPrintWorkItem(order);
-    const number = order.orderNumber || order.id;
-    const address = order.shippingAddress;
-    return (
-      <div key={order.id} className="bg-surface border border-line rounded-lg p-5 space-y-3">
-        <div className="pb-3 border-b border-line-subtle">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="font-mono font-semibold text-sm text-fg">{number}</span>
-            <span className="text-xs font-medium px-2 py-0.5 rounded-full border bg-surface-muted text-fg-muted border-line">
-              {PRODUCTION_STAGES[state.stageIndex].shortLabel}
-            </span>
-            <span className={`text-xs font-medium px-2 py-0.5 rounded-full border ${pay.className}`} title={pay.detail}>
-              {pay.label}
-            </span>
-          </div>
-          <h4 className="font-bold text-fg mt-1">{address?.fullName || EMPTY_VALUE}</h4>
-          <p className="text-xs text-fg-muted">
-            {[address?.address, address?.city].filter(Boolean).join(', ') || EMPTY_VALUE}
-          </p>
-        </div>
+  const hasFilter = Boolean(query) || workshopFilter !== 'all' || stageFilter !== 'all' || paymentFilter !== 'all';
 
-        <p className="text-xs font-semibold text-fg-muted">{itemsSummaryOf(order)}</p>
-
-        {needsPrint ? (
-          <div className="rounded-md border border-line-subtle p-3 space-y-2">
-            <div className={`flex items-start gap-1.5 text-xs ${state.printFilesReady ? 'text-positive' : 'text-warning'}`}>
-              <Icon name={state.printFilesReady ? 'check_circle' : 'lock'} size={14} className="mt-0.5 shrink-0" />
-              <span>{state.printFilesReady ? 'Tệp in đã xác minh đủ.' : (state.printFileBlockReason ?? 'Chưa xác minh tệp in')}</span>
-            </div>
-            <p className="text-xs text-fg-muted">
-              Xưởng in: <strong className="text-fg">{order.assignedWorkshopId ? workshopName(order.assignedWorkshopId) : 'Chưa phân bổ'}</strong>
-            </p>
-            {workshopOptions.length === 0 ? (
-              <Button variant="secondary" size="sm" onClick={() => onNavigateSection?.('partners')}>
-                Thêm xưởng in
-              </Button>
-            ) : (
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                <Select
-                  aria-label={`Chọn xưởng in cho đơn ${number}`}
-                  className="flex-1"
-                  placeholder="— Chọn xưởng in —"
-                  value={assignSelection[order.id] ?? order.assignedWorkshopId ?? ''}
-                  onChange={(e) => setAssignSelection((prev) => ({ ...prev, [order.id]: e.target.value }))}
-                  options={workshopOptions}
-                />
-                <Button
-                  size="sm"
-                  loading={assigningId === order.id}
-                  loadingLabel="Đang lưu…"
-                  disabled={!assignSelection[order.id] && !order.assignedWorkshopId}
-                  onClick={() => void handleAssignWorkshop(order)}
-                >
-                  {order.assignedWorkshopId ? 'Cập nhật' : 'Phân bổ'}
-                </Button>
-              </div>
-            )}
-          </div>
+  const columns: DataTableColumn<Order>[] = [
+    {
+      key: 'number',
+      header: 'Mã đơn',
+      value: (o) => o.orderNumber || o.id,
+      render: (o) => <span className="font-mono font-semibold text-fg">{o.orderNumber || o.id}</span>,
+    },
+    {
+      key: 'customer',
+      header: 'Khách hàng',
+      value: (o) => o.shippingAddress?.fullName,
+      cellClassName: 'max-w-[7rem] truncate',
+    },
+    {
+      key: 'items',
+      header: 'Sản phẩm',
+      value: (o) => itemsSummaryOf(o),
+      cellClassName: 'max-w-[11rem] truncate',
+    },
+    {
+      key: 'total',
+      header: 'Tổng tiền',
+      numeric: true,
+      sortable: true,
+      value: (o) => o.payment?.total ?? null,
+      render: (o) => (typeof o.payment?.total === 'number' ? formatCurrency(o.payment.total) : EMPTY_VALUE),
+    },
+    {
+      key: 'payment',
+      header: 'Thanh toán',
+      render: (o) => {
+        const pay = paymentBadgeOf(stageStateOf(o));
+        return (
+          <span className={`rounded-full border px-2 py-0.5 text-xs font-medium ${pay.className}`} title={pay.detail}>
+            {pay.label}
+          </span>
+        );
+      },
+    },
+    {
+      key: 'stage',
+      header: 'Tiến độ',
+      sortable: true,
+      value: (o) => stageIndexOf(o),
+      render: (o) => (
+        <span className="rounded-full border border-line bg-surface-muted px-2 py-0.5 text-xs font-medium text-fg-muted">
+          {PRODUCTION_STAGES[stageIndexOf(o)].shortLabel}
+        </span>
+      ),
+    },
+    {
+      key: 'workshop',
+      header: 'Xưởng in',
+      cellClassName: 'max-w-[8rem] truncate',
+      value: (o) => (hasPrintWorkItem(o) ? (o.assignedWorkshopId ? workshopName(o.assignedWorkshopId) : null) : 'Chỉ tệp số'),
+      render: (o) =>
+        !hasPrintWorkItem(o) ? (
+          <span className="text-fg-muted">Chỉ tệp số</span>
+        ) : o.assignedWorkshopId ? (
+          workshopName(o.assignedWorkshopId)
         ) : (
-          <p className="rounded-md border border-line-subtle bg-surface-muted p-3 text-xs text-fg-muted">
-            Đơn chỉ mua tệp số — không cần xưởng in.
-          </p>
-        )}
+          <span className="font-medium text-warning">Chưa gán</span>
+        ),
+    },
+    {
+      key: 'actions',
+      header: <span className="sr-only">Thao tác</span>,
+      align: 'right',
+      render: (o) => (
+        <Button
+          variant="secondary"
+          size="sm"
+          aria-label={`Chi tiết đơn ${o.orderNumber || o.id}`}
+          onClick={() => setSelectedId(o.id)}
+        >
+          Chi tiết
+        </Button>
+      ),
+    },
+  ];
 
-        <div className="flex justify-end border-t border-line-subtle pt-3">
-          <Button
-            variant="secondary"
-            size="sm"
-            leadingIcon={<Icon name="visibility" size={14} aria-hidden="true" />}
-            onClick={() => setSelectedId(order.id)}
-          >
-            Chi tiết &amp; thanh toán
+  const renderBody = () => (
+    <DataTable
+      columns={columns}
+      rows={filtered}
+      getRowId={(o) => o.id}
+      caption="Danh sách đơn hàng"
+      tableLabel="Danh sách đơn hàng"
+      pagination
+      defaultPageSize={20}
+      loading={orders === null && !loadError}
+      loadingLabel="Đang tải đơn hàng"
+      error={loadError ? `Không tải được đơn hàng: ${loadError}` : undefined}
+      errorTitle="Không tải được đơn hàng"
+      onRetry={() => void loadOrders()}
+      emptyTitle={
+        liveOrders.length === 0
+          ? 'Chưa có đơn hàng nào'
+          : queueDefinition && queueOrderIds?.size === 0
+            ? `Không còn đơn nào trong hàng đợi “${queueDefinition.label}”`
+            : 'Không có đơn nào khớp bộ lọc'
+      }
+      emptyDescription={
+        liveOrders.length === 0
+          ? 'Đơn sẽ xuất hiện ở đây ngay khi khách đặt hàng.'
+          : 'Đổi từ khoá hoặc bỏ bộ lọc để xem lại.'
+      }
+      emptyAction={
+        queueDefinition ? (
+          <Button variant="secondary" size="sm" onClick={() => onClearQueueFilter?.()}>
+            Bỏ lọc hàng đợi
           </Button>
-        </div>
-      </div>
-    );
-  };
+        ) : hasFilter ? (
+          <Button variant="secondary" size="sm" onClick={clearFilters}>
+            Bỏ bộ lọc
+          </Button>
+        ) : undefined
+      }
+      onRowClick={(o) => setSelectedId(o.id)}
+    />
+  );
 
   const selectedState = selected ? stageStateOf(selected) : null;
 
@@ -363,7 +357,7 @@ export const Group5ProductionPanel: React.FC<Group5ProductionPanelProps> = ({
             Tải lại
           </Button>
         </div>
-        <div className="flex flex-col gap-2 sm:flex-row">
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
           <Input
             type="search"
             value={searchQuery}
@@ -372,13 +366,36 @@ export const Group5ProductionPanel: React.FC<Group5ProductionPanelProps> = ({
             placeholder="Tìm mã đơn, khách hàng, vật liệu..."
             className="w-full sm:w-72"
           />
-          <Select
+          <div className="w-full sm:w-44">
+            <Select
+            value={stageFilter}
+            onChange={(e) => setStageFilter(e.target.value)}
+            aria-label="Lọc đơn theo tiến độ"
+            className="w-full"
+            options={[
+              { value: 'all', label: 'Mọi tiến độ' },
+              ...PRODUCTION_STAGES.map((stage) => ({ value: String(stage.index), label: stage.shortLabel })),
+            ]}
+          />
+          </div>
+          <div className="w-full sm:w-44">
+            <Select
+            value={paymentFilter}
+            onChange={(e) => setPaymentFilter(e.target.value)}
+            aria-label="Lọc đơn theo thanh toán"
+            className="w-full"
+            options={PAYMENT_FILTER_OPTIONS.map((o) => ({ value: o.value, label: o.label }))}
+          />
+          </div>
+          <div className="w-full sm:w-52">
+            <Select
             value={workshopFilter}
             onChange={(e) => setWorkshopFilter(e.target.value)}
             aria-label="Lọc đơn theo xưởng in"
-            className="w-full sm:w-60"
+            className="w-full"
             options={[{ value: 'all', label: 'Tất cả xưởng in' }, ...workshopOptions]}
           />
+          </div>
         </div>
       </div>
 
@@ -424,6 +441,46 @@ export const Group5ProductionPanel: React.FC<Group5ProductionPanelProps> = ({
           }
         >
           <div className="space-y-5 text-xs">
+            {hasPrintWorkItem(selected) ? (
+              <div className="space-y-2 rounded-md border border-line-subtle p-3">
+                <p className="text-xs font-semibold uppercase tracking-wider text-fg-muted">Xưởng in</p>
+                <p className="text-xs text-fg-muted">
+                  Đang giao cho:{' '}
+                  <strong className="text-fg">
+                    {selected.assignedWorkshopId ? workshopName(selected.assignedWorkshopId) : 'Chưa phân bổ'}
+                  </strong>
+                </p>
+                {workshopOptions.length === 0 ? (
+                  <Button variant="secondary" size="sm" onClick={() => onNavigateSection?.('partners')}>
+                    Thêm xưởng in
+                  </Button>
+                ) : (
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                    <Select
+                      aria-label={`Chọn xưởng in cho đơn ${selected.orderNumber || selected.id}`}
+                      className="flex-1"
+                      placeholder="— Chọn xưởng in —"
+                      value={assignSelection[selected.id] ?? selected.assignedWorkshopId ?? ''}
+                      onChange={(e) => setAssignSelection((prev) => ({ ...prev, [selected.id]: e.target.value }))}
+                      options={workshopOptions}
+                    />
+                    <Button
+                      size="sm"
+                      loading={assigningId === selected.id}
+                      loadingLabel="Đang lưu…"
+                      disabled={!assignSelection[selected.id] && !selected.assignedWorkshopId}
+                      onClick={() => void handleAssignWorkshop(selected)}
+                    >
+                      {selected.assignedWorkshopId ? 'Cập nhật' : 'Phân bổ'}
+                    </Button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <p className="rounded-md border border-line-subtle bg-surface-muted p-3 text-xs text-fg-muted">
+                Đơn chỉ mua tệp số — không cần xưởng in.
+              </p>
+            )}
             {hasPrintWorkItem(selected) && (
               <div>
                 <p className="text-xs font-semibold text-fg-muted uppercase tracking-wider mb-2">Nấc sản xuất</p>

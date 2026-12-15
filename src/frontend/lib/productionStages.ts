@@ -91,6 +91,25 @@ export function paymentBadgeOf(job: PaymentState): PaymentBadgeView {
   };
 }
 
+/** Nhóm thanh toán để lọc danh sách đơn. */
+export type PaymentFilterKey = 'paid' | 'cod' | 'unpaid' | 'refunded';
+
+export const PAYMENT_FILTER_OPTIONS: ReadonlyArray<{ value: 'all' | PaymentFilterKey; label: string }> = [
+  { value: 'all', label: 'Mọi thanh toán' },
+  { value: 'unpaid', label: 'Chưa trả' },
+  { value: 'paid', label: 'Đã trả' },
+  { value: 'cod', label: 'COD' },
+  { value: 'refunded', label: 'Đã hoàn tiền' },
+];
+
+/** Thiếu dữ liệu thanh toán ⇒ coi là chưa trả, không đoán đã trả. */
+export function paymentFilterKeyOf(job: PaymentState): PaymentFilterKey {
+  if (job.paymentStatus === 'refunded') return 'refunded';
+  if (isPaidPayment(job)) return 'paid';
+  if (isCodPayment(job)) return 'cod';
+  return 'unpaid';
+}
+
 /** Kết quả kiểm một lần chuyển nấc — một guard duy nhất của màn đơn hàng. */
 export interface ProductionStageMove {
   ok: boolean;

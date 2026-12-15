@@ -207,8 +207,12 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
       element: (
         <Group0OverviewPanel
           orders={orders}
+          products={products}
+          productsLoading={productsLoading}
+          productsError={productsError}
           ordersLoading={ordersLoading}
           ordersError={ordersError}
+          onNavigateSection={(path) => navigate(`/admin/${path}`)}
           onNavigateQueue={(queueId: AdminQueueId) => navigate(`/admin/orders?queue=${queueId}`)}
         />
       ),
