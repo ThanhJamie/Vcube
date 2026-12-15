@@ -210,6 +210,8 @@ export async function updateWarrantyClaim(input: {
   id: string;
   status: WarrantyClaimStatus;
   resolution: string;
+  /** Trạng thái người xử lý đang thấy; đã bị người khác đổi ⇒ không ghi đè. */
+  expectedStatus?: WarrantyClaimStatus;
 }): Promise<WriteResult> {
   if (!input.id) return fail('Thiếu mã hồ sơ bảo hành.');
   if (!STATUS_VALUES.includes(input.status)) return fail('Trạng thái bảo hành không hợp lệ.');
@@ -219,7 +221,7 @@ export async function updateWarrantyClaim(input: {
   const uid = authData.user?.id;
   if (!uid) return fail('Bạn cần đăng nhập để xử lý yêu cầu bảo hành.');
 
-  const { data, error } = await supabase
+  let query = supabase
     .from('warranty_claims')
     .update({
       status: input.status,
@@ -227,11 +229,15 @@ export async function updateWarrantyClaim(input: {
       handled_by: uid,
       updated_at: new Date().toISOString(),
     })
-    .eq('id', input.id)
-    .select('id');
+    .eq('id', input.id);
+  if (input.expectedStatus) query = query.eq('status', input.expectedStatus);
+  const { data, error } = await query.select('id');
 
   if (error) return fail(error, 'Cập nhật yêu cầu bảo hành thất bại.');
   if (!data || data.length === 0) {
+    if (input.expectedStatus) {
+      return fail('Yêu cầu này vừa được người khác cập nhật hoặc không thuộc quyền xử lý. Hãy mở lại mục Bảo hành để xem bản mới nhất.');
+    }
     return fail(
       'Máy chủ không cập nhật hàng nào (hồ sơ không thuộc quyền xử lý hoặc tài khoản chưa được cấp quyền). Chưa có thay đổi nào được lưu.',
     );

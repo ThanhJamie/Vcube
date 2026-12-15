@@ -239,7 +239,10 @@ export function buildProductRowPayload(product: Product): Record<string, unknown
     updated_at: new Date().toISOString(),
   };
   if (product.designerId) payload.designer_id = product.designerId;
-  payload.reject_reason = product.rejectReason ? String(product.rejectReason).slice(0, 500) : null;
+  // `undefined` = không đụng cột (giữ lý do đã lưu); chuỗi = ghi; `null`/rỗng = xoá (duyệt / gửi lại).
+  if (product.rejectReason !== undefined) {
+    payload.reject_reason = product.rejectReason ? String(product.rejectReason).slice(0, 500) : null;
+  }
   if (product.licenseType) payload.license_type = product.licenseType;
   if (product.sellerType) payload.seller_type = product.sellerType;
   return payload;

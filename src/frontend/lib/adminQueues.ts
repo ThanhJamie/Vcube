@@ -133,6 +133,7 @@ export function needsPrintFileVerification(
 ): boolean {
   // Máy chủ chỉ xác minh tệp của đơn ĐÃ trả tiền; đơn chưa trả chưa thể có kết quả nên không phải
   // "thiếu tệp" (đã nằm ở hàng đợi chờ thanh toán).
+  // Đơn COD chưa thu cũng chưa được xác minh; nó bị chặn ở cổng chuyển nấc (cần thu tiền trước khi in).
   if (!isPaidOrder(order)) return false;
   const gate = evaluatePrintFileGate(order.items ?? [], order.printVerification);
   return gate.applicable && !gate.ready && printFileGateAppliesTo(order.statusStageIndex);

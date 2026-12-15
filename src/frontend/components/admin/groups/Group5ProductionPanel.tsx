@@ -83,10 +83,15 @@ export const Group5ProductionPanel: React.FC<Group5ProductionPanelProps> = ({
   const [paymentFilter, setPaymentFilter] = useState('all');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [section, setSection] = useState<'orders' | 'warranty'>('orders');
-  const [viewParam] = useSearchParams();
+  const [viewParam, setViewParam] = useSearchParams();
+  // `?view=` chỉ để mở thẳng tab từ thẻ Tổng quan: dùng một lần rồi xoá khỏi URL để không kéo tab về lại.
   useEffect(() => {
-    if (viewParam.get('view') === 'warranty') setSection('warranty');
-  }, [viewParam]);
+    if (viewParam.get('view') !== 'warranty') return;
+    setSection('warranty');
+    const next = new URLSearchParams(viewParam);
+    next.delete('view');
+    setViewParam(next, { replace: true });
+  }, [viewParam, setViewParam]);
 
   // Yêu cầu bảo hành của khách: đọc một lần khi mở mục; lưu xong cập nhật tại chỗ.
   const [claims, setClaims] = useState<WarrantyClaim[]>([]);
@@ -109,12 +114,16 @@ export const Group5ProductionPanel: React.FC<Group5ProductionPanelProps> = ({
   const openClaimCount = claims.filter((c) => c.status === 'submitted' || c.status === 'reviewing').length;
 
   const handleSaveClaim = async (claim: WarrantyClaim, status: WarrantyClaimStatus, resolution: string) => {
-    const res = await updateWarrantyClaim({ id: claim.id, status, resolution });
+    const res = await updateWarrantyClaim({ id: claim.id, status, resolution, expectedStatus: claim.status });
     if (!res.success) {
       onShowToast?.(`Không lưu được: ${res.error}`);
+      void loadClaims();
       return false;
     }
-    setClaims((prev) => prev.map((c) => (c.id === claim.id ? { ...c, status, resolution: resolution.trim() } : c)));
+    const now = new Date().toISOString();
+    setClaims((prev) =>
+      prev.map((c) => (c.id === claim.id ? { ...c, status, resolution: resolution.trim(), updatedAt: now } : c)),
+    );
     onShowToast?.('Đã cập nhật yêu cầu bảo hành.');
     return true;
   };

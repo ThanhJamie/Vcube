@@ -73,10 +73,15 @@ export const AdminProductsPanel: React.FC<AdminProductsPanelProps> = ({
 }) => {
 
   const [section, setSection] = useState<'products' | 'reviews'>('products');
-  const [viewParam] = useSearchParams();
+  const [viewParam, setViewParam] = useSearchParams();
+  // `?view=` chỉ để mở thẳng tab từ thẻ Tổng quan: dùng một lần rồi xoá khỏi URL để không kéo tab về lại.
   useEffect(() => {
-    if (viewParam.get('view') === 'reviews') setSection('reviews');
-  }, [viewParam]);
+    if (viewParam.get('view') !== 'reviews') return;
+    setSection('reviews');
+    const next = new URLSearchParams(viewParam);
+    next.delete('view');
+    setViewParam(next, { replace: true });
+  }, [viewParam, setViewParam]);
   const [statusTab, setStatusTab] = useState<'all' | 'pending'>('all');
 
   // Đánh giá của khách: đọc một lần khi mở mục, duyệt xong cập nhật tại chỗ.
