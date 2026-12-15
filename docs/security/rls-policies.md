@@ -478,3 +478,7 @@ Không có policy `UPDATE` (không ghi đè được, client phải upload `upse
 ## Xác nhận tiền thủ công — RPC `confirm_manual_payment` (DB-4, CHƯA ÁP DB thật)
 
 Chỉ `is_admin()`. Một transaction: khoá dòng `orders` → thay `order_items` → đúng một `payment_transactions` (`manual_<order_id>`) → cập nhật `orders` → `finalize_digital_delivery` (cùng luật chủ tệp; đơn `pricing_source='legacy'` không được cấp tệp số). Gọi lại hoặc đồng thời ⇒ `already_confirmed`. Số tiền chia 3 bên do client admin tính (`orderMoney`), máy chủ không tính lại. **Client mới cần SQL này có trước.**
+
+## Yêu cầu thiết kế: mỗi bên chỉ ghi phần của mình (2026-12-15)
+
+`trg_design_request_guard`: khách chỉ sửa `messages`/`unread`, designer thêm `status`; tin nhắn chỉ được nối thêm với `sender` đúng phía; khách không kèm `quote`; yêu cầu mới phải `pending`, chưa có designer. Admin và phiên không có `auth.uid()` được bỏ qua.

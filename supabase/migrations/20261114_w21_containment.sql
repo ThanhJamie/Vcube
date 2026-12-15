@@ -713,3 +713,67 @@ drop policy if exists vcube_print_files_admin_read on storage.objects;
 create policy vcube_print_files_admin_read on storage.objects
   for select to authenticated
   using (bucket_id = 'print-files' and public.is_admin());
+
+-- ==============================================================================
+-- 2026-12-15: yêu cầu thiết kế — mỗi bên chỉ ghi phần của mình
+-- ==============================================================================
+-- Policy UPDATE chỉ lọc theo HÀNG, nên khách từng tự đổi trạng thái và viết tin "designer" kèm
+-- báo giá giả. Tin nhắn là mảng jsonb ⇒ chỉ cho NỐI THÊM, với `sender` đúng phía người gọi
+-- (cũng chặn luôn việc ghi đè làm mất tin khi hai bên gửi cùng lúc).
+create or replace function public.fn_design_request_guard()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $fn$
+declare
+  v_uid     uuid := (select auth.uid());
+  v_side    text;
+  v_allowed text[];
+  v_old     jsonb := '[]'::jsonb;
+  v_new     jsonb := coalesce(new.messages, '[]'::jsonb);
+  v_kept    int;
+begin
+  if v_uid is null or public.is_admin() then
+    return new;
+  end if;
+
+  if tg_op = 'INSERT' then
+    if new.status <> 'pending' or new.designer_id is not null then
+      raise exception 'Yêu cầu mới phải ở trạng thái chờ và chưa có nhà thiết kế.' using errcode = '42501';
+    end if;
+    v_side := 'client';
+  else
+    if old.designer_id = v_uid then
+      v_side := 'designer';
+      v_allowed := array['status', 'messages', 'unread', 'updated_at'];
+    elsif old.customer_id = v_uid then
+      v_side := 'client';
+      v_allowed := array['messages', 'unread', 'updated_at'];
+    else
+      return new;  -- nhận việc qua RPC claim_design_request; UPDATE trực tiếp đã bị RLS chặn
+    end if;
+    if to_jsonb(new) - v_allowed is distinct from to_jsonb(old) - v_allowed then
+      raise exception 'Bạn không được sửa trường này của yêu cầu thiết kế.' using errcode = '42501';
+    end if;
+    v_old := coalesce(old.messages, '[]'::jsonb);
+  end if;
+
+  v_kept := jsonb_array_length(v_old);
+  if jsonb_typeof(v_new) <> 'array'
+     or jsonb_array_length(v_new) < v_kept
+     or exists (select 1 from jsonb_array_elements(v_new) with ordinality m(msg, n)
+                 where (m.n <= v_kept and m.msg is distinct from v_old -> (m.n::int - 1))
+                    or (m.n > v_kept and (m.msg ->> 'sender' is distinct from v_side
+                                          or (v_side = 'client' and m.msg ? 'quote')))) then
+    raise exception 'Tin nhắn chỉ được nối thêm dưới tên của chính bạn. Hãy tải lại rồi gửi lại.' using errcode = '42501';
+  end if;
+
+  return new;
+end
+$fn$;
+
+drop trigger if exists trg_design_request_guard on public.custom_design_requests;
+create trigger trg_design_request_guard
+  before insert or update on public.custom_design_requests
+  for each row execute function public.fn_design_request_guard();

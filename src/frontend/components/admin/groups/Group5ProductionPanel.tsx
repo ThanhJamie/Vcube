@@ -69,7 +69,7 @@ const uniqText = (values: (string | undefined)[]): string | null => {
  * `orders` (Supabase) → thẻ Kanban.
  *
  * LUẬT TRUNG THỰC: chỉ trường CÓ trong `orders`/`orders.items` mới được điền. Cột không tồn
- * tại (khối lượng gam, giờ in, layer height, màu hex, xưởng/máy được gán…) để `null` ⇒ UI
+ * tại (khối lượng gam, giờ in, màu hex, xưởng/máy được gán…) để `null` ⇒ UI
  * render `—`. Trước đây màn này đọc `localStorage: vcube_production_store_v1` với fixture BỊA
  * (PII khách, 480/705 layer, bedTempC…) nên mọi số đều không có nguồn.
  */
@@ -105,7 +105,7 @@ const orderToProductionJob = (order: Order): ProductionJob => {
     colorHex: null,
     paymentStatus: order.payment?.status ?? null, // thiếu ⇒ null/false, không đoán đã trả
     isPaid: order.payment?.isPaid === true || order.payment?.status === 'paid',
-    layerHeightMm: null,
+    layerHeightMm: items.find((i) => i.layerHeightMm != null)?.layerHeightMm ?? null,
     infillPercent: parsePercent(firstInfill?.infill),
     totalGrams: null,
     estimatedPrintHours: null,
