@@ -357,8 +357,8 @@ export interface AccessoryItem {
   costPrice: number; // Giá vốn xưởng (VNĐ)
   sellingPrice: number; // Giá bán lẻ / tính vào báo giá (VNĐ)
   sku: string; // SKU quản lý kho
-  stockCount: number; // Số lượng tồn kho thực tế
-  lowStockThreshold: number | null; // Ngưỡng cảnh báo sắp hết hàng — `null` = chưa cấu hình
+  stockCount?: number | null; // Cột còn trong DB nhưng nền tảng không giữ tồn kho — không còn nhập/hiển thị
+  lowStockThreshold?: number | null; // Như trên: không còn dùng
   warehouseLocation?: string; // Vị trí kệ kho (Kệ A1, Ngăn B3...)
   supplier?: string; // Nhà cung cấp
   description?: string;

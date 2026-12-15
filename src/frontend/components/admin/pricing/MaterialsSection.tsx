@@ -20,7 +20,7 @@ export const MaterialsTab: React.FC<MaterialsTabProps> = (props) => {
           <div className="flex flex-col justify-between gap-4 rounded-lg border border-line-subtle bg-surface p-6 sm:flex-row sm:items-center">
             <div>
               <h3 className="text-base font-semibold tracking-tight text-fg">Danh Sách Nhựa & Vật Liệu Đang Quản Lý ({materials.length})</h3>
-              <p className="text-sm text-fg-muted">Quản lý giá nhập cuộn, đơn giá tính theo gram, thông số nhiệt độ đùn và tồn kho</p>
+              <p className="text-sm text-fg-muted">Quản lý giá nhập cuộn, đơn giá tính theo gram và thông số nhiệt độ đùn</p>
             </div>
             <Button
               variant="primary"
@@ -39,13 +39,6 @@ export const MaterialsTab: React.FC<MaterialsTabProps> = (props) => {
                     <span className="block text-xs font-semibold uppercase tracking-wider text-fg-muted">{mat.brand || 'Filament'}</span>
                     <h4 className="text-base font-semibold tracking-tight text-fg">{mat.name}</h4>
                   </div>
-                  <Badge variant={mat.inStock ? 'success' : 'danger'} dot>
-                    {mat.inStock
-                      ? isConfiguredNumber(mat.stockRollsCount)
-                        ? `Còn hàng (${mat.stockRollsCount} cuộn)`
-                        : 'Còn hàng (chưa kiểm kê số cuộn)'
-                      : 'Tạm hết'}
-                  </Badge>
                 </div>
 
                 <div className="grid grid-cols-2 gap-4 text-xs">
@@ -318,22 +311,6 @@ export const MaterialEditorModal: React.FC<MaterialEditorModalProps> = (props) =
                 </div>
 
                 <div>
-                  <label htmlFor="mat-stock" className="mb-1.5 block text-sm font-medium text-fg">Tồn Kho (Cuộn)</label>
-                  <input
-                    id="mat-stock"
-                    type="number"
-                    min="0"
-                    placeholder="Chưa cấu hình"
-                    value={editingMaterial ? (editingMaterial.stockRollsCount ?? '') : (materialForm.stockRollsCount ?? '')}
-                    onChange={(e) => setMaterialField('stockRollsCount', numberOrUndefined(e.target.value))}
-                    aria-invalid={!!materialIssues.stockRollsCount}
-                    aria-describedby={materialIssues.stockRollsCount ? 'mat-stock-error' : undefined}
-                    className="h-10 max-md:min-h-11 w-full rounded-md border border-line-control bg-surface px-3 text-right font-mono text-sm tabular-nums text-fg placeholder:text-fg-subtle focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring"
-                  />
-                  <FieldError id="mat-stock" message={materialIssues.stockRollsCount} />
-                </div>
-
-                <div>
                   <label htmlFor="mat-multiplier" className="mb-1.5 block text-sm font-medium text-fg">Hệ số suy đơn giá nhựa (₫/g từ giá vốn)</label>
                   <input
                     id="mat-multiplier"
@@ -391,17 +368,6 @@ export const MaterialEditorModal: React.FC<MaterialEditorModalProps> = (props) =
                     Cộng thêm vào dự phòng in hỏng CHỈ cho vật liệu này (thay luật cũ dò chuỗi trong
                     <span className="font-mono tabular-nums"> id</span>). Để trống = không cộng thêm (không mượn số mẫu).
                   </p>
-                </div>
-
-                <div className="flex items-center gap-2 pt-6">
-                  <input
-                    type="checkbox"
-                    id="matStockCheck"
-                    checked={editingMaterial ? editingMaterial.inStock === true : materialForm.inStock === true}
-                    onChange={(e) => setMaterialField('inStock', e.target.checked)}
-                    className="size-4 rounded-sm border-line-control text-primary focus-visible:ring-2 focus-visible:ring-ring"
-                  />
-                  <label htmlFor="matStockCheck" className="font-semibold text-fg">Đang Có Sẵn Hàng</label>
                 </div>
 
                 {/* Trường phụ (không bắt buộc) gom vào <details> để modal không quá dài. */}

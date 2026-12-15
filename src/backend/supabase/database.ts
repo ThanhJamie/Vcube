@@ -892,7 +892,7 @@ export const dbService = {
         unit: acc.unit || 'cái',
         cost_price: acc.costPrice ?? 0,
         price: acc.sellingPrice ?? 0,
-        in_stock: acc.isActive && (acc.stockCount ?? 0) > 0,
+        in_stock: acc.isActive, // nền tảng không giữ tồn kho: chỉ còn "đang bán" hay không
         stock_quantity: acc.stockCount ?? 0,
         low_stock_threshold: acc.lowStockThreshold,
         warehouse_location: acc.warehouseLocation || '',

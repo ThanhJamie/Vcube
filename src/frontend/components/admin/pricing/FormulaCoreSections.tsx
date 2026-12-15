@@ -4,16 +4,19 @@ import { formatNumber } from '../../../lib/format';
 import { FieldError, isConfiguredNumber } from './pricingShared';
 import type { FormulaCoreSectionsProps } from './types';
 
-export const FormulaCoreSections: React.FC<FormulaCoreSectionsProps> = (props) => {
+/** `basic`: dự phòng & lợi nhuận. `advanced`: điện năng và định mức nhân công kỹ thuật. */
+export const FormulaCoreSections: React.FC<FormulaCoreSectionsProps & { part: 'basic' | 'advanced' }> = (props) => {
+  const { part } = props;
   const { formulaIsReference, formulaForm, updateFormulaField, formulaIssues, totalLaborMins, laborCostPerUnit, setFormulaForm, updateFormulaSelect } = props;
 
   return (
           <div
-            className={`grid grid-cols-1 lg:grid-cols-3 gap-6 ${
+            className={`grid grid-cols-1 gap-6 ${part === 'advanced' ? 'lg:grid-cols-2' : ''} ${
               formulaIsReference ? '[&_input]:border-dashed [&_input]:border-warning [&_input]:bg-warning-tint/40' : ''
             }`}
           >
 
+            {part === 'advanced' && (<>
             {/* Section 1: Electricity & Energy */}
             <div className="space-y-4 rounded-lg border border-line-subtle bg-surface p-6">
               <div className="flex items-center gap-2 border-b border-line-subtle pb-3">
@@ -345,7 +348,10 @@ export const FormulaCoreSections: React.FC<FormulaCoreSectionsProps> = (props) =
               </div>
             </div>
 
-            {/* Section 3: Risk Reserve, Markup & Fees */}
+            </>)}
+
+            {part === 'basic' && (
+            /* Section 3: Risk Reserve, Markup & Fees */
             <div className="space-y-4 rounded-lg border border-line-subtle bg-surface p-6">
               <div className="flex items-center gap-2 border-b border-line-subtle pb-3">
                 <span className="w-8 h-8 rounded-sm bg-positive-tint text-positive flex items-center justify-center font-bold">
@@ -599,6 +605,7 @@ export const FormulaCoreSections: React.FC<FormulaCoreSectionsProps> = (props) =
                 </div>
               </div>
             </div>
+            )}
           </div>
   );
 };

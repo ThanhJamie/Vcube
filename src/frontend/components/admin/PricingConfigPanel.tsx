@@ -206,8 +206,7 @@ export const PricingConfigPanel: React.FC<PricingConfigPanelProps> = ({
     colors: [],
     desc: '',
     recommendedFor: '',
-    inStock: false,
-    stockRollsCount: undefined,
+    inStock: true,
     failureExtraPercent: null,
   });
 
@@ -580,7 +579,6 @@ export const PricingConfigPanel: React.FC<PricingConfigPanelProps> = ({
     requireNumber(issues, values, 'extruderTempMin', 'Nhiệt độ đầu đùn tối thiểu', { min: 0, exclusiveMin: true });
     requireNumber(issues, values, 'extruderTempMax', 'Nhiệt độ đầu đùn tối đa', { min: 0, exclusiveMin: true });
     requireNumber(issues, values, 'bedTemp', 'Nhiệt độ bàn in', { min: 0 });
-    requireNumber(issues, values, 'stockRollsCount', 'Tồn kho (cuộn)', { min: 0 });
     // TÙY CHỌN (Đợt P): phụ phí dự phòng in hỏng riêng của vật liệu. Để trống = không cộng thêm;
     // nếu có số thì phải là số hữu hạn trong 0–100 (engine cộng thẳng vào tỉ lệ dự phòng).
     const failureExtra = values.failureExtraPercent;
@@ -632,7 +630,6 @@ export const PricingConfigPanel: React.FC<PricingConfigPanelProps> = ({
       desc: materialForm.desc ?? '',
       recommendedFor: materialForm.recommendedFor ?? '',
       inStock: materialForm.inStock === true,
-      stockRollsCount: materialForm.stockRollsCount as number,
       failureExtraPercent: materialForm.failureExtraPercent ?? null,
     };
     const updatedList = [...materials, newMat];

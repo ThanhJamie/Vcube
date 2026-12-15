@@ -29,13 +29,6 @@ const parseCommaList = (text: string): string[] =>
 const isMissingNum = (v: number | null | undefined): boolean =>
   !(typeof v === 'number' && Number.isFinite(v));
 
-/**
- * Đợt T: cảnh báo "sắp hết" CHỈ khi biết CẢ tồn kho LẪN ngưỡng.
- * Trước đây `null <= null` luôn `true` nên phụ kiện chưa cấu hình bị báo động giả.
- */
-const isLowStock = (a: AccessoryItem): boolean =>
-  !isMissingNum(a.stockCount) && !isMissingNum(a.lowStockThreshold) && a.stockCount <= a.lowStockThreshold;
-
 interface AccessoriesManagerProps {
   accessories: AccessoryItem[];
   onUpdateAccessories: (accessories: AccessoryItem[]) => void;
@@ -66,7 +59,6 @@ export const AccessoriesManager: React.FC<AccessoriesManagerProps> = ({
     // Để trống ⇒ lưu `null` = "chưa cấu hình" và UI hiện `—`.
     // Không sinh mã: SKU do admin tự nhập (bắt buộc) — không bịa mã định danh.
     sku: '',
-    warehouseLocation: '',
     supplier: '',
     description: '',
     imageUrl: '',
@@ -88,29 +80,10 @@ export const AccessoriesManager: React.FC<AccessoriesManagerProps> = ({
   const filteredAccessories = accessories.filter(item => {
     const matchSearch = item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       (item.nameEn && item.nameEn.toLowerCase().includes(searchTerm.toLowerCase())) ||
-      item.sku.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (item.warehouseLocation && item.warehouseLocation.toLowerCase().includes(searchTerm.toLowerCase()));
+      item.sku.toLowerCase().includes(searchTerm.toLowerCase());
     const matchCategory = categoryFilter === 'all' || item.category === categoryFilter;
     return matchSearch && matchCategory;
   });
-
-  const handleQuickStockAdjust = (id: string, delta: number) => {
-    const target = accessories.find(item => item.id === id);
-    // Đợt T: tồn kho chưa cấu hình (`null`) ⇒ KHÔNG coi là 0 rồi cộng ra số bịa.
-    if (!target || isMissingNum(target.stockCount)) {
-      onShowToast('Phụ kiện này chưa có số tồn kho — mở "Sửa" và nhập tồn kho thực tế trước.');
-      return;
-    }
-    const updated = accessories.map(item => {
-      if (item.id === id) {
-        const newCount = Math.max(0, item.stockCount + delta);
-        return { ...item, stockCount: newCount };
-      }
-      return item;
-    });
-    onUpdateAccessories(updated);
-    onShowToast(`Đã điều chỉnh tồn kho (${delta > 0 ? `+${delta}` : delta})`);
-  };
 
   const handleToggleActive = (id: string) => {
     const updated = accessories.map(item => {
@@ -149,9 +122,6 @@ export const AccessoriesManager: React.FC<AccessoriesManagerProps> = ({
       costPrice: parseNumOrNull(newItemForm.costPrice),
       sellingPrice: parseNumOrNull(newItemForm.sellingPrice),
       sku: newItemForm.sku.trim(),
-      stockCount: parseNumOrNull(newItemForm.stockCount),
-      lowStockThreshold: parseNumOrNull(newItemForm.lowStockThreshold),
-      warehouseLocation: newItemForm.warehouseLocation || '',
       supplier: newItemForm.supplier || '',
       description: newItemForm.description || '',
       imageUrl: newItemForm.imageUrl || '',
@@ -182,9 +152,6 @@ export const AccessoriesManager: React.FC<AccessoriesManagerProps> = ({
     setEditCompatibleText((item.compatibleWith ?? []).join(', '));
     setEditingItem(item);
   };
-
-  // Đợt T: chỉ đếm khi biết CẢ tồn kho LẪN ngưỡng (trước đây `null <= null` luôn `true` ⇒ báo động giả).
-  const lowStockCount = accessories.filter(isLowStock).length;
 
   // Chỉ xem trước ảnh khi URL không rỗng và KHÔNG phải ảnh placeholder bịa.
   const newImagePreview = safeImageUrl(newItemForm.imageUrl);
@@ -259,66 +226,6 @@ export const AccessoriesManager: React.FC<AccessoriesManagerProps> = ({
           </div>
         );
       },
-    },
-    {
-      key: 'stockCount',
-      header: 'Tồn Kho',
-      align: 'center',
-      value: (a) => a.stockCount ?? 0,
-      render: (item) => {
-        const isLow = isLowStock(item);
-        const stockUnknown = isMissingNum(item.stockCount);
-        const outOfStock = !stockUnknown && (item.stockCount as number) <= 0;
-        return (
-          <div className="flex flex-col items-center gap-1.5">
-            <div className="flex items-center gap-1.5">
-              <span className={`font-mono text-sm font-bold tabular-nums ${isLow ? 'text-danger' : 'text-fg'}`}>{numText(item.stockCount)}</span>
-              <span className="text-xs text-fg-muted">{item.unit}</span>
-            </div>
-            {stockUnknown ? (
-              <Badge variant="neutral" dot>Chưa kiểm kê</Badge>
-            ) : outOfStock ? (
-              <Badge variant="danger" dot icon={<Icon name="warning" size={12} />}>Hết hàng</Badge>
-            ) : isLow ? (
-              <Badge variant="warning" dot icon={<Icon name="warning" size={12} />}>
-                Sắp hết (&lt;={numText(item.lowStockThreshold)})
-              </Badge>
-            ) : (
-              <Badge variant="success" dot>Đủ hàng</Badge>
-            )}
-            <div className="mt-1 flex items-center gap-1">
-              {[
-                { delta: -10, label: '-10', variant: 'secondary' as const },
-                { delta: 10, label: '+10', variant: 'secondary' as const },
-                { delta: 50, label: '+50', variant: 'primary' as const },
-              ].map((btn) => (
-                <Button
-                  key={btn.delta}
-                  type="button"
-                  size="sm"
-                  variant={btn.variant}
-                  onClick={() => handleQuickStockAdjust(item.id, btn.delta)}
-                  disabled={stockUnknown}
-                  title={stockUnknown ? 'Chưa có số tồn kho — không điều chỉnh nhanh được' : btn.label}
-                >
-                  {btn.label}
-                </Button>
-              ))}
-            </div>
-          </div>
-        );
-      },
-    },
-    {
-      key: 'warehouseLocation',
-      header: 'Vị Trí Kệ Kho',
-      value: (a) => a.warehouseLocation || '',
-      render: (item) => (
-        <span className="flex items-center gap-1 font-mono font-bold text-primary">
-          <Icon name="shelves" size={16} />
-          {item.warehouseLocation || '—'}
-        </span>
-      ),
     },
     {
       key: 'isActive',
@@ -402,18 +309,13 @@ export const AccessoriesManager: React.FC<AccessoriesManagerProps> = ({
             </h2>
             <div className="mt-1">
               <InfoTip label="Phụ kiện quản lý những trường nào?">
-                Cấu hình giá vốn xưởng, giá báo cho khách, vị trí kho và theo dõi mức tồn kho thực tế cho móc khóa,
+                Cấu hình giá vốn xưởng và giá báo cho khách của móc khóa,
                 ốc cấy ren, nam châm, bao bì…
               </InfoTip>
             </div>
           </div>
 
           <div className="flex shrink-0 items-center gap-3">
-            {lowStockCount > 0 && (
-              <Badge variant="warning" icon={<Icon name="warning" size={16} />}>
-                {lowStockCount} mặt hàng sắp hết
-              </Badge>
-            )}
             <Button
               variant="primary"
               leadingIcon={<Icon name="add_circle" size={16} />}

@@ -136,18 +136,6 @@ export const AccessoryFormFields: React.FC<AccessoryFormFieldsProps> = ({
       </div>
 
       <div>
-        <label htmlFor={id('location')} className={LABEL}>Vị Trí Kệ Kho</label>
-        <input
-          id={id('location')}
-          type="text"
-          placeholder={isEdit ? undefined : 'Kệ A1 - Hộc 02'}
-          value={value.warehouseLocation || ''}
-          onChange={(e) => onChange('warehouseLocation', e.target.value)}
-          className={MONO_INPUT}
-        />
-      </div>
-
-      <div>
         <label htmlFor={id('cost')} className={LABEL}>Giá Vốn Nhập Xưởng (VNĐ)</label>
         <input
           id={id('cost')}
@@ -172,34 +160,6 @@ export const AccessoryFormFields: React.FC<AccessoryFormFieldsProps> = ({
           value={numInputValue(value.sellingPrice)}
           onChange={(e) => onChange('sellingPrice', parseNumOrNull(e.target.value))}
           className={PRICE_INPUT}
-        />
-      </div>
-
-      <div>
-        <label htmlFor={id('stock')} className={LABEL}>
-          {isEdit ? 'Số Lượng Tồn Kho' : 'Tồn Kho Ban Đầu'}
-        </label>
-        <input
-          id={id('stock')}
-          type="number"
-          min="0"
-          value={numInputValue(value.stockCount)}
-          onChange={(e) => onChange('stockCount', parseNumOrNull(e.target.value))}
-          className={MONEY_INPUT}
-        />
-      </div>
-
-      <div>
-        <label htmlFor={id('threshold')} className={LABEL}>
-          {isEdit ? 'Ngưỡng Báo Hết' : 'Ngưỡng Báo Sắp Hết'}
-        </label>
-        <input
-          id={id('threshold')}
-          type="number"
-          min="1"
-          value={numInputValue(value.lowStockThreshold)}
-          onChange={(e) => onChange('lowStockThreshold', parseNumOrNull(e.target.value))}
-          className={THRESHOLD_INPUT}
         />
       </div>
 
