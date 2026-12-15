@@ -26,6 +26,12 @@ import {
   PRODUCTION_STAGES,
   STATUS_BY_STAGE_INDEX,
 } from '../../src/frontend/lib/productionStages';
+import {
+  ADMIN_LEGACY_ROUTES,
+  buildAdminNavItems,
+  findAdminNavEntry,
+  legacyAdminTarget,
+} from '../../src/frontend/components/admin/AdminSidebar';
 import { PRINTING_STAGE_INDEX } from '../../src/lib/printFileReadiness';
 
 const read = (rel: string): string => readFileSync(join(process.cwd(), rel), 'utf8');
@@ -33,7 +39,6 @@ const read = (rel: string): string => readFileSync(join(process.cwd(), rel), 'ut
 const group5Src = read('src/frontend/components/admin/groups/Group5ProductionPanel.tsx');
 const storeSrc = read('src/frontend/lib/productionStages.ts');
 const adminViewSrc = read('src/frontend/views/AdminDashboardView.tsx');
-const sidebarSrc = read('src/frontend/components/admin/AdminSidebar.tsx');
 const settingsSrc = read('src/frontend/components/admin/AdminSettingsPanel.tsx');
 
 describe('Pipeline 8 nấc — admin đọc CHUNG nguồn MES', () => {
@@ -91,18 +96,29 @@ describe('8 nấc → orders.status (nghịch đảo stageIndexFromStatus)', () 
   });
 });
 
-describe('Nav/breadcrumb/h1 một nguồn — "Cài đặt hệ thống"', () => {
-  test('sidebar, tab và panel cùng cụm nhãn', () => {
-    assert.ok(sidebarSrc.includes("label: 'Cài đặt hệ thống'"));
-    // Tab lấy nhãn từ CHÍNH nguồn nav, không tự đặt "Cài đặt xưởng in".
-    assert.ok(adminViewSrc.includes("findAdminNavEntry('settings')?.item.label"));
-    assert.ok(!adminViewSrc.includes('Cài đặt xưởng in'));
+describe('Nav/breadcrumb/h1 một nguồn', () => {
+  test('menu quản trị đúng 7 mục', () => {
+    const ids = buildAdminNavItems({ activeJobsCount: 0, productsCount: 0 }).map((item) => item.id);
+    assert.deepEqual(ids, ['overview', 'orders', 'products', 'partners', 'users', 'pricing', 'settings']);
+  });
+
+  test('URL cũ chuyển tới mục mới, giữ query', () => {
+    for (const [section, route] of Object.entries(ADMIN_LEGACY_ROUTES)) {
+      assert.equal(findAdminNavEntry(route.section).id, route.section, section);
+    }
+    assert.equal(legacyAdminTarget('queue', new URLSearchParams('queue=paid')), '/admin/orders?queue=paid');
+    assert.equal(legacyAdminTarget('seo', new URLSearchParams()), '/admin/settings?tab=seo');
+    assert.equal(legacyAdminTarget('orders', new URLSearchParams()), null);
+    assert.equal(legacyAdminTarget('toString', new URLSearchParams()), null);
+  });
+
+  test('breadcrumb + h1 đọc từ nav entry', () => {
+    assert.ok(adminViewSrc.includes('findAdminNavEntry(activeSection)'));
+    assert.ok(adminViewSrc.includes('<h1 className="sr-only">{currentTitle}</h1>'));
     assert.ok(settingsSrc.includes("'Cài Đặt Hệ Thống / Pháp Lý'"));
   });
 
-  test('breadcrumb + h1 đọc từ nav entry canonical', () => {
-    assert.ok(adminViewSrc.includes('findAdminNavEntry(activeSection)'));
-    assert.ok(adminViewSrc.includes('<h1 className="sr-only">{currentMeta.title}</h1>'));
-    assert.ok(adminViewSrc.includes('Laytr1x / {currentMeta.group}'));
+  test('chế độ demo không mở panel quản trị nào', () => {
+    assert.ok(adminViewSrc.indexOf(') : mockMode ? (') < adminViewSrc.indexOf('<DashboardPanelHost'));
   });
 });

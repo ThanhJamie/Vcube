@@ -179,14 +179,7 @@ describe('Group0 — 4 queue và phân biệt "—" với 0', () => {
   });
 });
 
-describe('AdminSettings — mock chỉ đọc, toast sau commit, nhãn thống nhất', () => {
-  test('mock mode không gọi writer app_settings và không hiện nút Lưu', () => {
-    assert.ok(adminSettingsSrc.includes('const mockMode = isMockMarketplace();'));
-    assert.ok(adminSettingsSrc.includes('Không có thao tác lưu nào được gọi'));
-    assert.match(adminSettingsSrc, /\{mockMode \? \([\s\S]*?role="note"[\s\S]*?\) : \(\s*<Button/);
-    assert.match(adminSettingsSrc, /const clientErrors = useMemo\(\(\) => \(mockMode \? \{\} : validate\(form\)\)/);
-  });
-
+describe('AdminSettings — toast sau commit, nhãn thống nhất', () => {
   test('toast "đã lưu" chỉ sau await saveAppSettings thành công', () => {
     const saveIdx = indexOrFail(adminSettingsSrc, 'const result = await saveAppSettings(patch);');
     const failIdx = indexOrFail(adminSettingsSrc, 'if (!result.success || !result.data)');

@@ -3,7 +3,6 @@
 import { useState } from 'react';
 import { useAuth } from '@frontend/context/AuthContext';
 import { Button, Field, Input, Modal, Select } from '@frontend/ui';
-import { isMockMarketplace } from '../../../../backend/marketplace/mode';
 import { ROLE_OPTIONS, roleConsequences, roleLabel, type RoleOption } from './roleCopy';
 
 interface RoleChangeActionProps {
@@ -23,9 +22,6 @@ export function RoleChangeAction({ account, onChangeRole, onChanged, onShowToast
   const [newRole, setNewRole] = useState<RoleOption | ''>('');
   const [typed, setTyped] = useState('');
   const [saving, setSaving] = useState(false);
-
-  // Cổng marketplace demo chưa có lệnh đổi vai trò.
-  if (isMockMarketplace()) return null;
 
   const isSelf = user?.id === account.uid;
   const phrase = account.email || account.uid;

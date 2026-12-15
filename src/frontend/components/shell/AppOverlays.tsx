@@ -269,12 +269,12 @@ export function AppOverlays({
                       </button>
                     </li>
                     <li>
-                      <button onClick={() => handleNavigate('admin', { section: 'queue' })} className={footerLinkClass}>
+                      <button onClick={() => handleNavigate('admin', { section: 'orders' })} className={footerLinkClass}>
                         {'Hàng đợi & tiến độ gia công'}
                       </button>
                     </li>
                     <li>
-                      <button onClick={() => handleNavigate('admin', { section: 'storefront' })} className={footerLinkClass}>
+                      <button onClick={() => handleNavigate('admin', { section: 'settings?tab=storefront' })} className={footerLinkClass}>
                         {'Cấu hình phí ship & thông báo'}
                       </button>
                     </li>

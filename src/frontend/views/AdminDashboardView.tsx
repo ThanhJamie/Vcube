@@ -11,24 +11,15 @@ import {
 } from '@/types';
 import {
   AdminNavSection,
-  buildAdminNavGroups,
-  canonicalAdminSection,
+  buildAdminNavItems,
   findAdminNavEntry,
+  legacyAdminTarget,
 } from '../components/admin/AdminSidebar';
-import { AppShell, Button, EmptyState, Field, Icon, Select, SideNav, Topbar } from '@frontend/ui';
+import { AdminSubTabs } from '../components/admin/AdminSubTabs';
+import { AppShell, Button, EmptyState, Icon, SideNav, Topbar } from '@frontend/ui';
 import { DashboardPanelHost, type DashboardTab } from '../components/dashboard/DashboardTabs';
 import { parseAdminQueueId, type AdminQueueId } from '@frontend/lib/adminQueues';
 import { isMockMarketplace } from '@backend/marketplace/mode';
-import {
-  MOCK_ADMIN_ROLE_DESCRIPTIONS,
-  MOCK_ADMIN_ROLE_LABELS,
-  MOCK_ADMIN_ROLES,
-  isMockAdminSectionAllowed,
-  readMockAdminRole,
-  toMockAdminRole,
-  writeMockAdminRole,
-  type MockAdminRole,
-} from '@backend/marketplace/mock/roles';
 
 // ==============================================================================
 // LAZY-LOADED ADMIN PANELS FOR OPTIMAL CODE SPLITTING & FAST INITIAL LOAD
@@ -59,27 +50,6 @@ const AdminSettingsPanel = React.lazy(() =>
 const AdminAuditLogPanel = React.lazy(() =>
   import('../components/admin/AdminAuditLogPanel').then((m) => ({ default: m.AdminAuditLogPanel }))
 );
-
-// URL alias của nhóm "Danh mục & định giá": cùng `PricingConfigPanel`, chỉ khác sub-tab mở đầu.
-type PricingSection = 'pricing' | 'pricing-engine' | 'pricing-setup' | 'cost-rules' | 'materials' | 'hardware';
-
-const PRICING_INITIAL_SUBTAB: Record<PricingSection, 'formula' | 'materials' | 'accessories'> = {
-  pricing: 'formula',
-  'pricing-engine': 'formula',
-  'pricing-setup': 'formula',
-  'cost-rules': 'formula',
-  materials: 'materials',
-  hardware: 'accessories',
-};
-
-const PRICING_SECTIONS = Object.keys(PRICING_INITIAL_SUBTAB) as PricingSection[];
-
-/** Mục đã xoá ⇒ chuyển tới màn thay thế để bookmark cũ không chết. */
-const REMOVED_SECTIONS: Record<string, AdminNavSection> = {
-  machines: 'partners',
-  inventory: 'materials',
-  'quote-calc': 'pricing',
-};
 
 // High-tech Suspense Loading Skeleton
 const AdminPanelLoadingSkeleton: React.FC = () => (
@@ -166,62 +136,22 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   const navigate = useNavigate();
 
   /**
-   * Vai trò admin con (M4-04) — CHỈ mock mode, chỉ UI: đọc/ghi sessionStorage của tab.
-   * Live: bỏ qua lựa chọn demo (session cũ có thể còn key) và luôn coi là `full`.
+   * Trang quản trị chỉ làm việc với dữ liệu thật. Ở chế độ demo, không mở panel nào để
+   * một thao tác "thử" không thể ghi vào DB thật.
    */
   const mockMode = isMockMarketplace();
-  const [demoAdminRole, setDemoAdminRole] = useState<MockAdminRole>(() => readMockAdminRole());
-  const adminRole: MockAdminRole = mockMode ? demoAdminRole : 'full';
-
-  // Valid Navigation Sections
-  const validSections: AdminNavSection[] = [
-    'overview', 'group0-overview',
-    'workshops', 'partners',
-    'designers',
-    'users', 'customers',
-    'pricing', 'pricing-engine', 'pricing-setup', 'cost-rules', 'materials', 'hardware',
-    'queue', 'orders',
-    'products', 'storefront', 'seo', 'settings', 'audit-log'
-  ];
 
   /**
    * URL là NGUỒN SỰ THẬT DUY NHẤT: `/admin/:section` quyết định mục đang mở, nên deep-link
-   * hoạt động và `SideNav` (dựng ở dưới) highlight đúng mục — không còn state chạy song song
-   * với URL như bản `AdminSidebar` cũ (state + useEffect sao chép từ route).
+   * hoạt động và `SideNav` highlight đúng mục.
    */
-  const activeSection: AdminNavSection =
-    routeSection && validSections.includes(routeSection as AdminNavSection)
-      ? (routeSection as AdminNavSection)
-      : 'overview';
+  const validSections: AdminNavSection[] = [
+    'overview', 'orders', 'products', 'partners', 'users', 'pricing', 'settings',
+  ];
+  const isValidSection = validSections.includes(routeSection as AdminNavSection);
+  const activeSection: AdminNavSection = isValidSection ? (routeSection as AdminNavSection) : 'overview';
 
-  /** `/admin/<rác>` KHÔNG được im lặng mở Tổng quan: chỉ param thiếu/rỗng mới là overview. */
-  const unknownSection = Boolean(routeSection?.trim()) && !validSections.includes(routeSection as AdminNavSection);
-
-  /**
-   * M4-04: deep-link vào mục ngoài phạm vi vai trò demo ⇒ màn 403 mock (không render panel).
-   * Alias URL quy về canonical trước khi kiểm — `queue` thuộc `orders`, `customers` thuộc `users`…
-   */
-  const canonicalSection = canonicalAdminSection(activeSection);
-  const accessDenied = !isMockAdminSectionAllowed(adminRole, canonicalSection);
-
-  const handleSelectSection = (sec: AdminNavSection) => {
-    // CTA trong panel (vd. card hàng đợi của Tổng quan) cũng phải tôn trọng vai trò demo.
-    if (!isMockAdminSectionAllowed(adminRole, canonicalAdminSection(sec))) {
-      onShowToast(
-        `Vai trò demo “${MOCK_ADMIN_ROLE_LABELS[adminRole]}” không mở mục này — chỉ mô phỏng quyền, không đổi quyền thật.`,
-      );
-      return;
-    }
-    navigate(`/admin/${sec}`);
-  };
-
-  /** Đổi vai trò demo: lưu sessionStorage; đang đứng ở mục bị cấm thì về Tổng quan. */
-  const handleDemoRoleChange = (value: string) => {
-    const next = toMockAdminRole(value);
-    setDemoAdminRole(next);
-    writeMockAdminRole(next);
-    if (!isMockAdminSectionAllowed(next, canonicalSection)) navigate('/admin/overview');
-  };
+  const handleSelectSection = (sec: AdminNavSection) => navigate(`/admin/${sec}`);
 
   /**
    * Lọc theo HÀNG ĐỢI VIỆC của dashboard (`?queue=`, RV-04): card "Việc cần xử lý hôm nay"
@@ -237,175 +167,73 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
     setSearchParams(next, { replace: true });
   };
 
-  // Shell state (thu gọn sidebar / drawer mobile / tìm nhanh mục điều hướng).
+  // Shell state (thu gọn sidebar / drawer mobile).
   const [isNavCollapsed, setIsNavCollapsed] = useState(false);
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
 
-  // Counts for Badges
+  const legacyTarget = routeSection ? legacyAdminTarget(routeSection, searchParams) : null;
+  /** `/admin/<rác>` KHÔNG được im lặng mở Tổng quan: chỉ param thiếu/rỗng mới là overview. */
+  const unknownSection = Boolean(routeSection?.trim()) && !isValidSection;
+
   const activeOrdersCount = orders.filter(o => o.status !== 'completed' && o.status !== 'cancelled').length;
+  const navEntry = findAdminNavEntry(activeSection);
+  const currentTitle = unknownSection ? 'Không tìm thấy mục' : navEntry.label;
 
-  /**
-   * Breadcrumb + `h1` lấy từ ĐÚNG cấu hình nav (`findAdminNavEntry`) — một nguồn nhãn duy nhất,
-   * nên nhóm/tên mục không thể lệch với sidebar. Route alias (`queue`, `workshops`, `customers`,
-   * `pricing-*`, `group0-overview`) trả về mục canonical nhưng URL vẫn giữ nguyên (deep-link sống).
-   */
-  const navEntry = findAdminNavEntry(activeSection) ?? findAdminNavEntry('overview');
-  const currentMeta = unknownSection
-    ? { group: 'Tổng quan', title: 'Không tìm thấy mục', icon: 'search_off' }
-    : accessDenied
-      ? { group: 'Quyền truy cập', title: 'Không có quyền xem mục', icon: 'lock' }
-      : {
-          group: navEntry?.group ?? 'Tổng quan',
-          title: navEntry?.item.label ?? 'Tổng quan',
-          icon: navEntry?.item.icon ?? 'dashboard',
-        };
-
-  /* Điều hướng: MỘT nguồn nhãn duy nhất (`buildAdminNavGroups`) dùng cho cả `SideNav` mới. */
-  const navGroups = buildAdminNavGroups(
+  const sideNavGroups = [
     {
-      activeJobsCount: activeOrdersCount,
-      productsCount: products.length,
-      materialsCount: materials.length,
-      accessoriesCount: accessories.length,
+      id: 'admin',
+      items: buildAdminNavItems({
+        activeJobsCount: activeOrdersCount,
+        productsCount: products.length,
+      }).map((item) => ({
+        id: item.id,
+        label: item.label,
+        icon: <Icon name={item.icon} size={18} />,
+        badge: item.badge ?? undefined,
+      })),
     },
-    adminRole,
-  );
+  ];
 
-  const sideNavGroups = navGroups.map((group) => ({
-    id: group.group || 'admin-group',
-    label: group.group,
-    items: group.items.map((item) => ({
-      id: item.id,
-      label: item.label,
-      icon: <Icon name={item.icon} size={18} />,
-      badge: item.badge ?? undefined,
-    })),
-  }));
+  // Tab `?tab=` của mục Giá mở đúng phần tương ứng trong `PricingConfigPanel`.
+  const tabParam = searchParams.get('tab');
+  const pricingSubTab =
+    tabParam === 'materials' || tabParam === 'printers' || tabParam === 'accessories' ? tabParam : 'formula';
 
-  // ==========================================================================
-  // TAB PANELS — hạ tầng dùng chung `DashboardPanelHost` (keep-alive LRU + boundary mỗi tab).
-  // Mỗi `validSections` có đúng một tab; các route alias trỏ về CÙNG panel với prop tương ứng
-  // để giữ nguyên hành vi cũ (URL vẫn là nguồn sự thật duy nhất).
-  // `keepAlive` mặc định = true: filter/search/form còn nguyên khi đổi mục. Chỉ tắt khi panel
-  // trùng id DOM với tab khác hoặc quá nặng (xem comment tại từng tab).
-  // ==========================================================================
-  const overviewTab = (id: 'overview' | 'group0-overview'): DashboardTab => ({
-    id,
-    label: 'Việc cần làm',
-    icon: 'dashboard',
-    boundaryLabel: 'Việc cần làm',
-    keepAlive: id === 'overview',
-    element: (
-      <Group0OverviewPanel
-        orders={orders}
-        ordersLoading={ordersLoading}
-        ordersError={ordersError}
-        onNavigateQueue={(queueId: AdminQueueId) => {
-          if (!isMockAdminSectionAllowed(adminRole, 'orders')) {
-            onShowToast(
-              `Vai trò demo “${MOCK_ADMIN_ROLE_LABELS[adminRole]}” không mở được danh sách đơn — chỉ mô phỏng quyền.`,
-            );
-            return;
-          }
-          navigate(`/admin/orders?queue=${queueId}`);
-        }}
-      />
-    ),
-  });
-
-  const workshopsTab = (id: 'workshops' | 'partners'): DashboardTab => ({
-    id,
-    label: 'Xưởng in',
-    icon: 'factory',
-    boundaryLabel: 'Xưởng in',
-    element: <Group1WorkshopsPanel onShowToast={onShowToast} />,
-  });
-
-  const customersTab = (id: 'users' | 'customers'): DashboardTab => ({
-    id,
-    label: 'Khách hàng',
-    icon: 'manage_accounts',
-    boundaryLabel: 'Khách hàng & hồ sơ KYC',
-    element: <Group3CustomersPanel onShowToast={onShowToast} />,
-  });
-
-  const pricingTab = (id: PricingSection): DashboardTab => ({
-    id,
-    label: id === 'materials' ? 'Nhựa & Resin' : id === 'hardware' ? 'Phụ kiện' : 'Cấu hình định giá',
-    icon: id === 'materials' ? 'layers' : id === 'hardware' ? 'extension' : 'tune',
-    boundaryLabel: 'Danh mục & định giá',
-    // `PricingConfigPanel` render các id DOM cố định (`pricing-panel-accessories`, …) và nhiều
-    // form chưa lưu. Giữ 2 alias mounted ⇒ id trùng + 2 bộ form ⇒ buộc unmount khi rời tab.
-    keepAlive: false,
-    element: (
-      <PricingConfigPanel
-        initialSubTab={PRICING_INITIAL_SUBTAB[id]}
-        materials={materials}
-        printers={printers}
-        accessories={accessories}
-        pricingConfig={pricingConfig}
-        onUpdateMaterials={onUpdateMaterials}
-        onUpdatePrinters={onUpdatePrinters}
-        onUpdateAccessories={onUpdateAccessories}
-        onUpdatePricingConfig={onUpdatePricingConfig}
-        onShowToast={onShowToast}
-      />
-    ),
-  });
-
-  const productionTab = (id: 'queue' | 'orders'): DashboardTab => ({
-    id,
-    label: id === 'queue' ? 'Hàng đợi & Kanban' : 'Đơn hàng & điều phối',
-    icon: id === 'queue' ? 'precision_manufacturing' : 'receipt_long',
-    boundaryLabel: 'Vận hành sản xuất',
-    // Tắt keep-alive cho cả hai alias: giữ mounted một bên thì mở bên kia sẽ tải đơn hai lần.
-    keepAlive: false,
-    element: (
-      <Group5ProductionPanel
-        queueFilter={queueFilter}
-        onClearQueueFilter={handleClearQueueFilter}
-        onUpdateOrderStatus={onUpdateOrderStatus}
-        onNavigateTracking={(order) => onNavigate('tracking', { order })}
-        onShowToast={onShowToast}
-        onNavigateSection={handleSelectSection}
-      />
-    ),
-  });
-
+  // TAB PANELS — `DashboardPanelHost` (keep-alive + boundary mỗi tab), một tab cho mỗi mục menu.
   const tabs: DashboardTab[] = [
-    overviewTab('overview'),
-    overviewTab('group0-overview'),
-
-    // Xưởng in & thiết bị
-    workshopsTab('workshops'),
-    workshopsTab('partners'),
-
-    // Nhà thiết kế & bản quyền
     {
-      id: 'designers',
-      label: 'Nhà thiết kế',
-      icon: 'draw',
-      boundaryLabel: 'Nhà thiết kế & bản quyền',
-      element: <Group2DesignersPanel onShowToast={onShowToast} />,
+      id: 'overview',
+      label: 'Việc cần làm',
+      element: (
+        <Group0OverviewPanel
+          orders={orders}
+          ordersLoading={ordersLoading}
+          ordersError={ordersError}
+          onNavigateQueue={(queueId: AdminQueueId) => navigate(`/admin/orders?queue=${queueId}`)}
+        />
+      ),
     },
-
-    // Khách hàng & KYC
-    customersTab('users'),
-    customersTab('customers'),
-
-    // Danh mục & định giá (Inkiri) — mỗi alias giữ `initialSubTab` như logic cũ.
-    ...PRICING_SECTIONS.map(pricingTab),
-
-    // Vận hành sản xuất
-    productionTab('queue'),
-    productionTab('orders'),
-    // STOREFRONT, CONTENT & SYSTEM CMS
+    {
+      id: 'orders',
+      label: 'Đơn hàng',
+      boundaryLabel: 'Vận hành sản xuất',
+      // Không keep-alive: mở lại mục là đọc lại đơn mới nhất.
+      keepAlive: false,
+      element: (
+        <Group5ProductionPanel
+          queueFilter={queueFilter}
+          onClearQueueFilter={handleClearQueueFilter}
+          onUpdateOrderStatus={onUpdateOrderStatus}
+          onNavigateTracking={(order) => onNavigate('tracking', { order })}
+          onShowToast={onShowToast}
+          onNavigateSection={handleSelectSection}
+        />
+      ),
+    },
     {
       id: 'products',
       label: 'Sản phẩm',
-      icon: 'inventory_2',
       boundaryLabel: 'Sản phẩm & danh mục',
-      // keep-alive (mặc định): filter danh mục + ô tìm kiếm còn nguyên khi sang mục khác rồi quay lại.
       element: (
         <AdminProductsPanel
           products={products}
@@ -420,45 +248,85 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
       ),
     },
     {
-      id: 'storefront',
-      label: 'Trang chủ & quảng cáo',
-      icon: 'storefront',
-      boundaryLabel: 'Cấu hình cửa hàng',
+      id: 'partners',
+      label: 'Đối tác',
       element: (
-        <AdminStorefrontPanel
-          siteContent={siteContent}
-          onUpdateSiteContent={onUpdateSiteContent}
-          onShowToast={onShowToast}
+        <AdminSubTabs
+          active={activeSection === 'partners'}
+          ariaLabel="Loại đối tác"
+          tabs={[
+            { id: 'workshops', label: 'Xưởng in', element: <Group1WorkshopsPanel onShowToast={onShowToast} /> },
+            { id: 'designers', label: 'Nhà thiết kế', element: <Group2DesignersPanel onShowToast={onShowToast} /> },
+          ]}
         />
       ),
     },
     {
-      id: 'seo',
-      label: 'SEO',
-      icon: 'travel_explore',
-      boundaryLabel: 'Quản trị SEO',
+      id: 'users',
+      label: 'Người dùng',
+      boundaryLabel: 'Người dùng & hồ sơ KYC',
+      element: <Group3CustomersPanel onShowToast={onShowToast} />,
+    },
+    {
+      id: 'pricing',
+      label: 'Giá',
+      boundaryLabel: 'Danh mục & định giá',
       element: (
-        <AdminSeoPanel
-          siteContent={siteContent}
-          onUpdateSiteContent={onUpdateSiteContent}
+        <PricingConfigPanel
+          initialSubTab={pricingSubTab}
+          materials={materials}
+          printers={printers}
+          accessories={accessories}
+          pricingConfig={pricingConfig}
+          onUpdateMaterials={onUpdateMaterials}
+          onUpdatePrinters={onUpdatePrinters}
+          onUpdateAccessories={onUpdateAccessories}
+          onUpdatePricingConfig={onUpdatePricingConfig}
           onShowToast={onShowToast}
         />
       ),
     },
     {
       id: 'settings',
-      // Nhãn tab lấy từ CÙNG nguồn nav (`findAdminNavEntry`) — không tự đặt lại (M5-01b).
-      label: findAdminNavEntry('settings')?.item.label ?? 'Cài đặt hệ thống',
-      icon: 'settings',
-      boundaryLabel: 'Cài đặt Hệ Thống / Pháp Lý',
-      element: <AdminSettingsPanel onShowToast={onShowToast} />,
-    },
-    {
-      id: 'audit-log',
-      label: 'Nhật ký thay đổi',
-      icon: 'history',
-      boundaryLabel: 'Nhật ký thay đổi cấu hình',
-      element: <AdminAuditLogPanel />,
+      label: 'Cài đặt',
+      element: (
+        <AdminSubTabs
+          active={activeSection === 'settings'}
+          ariaLabel="Nhóm cài đặt"
+          tabs={[
+            {
+              id: 'system',
+              label: 'Hệ thống',
+              boundaryLabel: 'Cài đặt Hệ Thống / Pháp Lý',
+              element: <AdminSettingsPanel onShowToast={onShowToast} />,
+            },
+            {
+              id: 'storefront',
+              label: 'Trang chủ',
+              boundaryLabel: 'Cấu hình cửa hàng',
+              element: (
+                <AdminStorefrontPanel
+                  siteContent={siteContent}
+                  onUpdateSiteContent={onUpdateSiteContent}
+                  onShowToast={onShowToast}
+                />
+              ),
+            },
+            {
+              id: 'seo',
+              label: 'SEO',
+              element: (
+                <AdminSeoPanel
+                  siteContent={siteContent}
+                  onUpdateSiteContent={onUpdateSiteContent}
+                  onShowToast={onShowToast}
+                />
+              ),
+            },
+            { id: 'audit-log', label: 'Nhật ký', element: <AdminAuditLogPanel /> },
+          ]}
+        />
+      ),
     },
   ];
 
@@ -470,33 +338,27 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
         `sr-only` theo đúng section đang mở (URL là nguồn sự thật, `currentMeta` đã bản địa hoá):
         đủ 1 h1/trang cho screen reader, không đổi layout/density/visual của console.
       */}
-      <h1 className="sr-only">{currentMeta.title}</h1>
-      {routeSection && REMOVED_SECTIONS[routeSection] ? (
-        <Navigate to={`/admin/${REMOVED_SECTIONS[routeSection]}`} replace />
+      <h1 className="sr-only">{currentTitle}</h1>
+      {legacyTarget ? (
+        <Navigate to={legacyTarget} replace />
+      ) : mockMode ? (
+        <EmptyState
+          size="md"
+          bordered
+          title="Trang quản trị không chạy ở chế độ demo"
+          description="Đặt VITE_MOCK_MARKETPLACE=false để quản trị dữ liệu thật."
+          icon={<Icon name="lock" size={20} className="text-primary" />}
+        />
       ) : unknownSection ? (
         <EmptyState
           size="md"
           bordered
           title={`Không tìm thấy mục “${routeSection}”`}
-          description="Đường dẫn này không thuộc mục nào của bảng quản trị. Chọn một mục trong thanh điều hướng hoặc về Tổng quan."
+          description="Đường dẫn này không thuộc mục nào của bảng quản trị. Chọn một mục trong thanh điều hướng hoặc về Việc cần làm."
           icon={<Icon name="search_off" size={20} className="text-primary" />}
           action={
             <Button variant="primary" size="sm" onClick={() => navigate('/admin/overview')}>
-              Về Tổng quan
-            </Button>
-          }
-        />
-      ) : accessDenied ? (
-        /* M4-04: màn 403 MOCK — chỉ mô phỏng phân quyền UI, không phải kiểm soát truy cập thật. */
-        <EmptyState
-          size="md"
-          bordered
-          title={`Không có quyền xem mục “${navEntry?.item.label ?? activeSection}”`}
-          description={`Vai trò admin demo “${MOCK_ADMIN_ROLE_LABELS[adminRole]}” không được mở mục này. Đây là màn 403 mô phỏng: không cấp quyền DB và không đổi tài khoản thật — đổi vai trò demo trong thanh điều hướng để xem mục khác.`}
-          icon={<Icon name="lock" size={20} className="text-primary" />}
-          action={
-            <Button variant="primary" size="sm" onClick={() => navigate('/admin/overview')}>
-              Về Tổng quan
+              Về Việc cần làm
             </Button>
           }
         />
@@ -520,39 +382,13 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
       navLabel="Điều hướng quản trị"
       sidebar={
         <div className="flex h-full min-h-0 flex-col bg-canvas">
-          {/* M4-04: đổi vai trò admin con (chỉ mock mode). Nhãn Field có sẵn cho screen reader;
-              caption nêu rõ đây là mô phỏng để không ai tưởng là phân quyền thật. */}
-          {mockMode ? (
-            <div className="shrink-0 border-b border-line px-2 py-2">
-              <Field label="Vai trò admin (demo)" hideLabel optionalLabel={null}>
-                {(control) => (
-                  <Select
-                    {...control}
-                    size="sm"
-                    value={adminRole}
-                    onChange={(e) => handleDemoRoleChange(e.target.value)}
-                    options={MOCK_ADMIN_ROLES.map((role) => ({
-                      value: role,
-                      label: `DEMO · ${MOCK_ADMIN_ROLE_LABELS[role]}`,
-                    }))}
-                  />
-                )}
-              </Field>
-              {isNavCollapsed ? null : (
-                <p className="px-1 pt-1.5 text-xs text-fg-muted">
-                  {MOCK_ADMIN_ROLE_DESCRIPTIONS[adminRole]} Chỉ mô phỏng UI, không cấp quyền DB.
-                </p>
-              )}
-            </div>
-          ) : null}
-
           <SideNav
             variant="pill"
             className="min-h-0 flex-1"
             label="Điều hướng quản trị"
             collapsed={isNavCollapsed}
             onCollapsedChange={setIsNavCollapsed}
-            activeId={canonicalAdminSection(activeSection)}
+            activeId={activeSection}
             onSelect={(id) => handleSelectSection(id as AdminNavSection)}
             footer={
               <span className="block truncate px-1 text-center text-xs text-fg-muted">
@@ -598,9 +434,9 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                Từ sm: breadcrumb đầy đủ nhóm + mục. */
             <span className="min-w-0 truncate text-xs text-fg-subtle">
               <span className="hidden lg:inline">
-                Laytr1x / {currentMeta.group} /{' '}
+                Laytr1x /{' '}
               </span>
-              <span className="font-medium text-fg">{currentMeta.title}</span>
+              <span className="font-medium text-fg">{currentTitle}</span>
             </span>
           }
           actions={

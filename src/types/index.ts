@@ -839,35 +839,12 @@ export interface OrderFinancialSplit {
 
 export type AdminNavSection =
   | 'overview'
-  // Group 0: Overview
-  | 'group0-overview'
-  // Group 1: Workshops
-  | 'workshops'
-  | 'partners'
-  | 'machines'
-  // Group 2: Designers
-  | 'designers'
-  // Group 3: Customers
-  | 'users'
-  | 'customers'
-  // Group 4: Pricing Engine (Inkiri Standard)
-  | 'pricing'
-  | 'pricing-engine'
-  | 'pricing-setup'
-  | 'cost-rules'
-  | 'materials'
-  | 'hardware'
-  | 'quote-calc'
-  // Group 5: Production & MES
   | 'orders'
   | 'products'
-  | 'queue'
-  | 'inventory'
-  // Content & System
-  | 'storefront'
-  | 'seo'
-  | 'settings'
-  | 'audit-log';
+  | 'partners'
+  | 'users'
+  | 'pricing'
+  | 'settings';
 
 
 // ==============================================================================

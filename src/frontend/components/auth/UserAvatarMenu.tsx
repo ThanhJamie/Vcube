@@ -398,7 +398,7 @@ export const UserAvatarMenu: React.FC<UserAvatarMenuProps> = ({
 
                 <button
                   type="button"
-                  onClick={() => handleNavigateRoute('/admin/pricing-setup')}
+                  onClick={() => handleNavigateRoute('/admin/pricing')}
                   className="group flex w-full cursor-pointer items-center gap-3 rounded-md px-3 py-2 text-left text-sm text-fg transition-colors duration-200 hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                 >
                   <div className="w-9 h-9 rounded-md bg-surface-muted text-fg-muted flex items-center justify-center shrink-0 group-hover:bg-surface-inverse group-hover:text-on-inverse transition-colors">
